@@ -80,7 +80,6 @@ async function deconnexion() {
           </button>
           <div v-if="menuOuvert" id="menu-compte" class="menu">
             <RouterLink to="/profil"><AppIcone nom="moi" />Mon profil</RouterLink>
-            <RouterLink to="/mes-abonnements"><AppIcone nom="coeur" />Mes abonnements</RouterLink>
             <RouterLink to="/parametres"><AppIcone nom="reglages" />Paramètres</RouterLink>
             <!-- Visible seulement des administrateurs (lot 1.4) -->
             <RouterLink v-if="compte.est_administrateur" to="/administration"><AppIcone nom="bouclier" />Administration</RouterLink>

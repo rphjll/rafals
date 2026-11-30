@@ -2,6 +2,7 @@
 // Mes devis › Devis reçus, côté prestataire (.doc/ihm/RM-DEVIS-IHM.md ; RM-DEVIS.md) : les demandes (texte, photos,
 // lieu, téléphone du client), écrire ou décliner, proposer d'autres dates, travail terminé, payé en direct, annuler.
 import { ref } from 'vue'
+import AppVide from '../ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { aParis } from '../../outils/agenda'
@@ -89,9 +90,7 @@ async function confirmerPaye(moyen: MoyenDirect) {
 </script>
 
 <template>
-  <AppSection v-if="!demandes.length">
-    <p class="text-texte-doux">Aucune demande de devis pour l'instant : vos clients vous en demandent depuis votre page, avec [Demander un devis].</p>
-  </AppSection>
+  <AppVide v-if="!demandes.length" titre="Aucune demande de devis pour l'instant" bouton="Voir les demandes" vers="/demandes" />
 
   <AppSection v-for="d in demandes" :key="d.id" :titre="`${d.titre} · ${d.autre.nom}`">
     <template #action><AppBadge :etat="badgeDemande(d, 'prestataire').etat">{{ badgeDemande(d, 'prestataire').texte }}</AppBadge></template>

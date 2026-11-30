@@ -26,8 +26,18 @@ _texte_moment, _journal, _changer, _prevenir = communs.texte_moment, communs.not
 
 
 def annoncer_reservation(db: Session, rdv: RendezVous, maintenant: datetime) -> None:
-    """Les mails d'un nouveau rendez-vous (une proposition acceptée : il est confirmé aussitôt)."""
+    """Les mails d'un nouveau rendez-vous : confirmé (proposition acceptée, ou réservation « ⚡ Immédiat »), ou
+    demande à accepter (réservation « Sur demande », 24 h pour répondre ; services/reservations.py)."""
     quand = _texte_moment(rdv.debut)
+    if rdv.statut == "en_attente" and rdv.reponse_avant is not None:
+        avant = _texte_moment(rdv.reponse_avant)
+        nom = db.get_one(Prestataire, rdv.prestataire_id).nom_affiche
+        _prevenir(db, rdv, sujet=f"rafals : réservation à accepter, {quand}",
+                  client=f"Votre demande « {rdv.titre} », {quand}, est envoyée à {nom}. Il a jusqu'au {avant} pour "
+                         "l'accepter ; l'horaire vous est gardé.",
+                  prestataire=f"Nouvelle réservation à accepter : « {rdv.titre} », {quand}. Répondez avant le {avant} "
+                              "(« Mon activité » ou « Mon agenda › Rendez-vous »), sinon elle sera annulée.")
+        return
     _prevenir(db, rdv, sujet=f"rafals : rendez-vous confirmé, {quand}",
               client=f"Votre rendez-vous « {rdv.titre} » est confirmé : {quand}.",
               prestataire=f"Nouveau rendez-vous « {rdv.titre} » : {quand}.")
@@ -114,15 +124,20 @@ def annuler_par_prestataire(db: Session, prestataire: Prestataire, rdv: RendezVo
 # ---------- Réglages du prestataire ----------
 
 
-def modifier_reglages(db: Session, prestataire: Prestataire, *, annulation_delai_heures: int, maintenant: datetime) -> Prestataire:
-    """Délai d'annulation gratuite : 2, 12, 24 ou 48 h."""
+def modifier_reglages(db: Session, prestataire: Prestataire, *, annulation_delai_heures: int, maintenant: datetime,
+                      confirmation_automatique: bool | None = None) -> Prestataire:
+    """Délai d'annulation gratuite : 2, 12, 24 ou 48 h. Réservation directe (26/11/2026) : « ⚡ Immédiat »
+    (confirmation_automatique vrai) ou « Sur demande » (faux) ; rien = inchangé."""
     locaux.verifier_modifiable(prestataire)
     if annulation_delai_heures not in reglages.ANNULATION_DELAI_CHOIX_HEURES:
         raise ErreurRegle("Choisissez le délai d'annulation : 2 h, 12 h, 24 h ou 48 h.")
-    avant = {"delai": prestataire.annulation_delai_heures}
+    avant = {"delai": prestataire.annulation_delai_heures, "immediat": prestataire.confirmation_automatique}
     prestataire.annulation_delai_heures = annulation_delai_heures
+    if confirmation_automatique is not None:
+        prestataire.confirmation_automatique = confirmation_automatique
     journal.noter(db, auteur_id=prestataire.compte_id, action="modifier_reglages_rendez_vous", table_cible="prestataire",
-                  ligne_id=prestataire.id, avant=avant, apres={"delai": annulation_delai_heures}, maintenant=maintenant)
+                  ligne_id=prestataire.id, avant=avant,
+                  apres={"delai": annulation_delai_heures, "immediat": prestataire.confirmation_automatique}, maintenant=maintenant)
     return prestataire
 
 

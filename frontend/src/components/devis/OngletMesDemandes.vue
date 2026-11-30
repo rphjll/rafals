@@ -2,7 +2,7 @@
 // Mes devis › Mes demandes, côté client (.doc/ihm/RM-DEVIS-IHM.md ; RM-DEVIS.md) : chaque demande et son devis, avec
 // les actions permises à ce moment-là (accepter, autre date, refuser, payer le solde, signaler un problème, annuler).
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import AppVide from '../ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { formaterDate } from '../../outils/dates'
@@ -19,7 +19,6 @@ import TableauDevis from './TableauDevis.vue'
 
 defineProps<{ demandes: DemandeVisible[] }>()
 const emit = defineEmits<{ maj: [] }>()
-const routeur = useRouter()
 const { afficherMessage } = useMessage()
 
 const aAccepter = ref<DemandeVisible | null>(null)
@@ -69,10 +68,7 @@ async function annulerDevis() {
 </script>
 
 <template>
-  <AppSection v-if="!demandes.length">
-    <p class="text-texte-doux">Aucune demande de devis.</p>
-    <div><AppBouton @click="routeur.push('/trouver')">Trouver un prestataire</AppBouton></div>
-  </AppSection>
+  <AppVide v-if="!demandes.length" titre="Aucune demande de devis" bouton="Trouver un prestataire" vers="/trouver" />
 
   <AppSection v-for="d in demandes" :key="d.id" :titre="`${d.titre} · ${d.autre.nom}`">
     <template #action><AppBadge :etat="badgeDemande(d, 'client').etat">{{ badgeDemande(d, 'client').texte }}</AppBadge></template>

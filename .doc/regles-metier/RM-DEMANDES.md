@@ -155,8 +155,22 @@ Quand le client clique [Accepter 35 € · samedi à 10 h 00] :
 | Accepter ou refuser le prix proposé par le client | Le prestataire | Négociation en attente |
 | Cacher une demande | Administrateur | — |
 
+## Refaire la même demande (lot 16.1, 26/11/2026 ; choix de Claude en mode « tout seul », à relire par Raphael)
+- Sur une demande **terminée** de « Mes demandes » (rendez-vous pris, expirée, fermée) : [Refaire la même demande] ouvre « Publier une demande » **déjà rempli** : métier, titre, détails, pour quand, adresse, lieu, budget. **Tout reste modifiable** avant [Publier ma demande] ; c'est une nouvelle demande, avec ses 30 jours et les mêmes contrôles.
+- Pas sur une demande encore ouverte (elle existe déjà : on la prolonge).
+- Les **photos ne sont pas recopiées** (on en ajoute de nouvelles si besoin). Un « jour précis » déjà passé est vidé.
+- Exemple 1 : Julie publie chaque mois « Ménage 3 h, appartement 60 m² » à Pessac : un clic, elle relit, elle publie.
+- Exemple 2 : M. Petit reprend « Tondre ma pelouse » et change seulement le budget, de 40 € à 50 €.
+
+## Prix habituel (lot 16.2, 26/11/2026 ; choix de Claude en mode « tout seul », à relire par Raphael)
+- Sous le budget de « Publier une demande », dès que le métier et l'adresse sont connus : « En général : 30 à 40 € pour « Plombier » près de chez vous, d'après les propositions faites sur rafals. » (ou « environ 40 € » si les deux bouts sont égaux). Ce n'est qu'une indication ; le budget reste libre et facultatif.
+- **Calcul** : les propositions faites pour ce métier dans les **12 derniers mois**, à **30 km** au plus de l'adresse (ville de la demande, sinon ville du prestataire), sauf les propositions retirées. On montre du 1er quart au 3e quart des prix (la moitié du milieu), arrondis à 5 € (vers le bas pour le premier, vers le haut pour le second) : un prix très bas ou très haut ne fausse rien.
+- **Rien n'est affiché** s'il y a moins de **5 propositions**, ou si elles viennent de moins de **3 prestataires** : sinon on devinerait le prix d'un prestataire précis.
+- Exemple 1 : 6 propositions de 3 plombiers autour de Pessac à 25, 30, 32, 35, 40 et 45 € → « 30 à 40 € ».
+- Exemple 2 : 4 propositions seulement pour « Promenade de chien » à Talence → rien n'est affiché.
+
 ## Valeurs par défaut (réglages)
-Réponses par demande : 10 · demandes ouvertes par client : 5 · durée : 30 jours · rappel avant la fin : 3 jours · photos : 5.
+Réponses par demande : 10 · demandes ouvertes par client : 5 · durée : 30 jours · rappel avant la fin : 3 jours · photos : 5 · prix habituel : 12 mois, 30 km, 5 propositions et 3 prestataires au moins, arrondi à 5 €.
 
 ## Questions ouvertes
 - (aucune)

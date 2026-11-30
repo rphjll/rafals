@@ -74,7 +74,13 @@ export const routeur = createRouter({
     { path: '/moi', name: 'moi', component: MoiPage },
     { path: '/proposer', redirect: (vers) => ({ path: '/profil', query: { ...vers.query, proposer: '1' } }) },
     { path: '/compte', redirect: (vers) => ({ path: '/profil', query: vers.query }) },
-    { path: '/mon-agenda', name: 'mon-agenda', component: AgendaPage },
+    {
+      path: '/mon-agenda',
+      name: 'mon-agenda',
+      component: AgendaPage,
+      // Les paiements ont quitté l'agenda pour le Porte-monnaie le 26/11/2026 : un ancien lien y mène encore
+      beforeEnter: (vers) => (vers.query.onglet === 'paiements' ? { path: '/devis', query: { onglet: 'paiements' } } : true),
+    },
     { path: '/prestataires/:id(\\d+)', name: 'prestataire', component: PrestatairePage },
     // L'ancienne page « Mes rendez-vous » est devenue le calendrier du client, dans « Mon agenda » (07/10/2026).
     // Les anciens liens et le retour du paiement par carte (?rdv=12&paiement=fait) y arrivent avec leurs réglages.

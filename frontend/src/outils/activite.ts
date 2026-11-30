@@ -39,10 +39,8 @@ export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   // Un seul endroit pour les rendez-vous : le calendrier (la page « Rendez-vous » a été retirée le 07/10/2026)
   { cle: 'agenda-prestataire', groupe: 'gerer', texte: 'Mon agenda', detail: 'Mes rendez-vous, mes horaires, mes jours fermés', icone: 'agenda', pour: 'prestataire', vers: '/mon-agenda' },
   { cle: 'agenda-client', groupe: 'gerer', texte: 'Mon agenda', detail: 'Le calendrier de mes rendez-vous', icone: 'agenda', pour: 'client', vers: '/mon-agenda' },
-  // « Devis » et « Factures » réunis le 25/11/2026 (demande de Raphael) : une page, un onglet « Factures »
-  { cle: 'devis-factures', groupe: 'gerer', texte: 'Devis et factures', detail: 'Mes devis, et toutes mes factures en PDF', icone: 'devis', pour: 'tous', vers: '/devis' },
-  { cle: 'paiements-prestataire', groupe: 'gerer', texte: 'Paiements', detail: 'Ce que j’ai encaissé, par carte et en espèces', icone: 'euro', pour: 'prestataire', vers: '/mon-agenda?onglet=paiements' },
-  { cle: 'paiements-client', groupe: 'gerer', texte: 'Paiements', detail: 'Ce que j’ai payé par carte', icone: 'euro', pour: 'client', vers: '/compte' },
+  // « Devis » et « Factures » réunis le 25/11/2026, puis « Paiements » aussi le 26/11/2026 : une seule tuile « Porte-monnaie »
+  { cle: 'porte-monnaie', groupe: 'gerer', texte: 'Porte-monnaie', detail: 'Mes paiements, mes devis et mes factures', icone: 'euro', pour: 'tous', vers: '/devis' },
   { cle: 'clients', groupe: 'gerer', texte: 'Mes clients', detail: 'Les personnes pour qui j’ai déjà travaillé', icone: 'clients', pour: 'prestataire', vers: '/mes-clients' },
   { cle: 'avis-client', groupe: 'gerer', texte: 'Mes avis', detail: 'À donner après un rendez-vous passé', icone: 'etoile', pour: 'client', vers: '/mon-agenda' },
 
@@ -118,7 +116,7 @@ export function chiffresAffiches(activite: ActiviteChiffree, montant: (centimes:
       { valeur: String(p.demandes_pres), texte: accorde(p.demandes_pres, 'demande près de chez vous', 'demandes près de chez vous'), vers: '/demandes' },
       { valeur: String(p.rendez_vous_semaine), texte: 'rendez-vous d’ici dimanche', vers: '/mon-agenda?onglet=rendez-vous' },
       { valeur: String(p.devis_en_attente), texte: 'devis en attente de réponse', vers: '/devis' },
-      { valeur: montant(p.encaisse_mois_centimes), texte: `encaissés en ${mois}`, vers: '/mon-agenda?onglet=paiements' },
+      { valeur: montant(p.encaisse_mois_centimes), texte: `encaissés en ${mois}`, vers: '/devis' },
     ]
   }
   const c = activite.client

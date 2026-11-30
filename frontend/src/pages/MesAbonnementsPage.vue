@@ -4,6 +4,7 @@
 // (les 3 cases, elles, sont dans « Paramètres » pour tous les abonnements : demande de Raphael du 21/10/2026) ;
 // [Se désabonner] retire la carte.
 import { onMounted, ref } from 'vue'
+import AppVide from '../components/ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../api'
 import AvatarPrestataire from '../components/prestataire/AvatarPrestataire.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
@@ -71,11 +72,13 @@ async function desabonner(a: AbonnementVisible) {
         </span>
       </div>
     </div>
-    <div v-else-if="abonnements" class="carte vide">
-      <h3>Vous ne suivez personne</h3>
-      <p style="margin-top: 6px">Sur la page d’un prestataire, touchez « S’abonner ».</p>
-      <RouterLink class="btn btn-1" to="/trouver" style="margin-top: 14px">Trouver un prestataire</RouterLink>
-    </div>
+    <AppVide
+      v-else-if="abonnements"
+      titre="Vous ne suivez personne"
+      texte="Sur la page d’un prestataire, touchez « S’abonner »."
+      bouton="Trouver un prestataire"
+      vers="/trouver"
+    />
     <p class="doux petit">Ce que vous recevez se règle dans <RouterLink to="/parametres#abonnements" class="lien">Paramètres</RouterLink>.</p>
   </div>
 </template>

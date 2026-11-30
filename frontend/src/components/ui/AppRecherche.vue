@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T">
 // Champ de recherche avec propositions (métiers, communes…) : propositions dès la 1re lettre après une courte
 // pause de frappe, ↑ ↓ pour se déplacer, Entrée ou clic pour choisir. Un seul composant pour toutes les recherches.
-import { ref, shallowRef, useId, watch } from 'vue'
+import { nextTick, ref, shallowRef, useId, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -13,8 +13,12 @@ const props = withDefaults(
     placeholder?: string
     obligatoire?: boolean
     aide?: string
+    /** Champ libre avec propositions (ex. « Numéro et rue », lot 16.4) : le texte tapé est gardé, le choix le remplace
+     *  (la page s'en charge) au lieu de vider le champ */
+    garderTexte?: boolean
+    autocomplete?: string
   }>(),
-  { detail: () => '', placeholder: '', obligatoire: false, aide: '' },
+  { detail: () => '', placeholder: '', obligatoire: false, aide: '', garderTexte: false, autocomplete: 'off' },
 )
 const emit = defineEmits<{ choisir: [element: T]; aucunResultat: [texte: string] }>()
 
@@ -24,9 +28,14 @@ const resultats = shallowRef<T[]>([])
 const actif = ref(0)
 const rechercheFaite = ref(false)
 let minuteur: ReturnType<typeof setTimeout> | undefined
+let ignorerProchain = false // le texte vient d'un choix : pas de nouvelle recherche
 
 watch(texte, (valeur) => {
   clearTimeout(minuteur)
+  if (ignorerProchain) {
+    ignorerProchain = false
+    return
+  }
   rechercheFaite.value = false
   minuteur = setTimeout(async () => {
     resultats.value = valeur.trim() ? await props.chercher(valeur) : []
@@ -36,9 +45,13 @@ watch(texte, (valeur) => {
 })
 
 function choisir(element: T) {
+  clearTimeout(minuteur)
+  if (props.garderTexte) ignorerProchain = true
   emit('choisir', element)
-  texte.value = ''
+  if (props.garderTexte) nextTick(() => (ignorerProchain = false)) // même texte qu'avant : rien à ignorer ensuite
+  else texte.value = ''
   resultats.value = []
+  rechercheFaite.value = false
 }
 
 function clavier(evenement: KeyboardEvent) {
@@ -59,11 +72,13 @@ function clavier(evenement: KeyboardEvent) {
     <input
       :id="id"
       v-model="texte"
-      autocomplete="off"
+      :autocomplete="autocomplete"
       :placeholder="placeholder"
+      :required="obligatoire && garderTexte"
       role="combobox"
       :aria-expanded="resultats.length > 0"
       @keydown="clavier"
+      @keydown.esc="resultats = []"
     />
     <div v-if="resultats.length" class="overflow-hidden rounded-[12px] border border-bord bg-surface shadow-carte" role="listbox">
       <button

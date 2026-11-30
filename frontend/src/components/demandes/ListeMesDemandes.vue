@@ -4,6 +4,7 @@
 // l'onglet « Demandes › Mes demandes » et l'onglet « Mes demandes » de l'accueil (demande de Raphael du 21/10/2026).
 // Comme la grande maquette : « En cours » puis « Terminées », une ligne par demande ; un clic l'ouvre avec ses boutons.
 import { computed, onMounted, ref, watch } from 'vue'
+import AppVide from '../ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useCompte } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
@@ -69,10 +70,13 @@ async function agir(demande: MaDemande, action: 'fermer' | 'prolonger' | 'rouvri
 
 <template>
   <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-  <div v-else-if="demandes && !demandes.length" class="carte vide">
-    <h3>Aucune demande pour l’instant</h3>
-    <p style="margin-top: 6px">Une fuite, une prise, un meuble à monter ? Publiez une demande en 1 minute.</p>
-  </div>
+  <AppVide
+    v-else-if="demandes && !demandes.length"
+    titre="Aucune demande pour l’instant"
+    texte="Une fuite, une prise, un meuble à monter ?"
+    bouton="Publier une demande"
+    vers="/demandes/nouvelle"
+  />
   <template v-else-if="demandes">
     <section v-for="groupe in groupes" :key="groupe.titre" class="section">
       <h2 class="h-sec">{{ groupe.titre }}</h2>
@@ -123,6 +127,8 @@ async function agir(demande: MaDemande, action: 'fermer' | 'prolonger' | 'rouvri
               <RouterLink class="btn btn-2 btn-petit" to="/mon-agenda?calendrier=client">Voir le rendez-vous</RouterLink>
               <button type="button" class="btn btn-2 btn-petit" @click="agir(d, 'rouvrir', 'Demande rouverte pour 30 jours.')">Rouvrir (rendez-vous annulé)</button>
             </template>
+            <!-- Lot 16.1 : une demande qui revient (ménage chaque mois…) se republie sans tout réécrire -->
+            <RouterLink v-if="d.statut !== 'ouverte'" class="btn btn-2 btn-petit" :to="{ path: '/demandes/nouvelle', query: { depuis: d.id } }">Refaire la même demande</RouterLink>
           </div>
         </div>
       </article>

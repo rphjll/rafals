@@ -238,6 +238,21 @@ def demandes_de_la_conversation(conversation_id: int, db: Base, compte: CompteCo
     return [_visible(db, compte, d) for d in service.demandes_de(db, conversation.id)]
 
 
+class DernierePrestation(BaseModel):
+    prix_centimes: int
+    duree_minutes: int
+
+
+@routeur.get("/moi/prestataire/derniere-proposition")
+def derniere_proposition(metier_id: int, db: Base, compte: CompteConnecte) -> DernierePrestation | None:
+    """Lot 16.3 : prix et durée de ma dernière proposition pour ce métier (null si je n'en ai jamais fait)."""
+    proposition = service.derniere_proposition(db, mon_profil_ou_404(db, compte), metier_id)
+    if proposition is None:
+        return None
+    return DernierePrestation(prix_centimes=proposition.prix_centimes,
+                              duree_minutes=int((proposition.fin - proposition.debut).total_seconds() // 60))
+
+
 @routeur.get("/conversations/{conversation_id}/propositions")
 def propositions(conversation_id: int, db: Base, compte: CompteConnecte) -> list[PropositionVisible]:
     """Pour les deux personnes de la conversation, de la plus ancienne à la plus récente."""

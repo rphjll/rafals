@@ -1,4 +1,4 @@
-"""Miroir exact des tables conversation, message, photo_message (db/schema_v21.sql). Aucun calcul ici."""
+"""Miroir exact des tables conversation, message, photo_message (db/schema_v21.sql ; supprime_le : schema_v38.sql). Aucun calcul ici."""
 
 from datetime import datetime
 
@@ -32,6 +32,7 @@ class Message(Base):
     genre: Mapped[str] = mapped_column(Text, server_default="texte")
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     mail_envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    supprime_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PhotoMessage(Base):

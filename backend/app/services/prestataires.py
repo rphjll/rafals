@@ -343,6 +343,9 @@ def devenir_prestataire(db: Session, compte: Compte, profil: Profil, maintenant:
         lieu=p.lieu,
         siret=p.siret,
         siret_statut=siret_statut,
+        # Réservation directe : « Sur demande » au départ, comme les prestataires d'avant le 26/11/2026 (schema_v37) ;
+        # il passe en « ⚡ Immédiat » s'il le choisit dans « Mon agenda › Réglages »
+        confirmation_automatique=False,
         siret_verifie_le=siret_verifie_le,
         statut="actif",
         statut_change_le=maintenant,

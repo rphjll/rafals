@@ -40,6 +40,7 @@ class MessageVisible(BaseModel):
     cree_le: datetime
     lu: bool  # mes messages : l'autre les a-t-il lus ?
     nombre_photos: int
+    supprime: bool = False  # supprimé par son auteur : texte « Message supprimé », aucune photo
 
 
 class ConversationResumee(BaseModel):
@@ -63,6 +64,8 @@ class ConversationVisible(ConversationResumee):
 
 
 def _texte(message: Message, masque: bool) -> str:
+    if message.supprime_le is not None:
+        return service.SUPPRIME
     return service.masquer(message.texte) if masque and message.genre == "texte" else message.texte
 
 
@@ -99,7 +102,7 @@ def _visible(db: Base, compte: Compte, conversation: Conversation) -> Conversati
             MessageVisible(
                 id=m.id, de_moi=m.auteur_id == compte.id and m.genre == "texte", genre=m.genre, texte=_texte(m, masque),
                 cree_le=m.cree_le, lu=service.lu_par_l_autre(db, compte, conversation, m),
-                nombre_photos=len(service.photos_de(db, m.id)),
+                nombre_photos=0 if m.supprime_le else len(service.photos_de(db, m.id)), supprime=m.supprime_le is not None,
             ) for m in service.messages_de(db, conversation)
         ],
     )
@@ -158,7 +161,7 @@ async def ecrire(conversation_id: int, db: Base, compte: CompteConnecte, texte: 
 def voir_photo(message_id: int, ordre: int, db: Base, compte: CompteConnecte) -> Response:
     """Seulement pour les deux personnes de la conversation."""
     message = db.get(Message, message_id)
-    if message is None:
+    if message is None or message.supprime_le is not None:  # message supprimé : ses photos ne se montrent plus
         raise ErreurRegle("Cette photo n'existe pas.", 404)
     service.conversation_ou_404(db, compte, message.conversation_id)
     photo = next((p for p in service.photos_de(db, message.id) if p.ordre == ordre), None)
@@ -166,6 +169,14 @@ def voir_photo(message_id: int, ordre: int, db: Base, compte: CompteConnecte) ->
         raise ErreurRegle("Cette photo n'existe pas.", 404)
     fichier = db.get_one(Fichier, photo.fichier_id)
     return Response(content=stockage.lire(fichier.cle_stockage), media_type=fichier.type_mime)
+
+
+@routeur.post("/messages/{message_id}/supprimer")
+def supprimer(message_id: int, db: Base, compte: CompteConnecte) -> ConversationVisible:
+    """Supprimer un de mes messages, chez les deux. Rend la conversation à jour (« Message supprimé » à sa place)."""
+    message = service.supprimer(db, compte, message_id, maintenant())
+    db.commit()
+    return _visible(db, compte, db.get_one(Conversation, message.conversation_id))
 
 
 @routeur.post("/conversations/{conversation_id}/bloquer")
@@ -198,8 +209,9 @@ def signaler(conversation_id: int, donnees: Motif, db: Base, compte: CompteConne
 class MessageAdministre(BaseModel):
     auteur: str
     genre: str
-    texte: str
+    texte: str  # en clair, même supprimé par son auteur (preuve pour le signalement)
     cree_le: datetime
+    supprime_le: datetime | None = None  # « supprimé par son auteur le 26/11/2026 à 14 h 05 »
 
 
 class ConversationAdministree(BaseModel):
@@ -218,6 +230,6 @@ def lire_signalee(conversation_id: int, db: Base, _admin: Administrateur) -> Con
     return ConversationAdministree(
         id=conversation.id, client=noms[client.id], prestataire=prestataire.nom_affiche,
         messages=[MessageAdministre(auteur="rafals" if m.genre == "information" else noms.get(m.auteur_id, "?"),
-                                    genre=m.genre, texte=m.texte, cree_le=m.cree_le)
+                                    genre=m.genre, texte=m.texte, cree_le=m.cree_le, supprime_le=m.supprime_le)
                   for m in service.messages_de(db, conversation)],
     )

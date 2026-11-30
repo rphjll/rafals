@@ -15,6 +15,7 @@ from app.modeles.demandes import Demande, PhotoDemandePubliee, ReponseDemande
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune
 from app.services import avis, droits, fichiers, journal, mails
+from app.services.communes import commune_de_l_adresse
 from app.services.erreurs import ErreurRegle
 from app.services.messagerie import COORDONNEES, Photo
 
@@ -46,14 +47,8 @@ class Saisie:
 
 
 def _commune(db: Session, saisie: Saisie) -> Commune:
-    """La ville de l'adresse : par son code officiel (INSEE), sinon par le code postal (ex. Paris 11e : le service
-    d'adresses donne le code de l'arrondissement, que la liste des communes ne connaît pas)."""
-    commune = None
-    if saisie.code_insee:
-        commune = db.scalar(select(Commune).where(Commune.code_insee == saisie.code_insee.strip()))
-    if commune is None and saisie.code_postal:
-        commune = db.scalar(select(Commune).where(Commune.codes_postaux.contains([saisie.code_postal.strip()]))
-                            .order_by(func.length(Commune.nom), Commune.nom))
+    """La ville de l'adresse : par son code officiel (INSEE), sinon par le code postal (services/communes.py)."""
+    commune = commune_de_l_adresse(db, saisie.code_insee, saisie.code_postal)
     if commune is None:
         raise ErreurRegle("Choisissez votre adresse dans la liste proposée.")
     return commune

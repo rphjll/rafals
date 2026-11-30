@@ -1,5 +1,7 @@
 # Accueil et « Bientôt disponible » — Interface
 
+> **Changé le 26/11/2026** : Page vide (26/11/2026, demande de Raphael : « 6 fait le mtn ») : un titre, une phrase au plus, et le bouton de ce qu'il y a à faire (composant `components/ui/AppVide.vue`). Aucun rendez-vous à venir : client [Trouver un prestataire], prestataire [Voir les demandes].
+
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
 
 Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que la maquette et tu fais l'agenda pareil que la maquette ». Maquette : `.doc/ihm/maquette-site-complet.html`. Les styles de la maquette sont recopiés dans `frontend/src/style.css` ; les sections plus bas décrivent le fonctionnement, qui ne change pas sauf mention ici.

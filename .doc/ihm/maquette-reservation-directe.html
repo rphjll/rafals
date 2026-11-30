@@ -1,0 +1,229 @@
+<title>Maquette réservation directe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700;800&display=swap">
+<style>
+/* Maquette aux couleurs du site rafals en thème sombre (choix délibéré : un seul thème, celui des captures de Raphael).
+   Mise en page : onglets d'étapes en haut, l'écran du site dessous, une note d'explication à côté. */
+:root{color-scheme:dark;--fond:#0e1410;--surface:#172019;--surface2:#1d2820;--texte:#e7eee9;--doux:#9eb0a4;--bord:#29362d;--primaire:#7cc7a0;--primaire-texte:#0e1a13;--primaire-doux:#1c3024;--accent:#f0955a;--ok:#6cc592;--ok-doux:#17301f;--att:#f0b35a;--att-doux:#33260f;--eclair:#ffd34d;--eclair-doux:#3a3110;--bleu:#93c2ec;--bleu-doux:#17293a;--erreur:#f08a80;--titre:"Bricolage Grotesque",Georgia,serif;--corps:Figtree,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--fond);color:var(--texte);font:500 15px/1.5 var(--corps);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+.page{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3,p{margin:0}
+h1{font-family:var(--titre);font-size:clamp(24px,4vw,32px);line-height:1.1}
+h2{font-family:var(--titre);font-size:22px}
+.doux{color:var(--doux)}.petit{font-size:13.5px}
+.reglage{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border:1px dashed var(--bord);border-radius:14px;background:var(--surface2)}
+.etapes{display:flex;gap:8px;flex-wrap:wrap}
+.etapes button,.seg button,.chip{font:inherit;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--bord);background:var(--surface);color:var(--texte);cursor:pointer}
+.etapes button[aria-pressed=true],.seg button[aria-pressed=true],.chip.on{background:var(--primaire);border-color:var(--primaire);color:var(--primaire-texte)}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--bord);background:var(--surface)}
+.seg button{border:0}
+.zone{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start}
+.ecran{border:1px solid var(--bord);border-radius:20px;background:var(--fond);padding:18px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.note{border-left:3px solid var(--accent);padding:10px 14px;background:var(--surface);border-radius:0 12px 12px 0;font-size:14px;display:flex;flex-direction:column;gap:8px}
+.note b{color:var(--accent)}
+.carte{background:var(--surface);border:1px solid var(--bord);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.presta .haut{display:flex;gap:12px;align-items:center}
+.rond{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:20px}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.puce{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.p-ok{background:var(--ok-doux);color:var(--ok)}.p-att{background:var(--att-doux);color:var(--att)}
+.p-eclair{background:var(--eclair-doux);color:var(--eclair)}.p-dem{background:var(--bleu-doux);color:var(--bleu)}
+.prix{color:var(--primaire);font-weight:800}
+.etoile{color:#e0a32a;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid transparent;font:inherit;font-weight:700;cursor:pointer;background:var(--primaire);color:var(--primaire-texte)}
+.btn-2{background:var(--surface);border-color:var(--bord);color:var(--texte)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fiche{text-align:center;align-items:center}
+.fiche .rond{width:96px;height:96px;font-size:38px;border:4px solid var(--surface)}
+.fiche h2{font-size:28px}
+.fenetre{background:var(--surface);border:1px solid var(--bord);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;align-self:center;box-shadow:0 20px 50px rgb(0 0 0 / .45)}
+.champ{display:flex;flex-direction:column;gap:6px}
+.champ>span{font-weight:700;font-size:14px}
+.jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.jours button{font:inherit;padding:8px 0;border-radius:12px;border:1px solid var(--bord);background:var(--surface2);color:var(--texte);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.jours button small{color:var(--doux);font-size:11px}
+.jours button[aria-pressed=true]{background:var(--primaire);border-color:var(--primaire);color:var(--primaire-texte)}
+.jours button[aria-pressed=true] small{color:var(--primaire-texte)}
+.jours button:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.creneaux{display:flex;flex-wrap:wrap;gap:6px}
+.total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:var(--primaire-doux)}
+.total b{font-family:var(--titre);font-size:24px;color:var(--primaire)}
+.bandeau{border-radius:14px;padding:12px 14px;font-weight:600}
+.b-ok{background:var(--ok-doux);color:var(--ok)}.b-att{background:var(--att-doux);color:var(--att)}.b-dem{background:var(--bleu-doux);color:var(--bleu)}
+.radio{display:flex;flex-direction:column;gap:8px}
+.radio label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--bord);border-radius:14px;background:var(--surface2);cursor:pointer}
+.radio input{accent-color:var(--primaire);margin-top:4px}
+.compte{font-variant-numeric:tabular-nums;font-weight:800;color:var(--att)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:820px){.zone{grid-template-columns:1fr}.jours{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+
+<div class="page">
+  <div>
+    <h1>Réserver directement un prestataire</h1>
+    <p class="doux">Maquette cliquable à valider avant construction (26/11/2026). Les écrans reprennent ceux du site ; seuls les éléments nouveaux sont ajoutés. Exemple : Marion réserve Karim Haddad, électricien à 55 €/h.</p>
+  </div>
+
+  <div class="reglage">
+    <b>Réglage de Karim (dans « Mon agenda › Réglages ») :</b>
+    <div class="seg" role="group" aria-label="Réglage du prestataire">
+      <button type="button" data-mode="immediat" aria-pressed="false">⚡ Immédiat</button>
+      <button type="button" data-mode="demande" aria-pressed="true">Sur demande</button>
+    </div>
+    <span class="doux petit">Changez-le : la pastille, la fenêtre et la suite changent avec.</span>
+  </div>
+
+  <div class="etapes" role="group" aria-label="Étapes">
+    <button type="button" data-etape="1" aria-pressed="true">1. Trouver</button>
+    <button type="button" data-etape="2" aria-pressed="false">2. Fiche</button>
+    <button type="button" data-etape="3" aria-pressed="false">3. Réserver</button>
+    <button type="button" data-etape="4" aria-pressed="false">4. Après</button>
+    <button type="button" data-etape="5" aria-pressed="false">5. Côté Karim</button>
+  </div>
+
+  <div class="zone">
+    <div class="ecran" id="ecran"></div>
+    <aside class="note" id="note"></aside>
+  </div>
+</div>
+
+<script>
+const etat = { mode: 'demande', etape: 1, duree: 2, jour: 1, heure: null, lieu: 'chez_client', paiement: 'especes', decision: null }
+const PRIX_HEURE = 55
+const JOURS = [
+  { nom: 'Ven', date: '27/11', libre: ['9:00', '10:00', '14:00', '15:30'] },
+  { nom: 'Sam', date: '28/11', libre: ['9:00', '11:00'] },
+  { nom: 'Dim', date: '29/11', libre: [] },
+  { nom: 'Lun', date: '30/11', libre: ['8:00', '10:00', '13:00', '16:00', '17:00'] },
+  { nom: 'Mar', date: '01/12', libre: ['14:00', '16:00'] },
+  { nom: 'Mer', date: '02/12', libre: ['9:00', '10:30', '14:00'] },
+  { nom: 'Jeu', date: '03/12', libre: ['8:00', '9:00'] },
+]
+const DUREES = [1, 1.5, 2, 3, 4]
+const $ = (s) => document.querySelector(s)
+const euros = (n) => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`
+const duree = (h) => (h === 1.5 ? '1 h 30' : `${h} h`)
+const pastille = () => etat.mode === 'immediat' ? '<span class="puce p-eclair">⚡ Immédiat</span>' : '<span class="puce p-dem">Sur demande</span>'
+const quand = () => etat.heure ? `${JOURS[etat.jour].nom.toLowerCase()}. ${JOURS[etat.jour].date} à ${etat.heure.replace(':', ' h ')}` : ''
+
+function ecran() {
+  const e = etat.etape
+  if (e === 1) return `
+    <p class="doux petit">« Trouver un prestataire », une carte de la liste :</p>
+    <article class="carte presta">
+      <div class="haut"><span class="rond" style="background:#3e7cb1">K</span>
+        <div><b style="font-size:17px">ZZTEST Karim Haddad</b><br><span class="doux petit">Électricien · Pessac, 5,4 km</span></div></div>
+      <div class="ligne"><span class="etoile">★ 4,3 <span class="doux petit">(23 avis)</span></span><span class="puce p-ok">● Disponible aujourd’hui</span>${pastille()}</div>
+      <div class="ligne"><span class="puce p-ok">✓ Professionnel</span><span style="margin-left:auto" class="prix">à partir de 55 €/h</span></div>
+    </article>
+    <button type="button" class="btn btn-2" data-aller="2">Ouvrir la fiche de Karim →</button>`
+  if (e === 2) return `
+    <article class="carte fiche">
+      <span class="rond" style="background:#3e7cb1">K</span>
+      <h2>ZZTEST Karim Haddad</h2>
+      <p>Électricien · <span class="doux">Pessac, jusqu’à 30 km</span></p>
+      <div class="ligne" style="justify-content:center"><span class="puce p-ok">✓ Professionnel</span>${pastille()}</div>
+      <p class="doux petit">${etat.mode === 'immediat' ? 'Votre rendez-vous est confirmé dès que vous réservez.' : 'Karim accepte chaque réservation, en 24 h au plus.'}</p>
+      <div class="btns" style="width:100%;max-width:420px">
+        <button type="button" class="btn" data-aller="3">📅 Réserver</button>
+        <button type="button" class="btn btn-2">✉ Écrire à Karim</button>
+      </div>
+      <button type="button" class="btn btn-2" style="width:100%;max-width:420px">Demander un devis</button>
+    </article>`
+  if (e === 3) {
+    const j = JOURS[etat.jour]
+    const total = PRIX_HEURE * etat.duree
+    return `
+    <div class="fenetre" role="dialog" aria-label="Réserver Karim">
+      <div class="ligne" style="justify-content:space-between"><h2>Réserver Karim</h2>${pastille()}</div>
+      <label class="champ"><span>Métier</span><select style="font:inherit;padding:10px;border-radius:12px;background:var(--surface2);color:var(--texte);border:1px solid var(--bord)"><option>Électricien · 55 €/h</option><option>Domotique / Alarmes · 60 €/h</option></select></label>
+      <div class="champ"><span>Durée</span><div class="creneaux">${DUREES.map((d) => `<button type="button" class="chip ${etat.duree === d ? 'on' : ''}" data-duree="${d}">${duree(d)}</button>`).join('')}</div></div>
+      <div class="champ"><span>Jour</span><div class="jours">${JOURS.map((x, i) => `<button type="button" data-jour="${i}" aria-pressed="${etat.jour === i}" ${x.libre.length ? '' : 'disabled'}>${x.nom}<b>${x.date.slice(0, 2)}</b><small>${x.libre.length ? x.libre.length + ' libres' : 'complet'}</small></button>`).join('')}</div></div>
+      <div class="champ"><span>Heure (créneaux libres de son agenda, pour ${duree(etat.duree)})</span><div class="creneaux">${j.libre.map((h) => `<button type="button" class="chip ${etat.heure === h ? 'on' : ''}" data-heure="${h}">${h.replace(':', ' h ')}</button>`).join('')}</div></div>
+      <div class="champ"><span>Où ?</span><div class="seg">
+        <button type="button" data-lieu="chez_client" aria-pressed="${etat.lieu === 'chez_client'}">Chez moi</button>
+        <button type="button" data-lieu="chez_moi" aria-pressed="${etat.lieu === 'chez_moi'}">Chez Karim</button></div>
+        <span class="doux petit">${etat.lieu === 'chez_client' ? 'Votre adresse : 18 rue des Poilus, 33600 Pessac. Karim la verra une fois le rendez-vous pris.' : 'Son adresse vous sera donnée une fois le rendez-vous pris.'}</span></div>
+      <div class="champ"><span>Paiement</span><div class="seg">
+        <button type="button" data-paiement="especes" aria-pressed="${etat.paiement === 'especes'}">Sur place</button>
+        <button type="button" data-paiement="carte" aria-pressed="${etat.paiement === 'carte'}">Par carte maintenant</button></div>
+        ${etat.paiement === 'carte' ? `<span class="doux petit">${etat.mode === 'immediat' ? 'Payé maintenant, versé à Karim 48 h après le rendez-vous.' : 'Payé maintenant, remboursé si Karim refuse ou ne répond pas en 24 h.'}</span>` : ''}</div>
+      <div class="total"><span>${duree(etat.duree)} × 55 €/h</span><b>${euros(total)}</b></div>
+      <div class="btns"><button type="button" class="btn btn-2" data-aller="2">Annuler</button>
+        <button type="button" class="btn" data-reserver ${etat.heure ? '' : 'disabled'}>${etat.mode === 'immediat' ? '⚡ Réserver' : 'Envoyer la demande'}</button></div>
+      ${etat.heure ? '' : '<p class="doux petit">Choisissez une heure.</p>'}
+    </div>`
+  }
+  if (e === 4) {
+    if (!etat.heure) return `<p class="doux">Choisissez d’abord une heure à l’étape 3.</p><button type="button" class="btn btn-2" data-aller="3">← Réserver</button>`
+    const total = euros(PRIX_HEURE * etat.duree)
+    if (etat.mode === 'immediat') return `
+      <div class="bandeau b-ok">✓ C’est réservé : Karim vient ${etat.lieu === 'chez_client' ? 'chez vous' : ''} ${quand()} (${duree(etat.duree)}, ${total}).</div>
+      <article class="carte"><b>« Mes rendez-vous » de Marion</b>
+        <div class="ligne"><span class="puce p-ok">Confirmé</span><span>${quand()} · Électricien · ${total}</span></div>
+        <p class="doux petit">Mail aux deux. Annulation gratuite jusqu’à 24 h avant (réglage de Karim).</p></article>`
+    return `
+      <div class="bandeau b-dem">Demande envoyée à Karim. Il a jusqu’à demain 14 h 05 pour accepter ; l’horaire vous est gardé.</div>
+      <article class="carte"><b>« Mes rendez-vous » de Marion</b>
+        <div class="ligne"><span class="puce p-att">En attente de Karim</span><span>${quand()} · Électricien · ${total}</span></div>
+        <p class="doux petit">Vous pouvez annuler la demande à tout moment. Sans réponse en 24 h, elle est annulée et vous êtes prévenue (et remboursée si vous avez payé par carte).</p>
+        <button type="button" class="btn btn-2">Annuler la demande</button></article>`
+  }
+  // Côté Karim
+  const demande = etat.mode === 'demande' && etat.heure
+  return `
+    <article class="carte"><b>« Mon agenda › Réglages » de Karim</b>
+      <div class="radio">
+        <label><input type="radio" name="r" ${etat.mode === 'immediat' ? 'checked' : ''} data-mode="immediat"><span><b>⚡ Réservation immédiate</b><br><span class="doux petit">Le client choisit un créneau libre : c’est confirmé tout de suite.</span></span></label>
+        <label><input type="radio" name="r" ${etat.mode === 'demande' ? 'checked' : ''} data-mode="demande"><span><b>Sur demande</b><br><span class="doux petit">J’accepte chaque réservation (24 h pour répondre ; l’horaire est gardé en attendant).</span></span></label>
+      </div>
+      <p class="doux petit">Annulation gratuite jusqu’à : 24 h avant (réglage déjà existant).</p></article>
+    ${demande ? `
+    <article class="carte"><b>Carte « Aujourd’hui » de « Mon activité »</b>
+      <div class="ligne"><span class="puce p-att">1 réservation à accepter</span><span class="compte">reste 23 h 59</span></div>
+      <p><b>Marion F.</b> · ${quand()} · ${duree(etat.duree)} · ${euros(PRIX_HEURE * etat.duree)} · chez elle (Pessac)</p>
+      ${etat.decision ? `<div class="bandeau ${etat.decision === 'ok' ? 'b-ok' : 'b-att'}">${etat.decision === 'ok' ? '✓ Accepté : le rendez-vous est confirmé, Marion est prévenue.' : 'Refusé : Marion est prévenue, l’horaire redevient libre.'}</div>`
+      : `<div class="btns"><button type="button" class="btn" data-decision="ok">Accepter</button><button type="button" class="btn btn-2" data-decision="non">Refuser</button></div>`}
+    </article>` : `<p class="doux petit">${etat.mode === 'immediat' ? 'En « ⚡ Immédiat », Karim n’a rien à accepter : le rendez-vous apparaît directement dans son agenda.' : 'Faites une réservation à l’étape 3 pour voir la demande arriver ici.'}</p>`}`
+}
+
+function note() {
+  const e = etat.etape
+  const N = {
+    1: `<b>Nouveau</b><p>La pastille « ⚡ Immédiat » ou « Sur demande », à côté de « Disponible aujourd’hui ».</p><p>Seulement si le prestataire peut être réservé : un prix de l’heure et un agenda. Sinon, aucune pastille.</p>`,
+    2: `<b>Nouveau</b><p>Le bouton [📅 Réserver] devient le bouton principal ; [Écrire à Karim] et [Demander un devis] restent.</p><p>Sans prix de l’heure ou sans agenda : pas de [Réserver].</p>`,
+    3: `<b>Nouveau : la fenêtre « Réserver »</b><p>Prix = prix de l’heure × durée (ex. 2 h × 55 € = 110 €).</p><p>Seuls les créneaux libres de son agenda sont proposés (les jours complets sont barrés).</p><p>Particulier sans SIRET : 100 € au plus, comme pour une proposition.</p>`,
+    4: `<b>Après la réservation</b><p>⚡ Immédiat : confirmé tout de suite.</p><p>Sur demande : « En attente », horaire gardé, 24 h pour Karim ; sinon annulé et l’horaire se libère.</p>`,
+    5: `<b>Côté prestataire</b><p>Le réglage revient dans « Mon agenda › Réglages ».</p><p>Les demandes à accepter s’affichent dans la carte « Aujourd’hui » de « Mon activité », avec le temps qui reste ; rappel par mail 2 h avant la fin.</p>`,
+  }
+  return N[e]
+}
+
+function dessiner() {
+  $('#ecran').innerHTML = ecran()
+  $('#note').innerHTML = note()
+  document.querySelectorAll('.etapes button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.etape) === etat.etape)))
+  document.querySelectorAll('.reglage .seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === etat.mode)))
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button, input')
+  if (!b) return
+  const d = b.dataset
+  if (d.etape) etat.etape = Number(d.etape)
+  else if (d.aller) etat.etape = Number(d.aller)
+  else if (d.mode) { etat.mode = d.mode; etat.decision = null }
+  else if (d.duree) { etat.duree = Number(d.duree); etat.heure = null }
+  else if (d.jour) { etat.jour = Number(d.jour); etat.heure = null }
+  else if (d.heure) etat.heure = d.heure
+  else if (d.lieu) etat.lieu = d.lieu
+  else if (d.paiement) etat.paiement = d.paiement
+  else if ('reserver' in d) { etat.etape = 4; etat.decision = null }
+  else if (d.decision) etat.decision = d.decision
+  else return
+  dessiner()
+})
+dessiner()
+</script>

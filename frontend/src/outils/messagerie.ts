@@ -28,6 +28,8 @@ export interface MessageVisible {
   cree_le: string
   lu: boolean
   nombre_photos: number
+  /** Supprimé par son auteur (clic droit ou appui long › Supprimer) : texte « Message supprimé », plus de photo */
+  supprime: boolean
 }
 
 export interface ConversationVisible extends ConversationResumee {

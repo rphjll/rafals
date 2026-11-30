@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Devis et factures (.doc/ihm/RM-DEVIS-IHM.md ; RM-DEVIS.md) : « Mes demandes de devis » (client), « Devis reçus » pour un
+// Porte-monnaie, avant « Devis et factures » (.doc/ihm/RM-DEVIS-IHM.md ; RM-DEVIS.md) : « Mes demandes de devis » (client), « Devis reçus » pour un
 // prestataire, et « Factures » (l'ancienne page « Mes factures », réunie ici le 25/11/2026). Retour de la page de paiement de Stripe (?devis=…&paiement=fait|annule) : arrhes ou solde.
 import EnteteActivite from '../components/EnteteActivite.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -7,7 +7,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import OngletDevisRecus from '../components/devis/OngletDevisRecus.vue'
 import OngletMesDemandes from '../components/devis/OngletMesDemandes.vue'
+import CartePaiements from '../components/compte/CartePaiements.vue'
 import ListeFactures from '../components/factures/ListeFactures.vue'
+import OngletPaiements from '../components/porte-monnaie/OngletPaiements.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCarte from '../components/ui/AppCarte.vue'
@@ -42,11 +44,12 @@ async function charger() {
 onMounted(charger)
 watch(compte, charger)
 
-// Depuis le 25/11/2026, « Devis et factures » (une seule tuile) : un prestataire voit d'abord ses devis reçus
+// « Porte-monnaie » depuis le 26/11/2026 (Raphael : « tu vas l'aler porte monaie ») : les paiements (venus de
+// « Mon agenda »), les devis et les factures. Le prestataire voit d'abord ce qu'il a encaissé.
 const onglets = computed(() =>
   compte.value?.prestataire_id
-    ? [{ id: 'recus', texte: 'Devis reçus' }, { id: 'demandes', texte: 'Mes demandes de devis' }, { id: 'factures', texte: 'Factures' }]
-    : [{ id: 'demandes', texte: 'Mes demandes de devis' }, { id: 'factures', texte: 'Factures' }],
+    ? [{ id: 'paiements', texte: 'Paiements' }, { id: 'recus', texte: 'Devis reçus' }, { id: 'demandes', texte: 'Mes demandes de devis' }, { id: 'factures', texte: 'Factures' }]
+    : [{ id: 'demandes', texte: 'Mes demandes de devis' }, { id: 'paiements', texte: 'Paiements' }, { id: 'factures', texte: 'Factures' }],
 )
 // Compteurs orange : ce qui attend une action
 const compteurs = computed(() => ({
@@ -86,11 +89,15 @@ onUnmounted(() => clearTimeout(relecture))
   </AppCarte>
 
   <div v-else-if="compte" class="page">
-    <EnteteActivite titre="Devis et factures" texte="Vos devis et toutes vos factures, au même endroit." />
+    <EnteteActivite titre="Porte-monnaie" texte="Vos paiements, vos devis et vos factures, au même endroit." />
     <AppOnglets v-model="onglet" :onglets="onglets" :compteurs="compteurs" />
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <AppAlerte v-if="retourPaiement" :etat="retourPaiement.etat">{{ retourPaiement.texte }}</AppAlerte>
     <ListeFactures v-if="onglet === 'factures'" :prestataire="!!compte.prestataire_id" />
+    <template v-else-if="onglet === 'paiements'">
+      <OngletPaiements v-if="compte.prestataire_id" />
+      <CartePaiements v-else dans-onglet />
+    </template>
     <template v-else-if="mesDemandes">
       <OngletDevisRecus
         v-if="onglet === 'recus'"

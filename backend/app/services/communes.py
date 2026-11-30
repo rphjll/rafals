@@ -15,12 +15,30 @@ from app.services.metiers import sans_accents
 RAYON_TERRE_KM = 6371.0
 
 
+def commune_de_l_adresse(db: Session, code_insee: str | None, code_postal: str | None) -> Commune | None:
+    """La ville d'une adresse choisie dans la liste du service d'adresses de l'État : par son code officiel (INSEE),
+    sinon par le code postal (ex. Paris 11e : le service donne le code de l'arrondissement, 75111, que la liste des
+    communes ne connaît pas ; 75011 → Paris). Sert aux demandes et aux champs d'adresse (lot 16.4)."""
+    commune = None
+    if code_insee and code_insee.strip():
+        commune = db.scalar(select(Commune).where(Commune.code_insee == code_insee.strip()))
+    if commune is None and code_postal and code_postal.strip():
+        commune = db.scalar(select(Commune).where(Commune.codes_postaux.contains([code_postal.strip()]))
+                            .order_by(func.length(Commune.nom), Commune.nom))
+    return commune
+
+
 def distance_km(a: Commune, b: Commune) -> float:
     """Distance à vol d'oiseau entre les centres de deux communes (formule de haversine).
     Ex. Pessac → Talence ≈ 6 km ; Pessac → Libourne ≈ 40 km."""
-    lat1, lat2 = math.radians(a.latitude), math.radians(b.latitude)
+    return distance_entre(a.latitude, a.longitude, b.latitude, b.longitude)
+
+
+def distance_entre(latitude_a: float, longitude_a: float, latitude_b: float, longitude_b: float) -> float:
+    """Distance à vol d'oiseau entre deux positions, en km. Ex. 60 avenue de Beutre → centre de Pessac ≈ 2 km."""
+    lat1, lat2 = math.radians(latitude_a), math.radians(latitude_b)
     dlat = lat2 - lat1
-    dlon = math.radians(b.longitude - a.longitude)
+    dlon = math.radians(longitude_b - longitude_a)
     h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
     return 2 * RAYON_TERRE_KM * math.asin(math.sqrt(h))
 

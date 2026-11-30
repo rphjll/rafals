@@ -52,17 +52,33 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 26/11/2026. 81 lots, du niveau 0 au niveau 15, et 13 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 27/11/2026. 89 lots, du niveau 0 au niveau 16, et 17 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="53 faits, 30 à vérifier, 1 en cours, 10 à faire">
-    <span class="fait" style="width:56.38297872340425%"></span><span class="verifier" style="width:31.914893617021278%"></span><span class="cours" style="width:1.0638297872340425%"></span><span class="faire" style="width:10.638297872340425%"></span>
+  <div class="barre" role="img" aria-label="53 faits, 38 à vérifier, 1 en cours, 14 à faire">
+    <span class="fait" style="width:50%"></span><span class="verifier" style="width:35.84905660377358%"></span><span class="cours" style="width:0.9433962264150944%"></span><span class="faire" style="width:13.20754716981132%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
-    <button type="button" data-f="tout" aria-pressed="true">Tout <b>94</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>10</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>1</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>30</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
+    <button type="button" data-f="tout" aria-pressed="true">Tout <b>106</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>14</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>1</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>38</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Supprimer un message envoyé</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 26/11/2026 : clic droit (ordinateur) ou appui long (téléphone) sur son message → Supprimer. Choix de Raphael : disparaît chez les deux (« Message supprimé »), à tout moment ; texte gardé caché pour l’administrateur si la conversation est signalée. MLD validé, schema_v38 lancé (rubrique message.supprime_le). Construit le 26/11/2026 : menu « Supprimer », fenêtre de confirmation, bulle grise « Message supprimé », pas de mail ni de compteur rouge. 24 tests de la messagerie passent (6 nouveaux). À vérifier à l’écran par Raphael.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Réservation directe (⚡ Immédiat / Sur demande)</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 26/11/2026 : une pastille « ⚡ Immédiat » ou « Sur demande » selon que le rendez-vous est accepté tout de suite ou que le prestataire doit l’accepter ; Raphael a choisi de créer une vraie réservation directe. Règles et MLD validés, schema_v37 lancé (rendez-vous sans proposition permis, tous les prestataires sur « Sur demande »). Maquette validée, construit le 26/11/2026 : [📅 Réserver] sur la fiche, fenêtre (durée, créneaux libres, prix), Accepter / Refuser dans « Mon activité », choix dans « Mon agenda › Réglages ». 538 tests passent (2 échecs venus d’une autre tâche). À vérifier à l’écran par Raphael.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Page « Trouver » terminée</span><span class="type">Écrans + Serveur</span><p>Demande du 26/11/2026 : cahier des charges complet suivi « à la lettre », sans question. Liste à gauche (recherche et filtres collés), carte fixe à droite : épingles avec photo, bulles de regroupement, bulle d’aperçu, cercle de distance, Me localiser, Rechercher dans cette zone ; filtres dans l’adresse de la page ; version téléphone avec bouton Carte / Liste et panneau qui glisse ; particuliers décalés de 300 à 500 m. 30 prestataires ZZTEST créés dans la vraie base pour essayer. À vérifier à l’écran par Raphael.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Trouver : liste à gauche, plan à droite</span><span class="type">Écrans + Serveur</span><p>Demande du 26/11/2026 : « une liste de personnes sur le côté gauche avec une carte côté droit […] les emplacements de prestataires ». Fait le 26/11/2026 : plan Leaflet + OpenStreetMap, un repère par ville de départ (jamais l’adresse), point bleu « Vous », clic sur un repère = seulement cette ville. Retouche du même jour : le plan remplit toute la moitié droite de l’écran, la liste défile seule à gauche, zoom à la molette ; plan passé à Leaflet. Repère à l’adresse exacte du compte (schema_v36, position calculée à l’enregistrement de l’adresse), 77 tests. 54 tests passent, types sans erreur. Pas sauvegardé dans git (demande de Raphael). À vérifier à l’écran par Raphael.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">—</td>
   <td><span class="titre">Faciliter la vie des prestataires</span><span class="type">Écrans + Serveur</span><p>Demande du 25/11/2026 : « quesque je pourrais faire pour faciliter les prestataires ». Maquette https://claude.ai/artifact/3xjX22CmW2Xi4rGhNQnspV validée, construite le 25/11/2026 : carte « Aujourd’hui » de 3 lignes en haut de Mon activité ([Payé…] → facture), tuile Demandes retirée, « Devis et factures » réunis, une seule tuile d’avis, [Répondre] devenu [Faire une proposition] avec le petit lien « ou un devis », sous-onglets de Demandes cachés tant qu’on n’en a pas publié. Types sans erreur, 3 nouveaux tests. À vérifier à l’écran par Raphael.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
@@ -446,13 +462,46 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td><span class="titre">Toutes les pages comme la maquette</span><span class="type">Écrans</span><p>Toutes les pages identiques à la grande maquette : styles recopiés, en-tête + barre du bas + page « Moi », accueil, Trouver, Demandes, Publier une demande (métier trouvé tout seul), Messages, Mon activité et ses pages, page publique, profil, paramètres, abonnements, connexion</p></td>
   <td class="etat"><span class="badge fait">Fait</span></td>
 </tr></tbody></table></div></section>
-  <section><header><h2><span>Niveau 15</span>Prestataires sans SIRET : reçu et CESU</h2><span class="avance">0 fait sur 2</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="faire">
+  <section><header><h2><span>Niveau 15</span>Prestataires sans SIRET : reçu et services à la personne</h2><span class="avance">0 fait sur 2</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="faire">
   <td class="lot">15.1</td>
   <td><span class="titre">Reçu sans SIRET</span><span class="type">Écrans + Serveur</span><p><b>Reçu</b> pour un prestataire sans SIRET (preuve de paiement, pas une facture : ni numéro de facture ni SIRET). Ex. « Reçu — Emma Leroy a reçu 15,00 € en espèces de Paul Petit le 26/11/2026, pour : promener le chien (1 h) ». [Payé…] crée un reçu PDF au lieu d'une facture ; un paiement par carte crée un reçu tout seul ; dans « Devis et factures », « Émises » devient « Reçus » sans SIRET (« Reçues » et « Commission de rafals » restent : à vérifier si la facture de commission existe sans SIRET)</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">15.2</td>
-  <td><span class="titre">CESU avec abonnement</span><span class="type">Base + Serveur + Écrans</span><p><b>CESU avec abonnement</b> : pour 5 € par mois ou moins (prix à choisir par Raphael, 3 € envisagé), un prestataire sans SIRET payé en CESU n'a plus la limite des 2 000 € par an, seulement dans les métiers de services à la personne (ménage, jardinage, garde d'enfants, aide aux devoirs, petit bricolage…), croisés avec les métiers autorisés sans SIRET. Le client coche « Je déclare Emma au CESU » à chaque rendez-vous ; le client paie par cesu.urssaf.fr (pas de commission de 5 % pour rafals, d'où l'abonnement payé par Stripe)</p></td>
+  <td><span class="titre">Services à la personne, avance immédiate</span><span class="type">Base + Serveur + Écrans</span><p><b>Services à la personne avec avance immédiate</b> (remplace l'idée « CESU avec abonnement », 27/11/2026 : Raphael « mais c chiant pour le client », puis « oui enfin il créé son auto entreprise quoi »). Le prestataire sans SIRET qui fait ménage, jardinage, garde d'enfants, aide aux devoirs, petit bricolage… peut déjà <b>créer son auto-entreprise</b> sur rafals (lot 7.2 et cadenas sans SIRET ; Raphael : « c deja le cas »). <b>Seul ajout de ce lot</b> : l'aider ensuite à se déclarer « services à la personne » auprès de l'État (site NOVA, gratuit), puis brancher l'avance immédiate. Le client garde 50 % de baisse d'impôts sans aucune démarche, et avec l'avance immédiate de l'URSSAF ne paie que la moitié tout de suite. Ex. 3 h de ménage à 20 € = 60 € : le client paie 30 €, l'État verse les 30 € restants. rafals garde ses 5 %, plus besoin d'abonnement</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr></tbody></table></div></section>
+  <section><header><h2><span>Niveau 16</span>Simplifier la vie sans compliquer le site</h2><span class="avance">0 fait sur 8</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">16.1</td>
+  <td><span class="titre">Refaire la même demande</span><span class="type">Écrans + Serveur</span><p><b>« Refaire la même demande »</b> : sur une ancienne demande, le formulaire s'ouvre déjà rempli, <b>et tout reste modifiable</b> avant de publier. Ex. Julie, « Ménage 3 h, appartement 60 m², Pessac », chaque mois</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span><small>26/11/2026</small></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">16.2</td>
+  <td><span class="titre">Prix habituel d’une demande</span><span class="type">Serveur + Écrans</span><p><b>Prix habituel</b> sous la publication d'une demande : « En général : 30 à 50 € pour ce métier près de chez vous », d'après les propositions déjà faites sur rafals ; rien affiché s'il y en a trop peu</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span><small>26/11/2026</small></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">16.3</td>
+  <td><span class="titre">Proposition qui se souvient</span><span class="type">Écrans</span><p><b>La fenêtre « Faire une proposition » se souvient</b> du prix et de la durée de la dernière proposition pour le même métier, <b>toujours modifiables</b>. Ex. Emma, promenade de chien : « 15 €, 1 h » déjà remplis, elle choisit le jour</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span><small>26/11/2026</small></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">16.4</td>
+  <td><span class="titre">Adresse proposée pendant la frappe</span><span class="type">Écrans + Serveur</span><p><b>Adresse proposée pendant la frappe</b> (liste officielle et gratuite des adresses de l'État) : « 12 rue des Lil… » → « 12 rue des Lilas, 33600 Pessac ». Vérifier d'abord ce qui existe déjà dans le site</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span><small>26/11/2026</small></td>
+</tr><tr data-etat="faire">
+  <td class="lot">16.5</td>
+  <td><span class="titre">Connexion par lien (à décider)</span><span class="type">Serveur + Écrans</span><p><b>Connexion par lien dans un mail</b>, à côté du mot de passe</p></td>
+  <td class="etat"><span class="badge faire">À faire</span><small>à décider</small></td>
+</tr><tr data-etat="faire">
+  <td class="lot">16.6</td>
+  <td><span class="titre">Inscription en 2 champs (à décider)</span><span class="type">Écrans + Serveur</span><p><b>Inscription en 2 champs</b> (mail et prénom), le reste demandé au moment où il sert</p></td>
+  <td class="etat"><span class="badge faire">À faire</span><small>à décider</small></td>
+</tr><tr data-etat="faire">
+  <td class="lot">16.7</td>
+  <td><span class="titre">Une phrase au plus sous chaque titre</span><span class="type">Écrans</span><p><b>Une phrase au plus sous chaque titre</b> : sur les pages qui ont 2 ou 3 phrases d'explication en haut, garder la plus utile. Ex. retirer « Une seule conversation par personne : tous vos échanges au même endroit. » de Messages, la liste le montre déjà</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">16.8</td>
+  <td><span class="titre">Un seul bouton principal par écran</span><span class="type">Écrans</span><p><b>Un seul bouton principal par écran</b> : le bouton principal en couleur, les autres en simples liens. Ex. sur une demande, [Faire une proposition] en vert, « Signaler » ou « Voir le profil » en petits liens gris (comme « ou un devis »)</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
 </tr></tbody></table></div></section>
 </div>

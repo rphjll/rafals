@@ -41,9 +41,27 @@ export interface MaDemande extends DemandeVisible {
   adresse_ligne: string | null
   adresse_complement: string | null
   code_postal: string | null
+  /** Code officiel de la ville (ex. « 33318 » pour Pessac) : « Refaire la même demande » (lot 16.1) */
+  code_insee: string
   latitude: number | null
   longitude: number | null
   cachee: boolean
+}
+
+/** Prix habituel d'un métier près d'une adresse (lot 16.2), d'après les propositions faites sur rafals */
+export interface PrixHabituel {
+  min_centimes: number
+  max_centimes: number
+  nombre: number
+}
+
+/** { 3000, 5000 } et « Plombier » → « En général : 30 à 50 € pour Plombier près de chez vous. » ;
+ *  { 4000, 4000 } → « En général : environ 40 € … » */
+export function textePrixHabituel(prix: PrixHabituel, metier: string): string {
+  const fourchette = prix.min_centimes === prix.max_centimes
+    ? `environ ${texteBudget(prix.min_centimes)}`
+    : `${(prix.min_centimes / 100).toLocaleString('fr-FR')} à ${texteBudget(prix.max_centimes)}`
+  return `En général : ${fourchette} pour « ${metier} » près de chez vous, d’après les propositions faites sur rafals.`
 }
 
 export const REPONSES_MAX = 10

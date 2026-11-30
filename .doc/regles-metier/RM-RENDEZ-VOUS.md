@@ -1,5 +1,17 @@
 # Règle métier — Rendez-vous (sujet 08)
 
+## Réservation directe (règles et MLD validés par Raphael le 26/11/2026, maquette validée le même jour) — passe avant « Sans annonces » plus bas
+Demande de Raphael, mot pour mot : « je veux que tu ajoute une pastille en fonction de si quand le client prend rdv ca accepte direct ou si le prestatairee doit accepter la demande et tu vas appeler cfa immédiat avec un petit éclaire ou sur demande », puis choix « Créer la réservation directe ». MLD : `.doc/mld/MLD-reservation-directe.html` ; `schema_v37.sql` ; maquette : `.doc/ihm/maquette-reservation-directe.html`. Code : `services/reservations.py`, `routes/reservations.py`.
+- **Deux chemins vers un rendez-vous** : la proposition acceptée (inchangée) et, de nouveau, la **réservation directe** depuis la fiche du prestataire ([📅 Réserver]). Un rendez-vous réservé directement n'a pas de proposition (`proposition_id` vide).
+- **Réglage du prestataire** (« Mon agenda › Réglages ») : « ⚡ Réservation immédiate » (confirmé aussitôt) ou « Sur demande » (il accepte chaque réservation). Tous les prestataires d'avant le 26/11/2026 et tous les nouveaux partent sur « Sur demande ».
+- **Réservable** : seulement un métier qui a un prix de l'heure et au moins une plage dans sa semaine type (et, sans SIRET, un métier permis). Sinon pas de [Réserver] ni de pastille : [Écrire à …] comme avant. Ex. Karim, Électricien à 55 €/h, ouvert du lundi au vendredi → réservable ; Domotique sans prix → non.
+- **Ce que choisit le client** : le métier (s'il y en a plusieurs de réservables), la durée (1 h, 1 h 30, 2 h, 3 h ou 4 h), le jour (14 prochains jours), une **heure libre** de l'agenda pour cette durée (même calcul que l'agenda : pas de 15 min, délais au plus tôt / au plus tard, fermetures, autres rendez-vous et leur pause), le lieu (selon ce que propose le prestataire) et le paiement (sur place, ou par carte si elle est activée).
+- **Prix** = prix de l'heure × durée, arrondi au centime. Ex. 55 €/h × 1 h 30 = 82,50 €.
+- **⚡ Immédiat** : confirmé aussitôt, mail aux deux. **Sur demande** : « en attente », l'horaire est gardé ; **24 h** pour [Accepter] / [Refuser] (ou jusqu'à l'heure du rendez-vous si elle arrive avant) ; rappel 2 h avant la fin ; sans réponse, « expiré » et l'horaire se libère. Les demandes à accepter s'affichent dans la carte « Aujourd'hui » de « Mon activité ». Le client peut annuler une demande à tout moment.
+- **Règles déjà en place qui s'appliquent** : délai d'annulation gratuite, absences et suspension de 1 mois, avis, factures, carte (payée à la réservation, remboursée en entier si refus ou expiration), sans SIRET (métier permis, 100 € au plus par rendez-vous, 2 000 € sur 12 mois), un seul rendez-vous à la fois pour le client, jamais soi-même.
+- Ex. 1 : Marion réserve Karim (⚡ Immédiat), mardi 01/12 à 14 h, 2 h, chez elle, sur place → confirmé, 110 €.
+- Ex. 2 : Olivier réserve Sophie (Sur demande), jeudi 03/12 à 9 h, 3 h de ménage → en attente jusqu'au lendemain même heure ; Sophie accepte → confirmé.
+
 > Validé et formalisé le 30/09/2026 (lot 4.0).
 
 ## Sans annonces (décision de Raphael du 04/10/2026 ; construit le 09/10/2026, lot 9.2)

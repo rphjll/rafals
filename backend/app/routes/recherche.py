@@ -1,11 +1,15 @@
 """Adresses de la recherche et de la page publique d'un prestataire (écrans au lot 4.2). Règles : RM-RECHERCHE.md."""
 
+from datetime import datetime
+
 from fastapi import APIRouter
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from app import reglages
+from app.modeles.clients import Adresse
 from app.modeles.comptes import Compte
-from app.modeles.metiers import Metier
+from app.modeles.metiers import CategorieMetier, Metier
 from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Base, CompteOuPersonne, maintenant
 from app.routes.prestataires import CommuneVisible, MetierAvecPrix, MetierCourt, commune_visible
@@ -14,6 +18,7 @@ from app.services import absences
 from app.services import avis as service_avis
 from app.services import prestataires as service_prestataires
 from app.services import recherche as service
+from app.services import reservations as service_reservations
 from app.services.erreurs import ErreurRegle
 from app.services.prestataires import aujourd_hui, metiers_exerces
 
@@ -40,6 +45,10 @@ class CarteResultat(BaseModel):
     abonnes: int  # « 12 abonnés », visible par tous
     abonne: bool  # la personne connectée le suit : bouton [Abonné ✓]
     prix_centimes: int | None = None  # prix de l'heure du métier de la carte (schema_v35) : « 45 €/h »
+    # Son épingle sur le plan : son adresse (schema_v36) ou le centre de sa ville ; décalée de 300 à 500 m pour un
+    # particulier (cahier des charges du 26/11/2026). Jamais la rue en texte.
+    latitude: float = 0
+    longitude: float = 0
 
 
 class PageResultats(BaseModel):
@@ -85,16 +94,25 @@ class PrestatairePublic(BaseModel):
     photos: list[int]  # rangs des photos de son travail (10 au plus)
     abonnes: int
     abonne: bool
+    reservation_immediate: bool = False  # pastille « ⚡ Immédiat » / « Sur demande » (réservation directe, 26/11/2026)
 
 
 def cartes(db: Base, resultats: list[service.Resultat], compte: Compte | None) -> list[CarteResultat]:
     """Les cartes d'une page, avec le nombre d'abonnés compté en une seule fois pour toute la page."""
     ids = [r.prestataire.id for r in resultats]
     nombres, suivis = service_abonnements.nombres(db, ids), service_abonnements.suivis(db, compte, ids)
-    return [carte(db, r, nombres.get(r.prestataire.id, 0), r.prestataire.id in suivis) for r in resultats]
+    comptes = [r.prestataire.compte_id for r in resultats]
+    positions = {
+        a.compte_id: (a.latitude, a.longitude)
+        for a in db.scalars(select(Adresse).where(Adresse.compte_id.in_(comptes), Adresse.latitude.is_not(None)))
+    }
+    return [
+        carte(db, r, nombres.get(r.prestataire.id, 0), r.prestataire.id in suivis, positions.get(r.prestataire.compte_id))
+        for r in resultats
+    ]
 
 
-def carte(db: Base, r: service.Resultat, abonnes: int, abonne: bool) -> CarteResultat:
+def carte(db: Base, r: service.Resultat, abonnes: int, abonne: bool, position: tuple | None = None) -> CarteResultat:
     photos = service_prestataires.photos_de(db, r.prestataire.id)[: reglages.RECHERCHE_PHOTOS_SUR_CARTE]
     return CarteResultat(
         prestataire_id=r.prestataire.id, nom_affiche=r.prestataire.nom_affiche, a_une_photo=r.prestataire.photo_id is not None,
@@ -104,6 +122,9 @@ def carte(db: Base, r: service.Resultat, abonnes: int, abonne: bool) -> CarteRes
         nouveau=r.nouveau, vient_chez_vous=service.vient_chez_le_client(r),
         carte_possible=service.carte_acceptee(r.prestataire), abonnes=abonnes, abonne=abonne,
         prix_centimes=service_prestataires.prix_du_metier(db, r.prestataire, r.metier_id),
+        # Professionnel : son adresse ; particulier : décalée de 300 à 500 m (services/recherche.py, position_publique)
+        latitude=service.position_publique(r.prestataire, position, r.commune)[0],
+        longitude=service.position_publique(r.prestataire, position, r.commune)[1],
     )
 
 
@@ -176,11 +197,71 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
     return PrestatairePublic(
         id=prestataire.id, nom_affiche=prestataire.nom_affiche, presentation=prestataire.presentation,
         a_une_photo=prestataire.photo_id is not None, ville=db.get_one(Commune, prestataire.commune_id).nom,
-        distance_km=prestataire.distance_km, lieu=prestataire.lieu, metiers=[MetierAvecPrix(id=m.id, nom=m.nom, prix_centimes=service_prestataires.prix_du_metier(db, prestataire, m.id))
-                                                                  for m in metiers],
+        distance_km=prestataire.distance_km, lieu=prestataire.lieu,
+        metiers=[MetierAvecPrix(id=m.id, nom=m.nom, prix_centimes=service_prestataires.prix_du_metier(db, prestataire, m.id),
+                                reservable=service_reservations.metier_reservable(db, prestataire, m.id, aujourd_hui(maintenant_)))
+                 for m in metiers],
+        reservation_immediate=prestataire.confirmation_automatique,
         siret_verifie=prestataire.siret_statut == "verifie", note=note, nombre_avis=nombre,
         absences=len(absences.absences_du_prestataire(db, prestataire.id, maintenant_)),
         photos=[p.ordre for p in service_prestataires.photos_de(db, prestataire.id)],
         abonnes=service_abonnements.nombres(db, [prestataire.id]).get(prestataire.id, 0),
         abonne=prestataire.id in service_abonnements.suivis(db, compte, [prestataire.id]),
     )
+
+
+# ---------- « Trouver » avec le plan (cahier des charges de Raphael du 26/11/2026) ----------
+
+
+class MetierDeLaCarte(BaseModel):
+    id: int
+    nom: str
+    dossier_id: int
+    dossier_code: str  # petit dessin de l'épingle et des pastilles, ex. « maison-travaux »
+    prix_centimes: int | None
+    reservable: bool = False  # réservation directe possible pour ce métier (prix de l'heure + agenda), 26/11/2026
+
+
+class CarteAutour(CarteResultat):
+    """La carte de « Trouver » : celle de la recherche, plus ce qu'il faut au plan et aux filtres de la page.
+    `latitude`/`longitude` : l'épingle (décalée de 300 à 500 m pour un particulier) ; jamais la rue."""
+
+    distance_km: float  # au dixième : « 1,2 km »
+    metiers: list[MetierDeLaCarte]  # le principal d'abord
+    zone: bool
+    dispo_aujourdhui: bool
+    dispo_semaine: bool
+    inscrit_le: datetime
+    reservation_immediate: bool  # pastille « ⚡ Immédiat » (vrai) ou « Sur demande » (faux), si le métier est réservable
+
+
+class PageAutour(BaseModel):
+    ville: CommuneVisible
+    resultats: list[CarteAutour]
+
+
+@routeur.get("/recherche/autour")
+def autour(commune_id: int, db: Base, compte: CompteOuPersonne) -> PageAutour:
+    """Ex. /api/recherche/autour?commune_id=12575 : tous les prestataires autour de Pessac. Ouvert à tous."""
+    liste = service.autour(db, commune_id=commune_id, maintenant=maintenant())
+    ids = [a.resultat.prestataire.id for a in liste]
+    nombres, suivis = service_abonnements.nombres(db, ids), service_abonnements.suivis(db, compte, ids)
+    dossiers = {c.id: c for c in db.scalars(select(CategorieMetier))}
+    jour = aujourd_hui(maintenant())
+    resultats = []
+    for a in liste:
+        p = a.resultat.prestataire
+        base = carte(db, a.resultat, nombres.get(p.id, 0), p.id in suivis).model_dump()
+        metiers = []
+        for metier_id in a.metiers:
+            m = db.get_one(Metier, metier_id)
+            metiers.append(MetierDeLaCarte(
+                id=m.id, nom=m.nom, dossier_id=m.categorie_id, dossier_code=dossiers[m.categorie_id].code,
+                prix_centimes=service_prestataires.prix_du_metier(db, p, m.id),
+                reservable=service_reservations.metier_reservable(db, p, m.id, jour)))
+        resultats.append(CarteAutour(**base | {
+            "latitude": a.latitude, "longitude": a.longitude, "distance_km": a.distance_km, "metiers": metiers,
+            "zone": a.zone, "dispo_aujourdhui": a.dispo_aujourdhui, "dispo_semaine": a.dispo_semaine, "inscrit_le": p.cree_le,
+            "reservation_immediate": p.confirmation_automatique,
+        }))
+    return PageAutour(ville=commune_visible(db.get_one(Commune, commune_id)), resultats=resultats)

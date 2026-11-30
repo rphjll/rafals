@@ -1,0 +1,112 @@
+<title>MLD position de l'adresse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Fond blanc uni imposé par les règles du projet (format du MLD) : un seul thème, couleurs fixées */
+  :root { color-scheme: light; --fond:#ffffff; --texte:#1d2620; --doux:#58665c; --trait:#d8e1da; --vert:#2f6b4f; --pale:#f3f6f2; --orange:#b26a00; --orange-pale:#fcf0dc; --rouge:#b3261e; --rouge-pale:#fbe4e2; }
+  body { background:var(--fond); color:var(--texte); font-family:"Segoe UI", system-ui, sans-serif; font-size:15px; line-height:1.5; margin:0; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:24px 48px; }
+  .page { max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:28px; }
+  h1 { font-size:26px; margin:0; letter-spacing:-.3px; text-wrap:balance; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  p { margin:0; }
+  .sous { color:var(--doux); }
+  .schema { border:1px solid var(--trait); border-radius:10px; padding:16px; background:var(--fond); overflow-x:auto; }
+  .legende { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:14px; }
+  .legende b { font-family:Consolas, monospace; }
+  .tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .carte { border:1px solid var(--trait); border-radius:10px; padding:14px 16px; min-width:0; display:flex; flex-direction:column; gap:8px; }
+  .carte h3 { margin:0; font-size:16px; font-family:Consolas, monospace; color:var(--vert); }
+  .carte ul { margin:0; padding-left:18px; font-size:14px; }
+  .carte li { margin:3px 0; }
+  .nouveau { font-size:12px; font-weight:700; color:var(--orange); background:var(--orange-pale); border-radius:999px; padding:1px 7px; margin-left:6px; font-family:"Segoe UI",sans-serif; white-space:nowrap; }
+  code { font-family:Consolas, monospace; font-size:13.5px; background:var(--pale); padding:1px 4px; border-radius:4px; }
+  .exemple { border-left:3px solid var(--vert); padding:8px 12px; background:var(--pale); border-radius:0 8px 8px 0; font-size:14px; }
+  .exemple + .exemple { margin-top:10px; }
+  .trad { margin-top:4px; }
+  .note { font-size:14px; color:var(--doux); }
+  .attention { border:1px solid var(--rouge); background:var(--rouge-pale); border-radius:10px; padding:12px 14px; font-size:14px; }
+  ol { margin:0; padding-left:20px; font-size:14.5px; display:flex; flex-direction:column; gap:4px; }
+</style>
+
+<div class="page">
+  <header>
+    <h1>MLD : la position exacte de l'adresse</h1>
+    <p class="sous">rafals · proposé le 26/11/2026 · aucune table nouvelle, aucune table supprimée, 2 rubriques ajoutées. Demande de Raphael : « un repère exact, enfin à 10 m près » sur le plan de « Trouver un prestataire », d'après l'adresse de « Mon compte ».</p>
+  </header>
+
+  <section>
+    <h2>Schéma</h2>
+    <div class="schema">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'background':'#ffffff','primaryColor':'#ffffff','primaryBorderColor':'#2f6b4f','primaryTextColor':'#1d2620','lineColor':'#58665c','fontFamily':'Segoe UI, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+  COMPTE["<b>COMPTE</b><br/>id (PK)"]
+  ADRESSE["<b>ADRESSE</b><br/>id (PK)<br/>compte_id (FK)<br/>commune_id (FK)"]
+  COMMUNE["<b>COMMUNE</b><br/>id (PK)"]
+  PRESTATAIRE["<b>PRESTATAIRE</b><br/>id (PK)<br/>compte_id (FK)<br/>commune_id (FK)"]
+  COMPTE -- "habite à · (0,1) —— (1,1)" --- ADRESSE
+  ADRESSE -- "(1,1) —— (0,n)" --- COMMUNE
+  COMPTE -- "propose ses services · (0,1) —— (1,1)" --- PRESTATAIRE
+  PRESTATAIRE -- "ville de départ · (1,1) —— (0,n)" --- COMMUNE
+  classDef changee fill:#fcf0dc,stroke:#b26a00,color:#1d2620;
+  class ADRESSE changee;
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>Légende</h2>
+    <div class="legende">
+      <b>PK</b><span>identifiant unique de la ligne.</span>
+      <b>FK</b><span>numéro d'une ligne d'une autre table.</span>
+      <b>(1,1)</b><span>un et un seul.</span>
+      <b>(0,1)</b><span>zéro ou un.</span>
+      <b>(0,n)</b><span>zéro, un ou plusieurs.</span>
+      <b>lecture</b><span>un compte a zéro ou une adresse ; une adresse est dans une et une seule commune. Un compte a zéro ou un profil de prestataire, qui a une et une seule ville de départ.</span>
+      <b>orange</b><span>table qui reçoit des rubriques nouvelles.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Les rubriques ajoutées</h2>
+    <div class="tables">
+      <div class="carte"><h3>ADRESSE <span class="nouveau">+ 2 rubriques</span></h3>
+        <ul>
+          <li><code>latitude</code> : position nord-sud de l'adresse, en degrés (ex. 44.7795). Facultative.</li>
+          <li><code>longitude</code> : position est-ouest de l'adresse, en degrés (ex. -0.6412). Facultative.</li>
+        </ul>
+        <p class="note">Déjà là et inchangées : <code>ligne</code>, <code>complement</code>, <code>code_postal</code>, <code>commune_id</code>, <code>modifiee_le</code>.</p>
+      </div>
+      <div class="carte"><h3>PRESTATAIRE, COMPTE, COMMUNE</h3>
+        <p class="note">Ne changent pas. La ville de départ du prestataire sert toujours à calculer les distances (« Pessac, 5 km ») et qui apparaît dans la recherche.</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">Pourquoi facultatives : si le service d'adresses de l'État ne trouve pas l'adresse (faute de frappe, rue toute neuve) ou est en panne, l'adresse est quand même gardée ; le repère se met alors au centre de la ville de départ, comme aujourd'hui.</p>
+  </section>
+
+  <section>
+    <h2>Ce que fera rafals avec ces rubriques</h2>
+    <ol>
+      <li>Quand quelqu'un enregistre ou change son adresse dans « Mon compte », le serveur demande sa position au service d'adresses de l'État (Géoplateforme de l'IGN, gratuit, sans clé, déjà utilisé sur l'accueil) et la range dans <code>latitude</code> et <code>longitude</code>.</li>
+      <li>Les 6 adresses déjà enregistrées reçoivent leur position une seule fois, juste après le fichier <code>schema_v36.sql</code> (rien d'effacé : on remplit seulement les 2 rubriques nouvelles).</li>
+      <li>« Trouver un prestataire » : le repère de chaque prestataire est posé sur la position de son adresse (à environ 10 m près) ; sans position, au centre de sa ville de départ. Deux prestataires à la même adresse partagent un repère « 2 ».</li>
+      <li>La position n'est jamais écrite en chiffres à l'écran ; la rue non plus (la règle « jamais la rue » reste pour le texte des cartes).</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Exemples de vraies lignes</h2>
+    <div class="exemple">
+      <code>ADRESSE</code> n° 3 : compte = n° 5 (raphael), ligne = « 60 avenue de beutre », code postal = 33600, commune = Pessac, <code>latitude</code> = 44.7953, <code>longitude</code> = -0.6567.
+      <p class="trad"><b>Traduction :</b> Raphael habite 60 avenue de Beutre à Pessac. Son repère sur le plan de « Trouver » est posé devant ce numéro, et non plus au centre de Pessac. (Les chiffres de la position sont un exemple : le service de l'État donnera les vrais.)</p>
+    </div>
+    <div class="exemple">
+      <code>ADRESSE</code> n° 10 : compte = n° 42, ligne = « 8 allée des Pins », code postal = 33600, commune = Pessac, <code>latitude</code> = vide, <code>longitude</code> = vide.
+      <p class="trad"><b>Traduction :</b> le service de l'État n'a pas trouvé cette adresse (ou était en panne ce jour-là). Si ce compte est prestataire, son repère reste au centre de sa ville de départ ; la position sera recherchée de nouveau la prochaine fois qu'il enregistre son adresse.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>À savoir avant de valider</h2>
+    <div class="attention">Avec un repère à 10 m près, n'importe quel visiteur du site, même sans compte, voit sur le plan la maison d'un prestataire. Beaucoup de prestataires sans SIRET travaillent depuis chez eux. La règle de la recherche (« jamais la rue d'un prestataire », <code>RM-RECHERCHE.md</code>) sera réécrite : la rue reste absente du texte, mais le plan montre l'emplacement.</div>
+  </section>
+</div>

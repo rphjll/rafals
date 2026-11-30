@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Mon agenda (.doc/ihm/RM-AGENDA-IHM.md), comme la grande maquette depuis le 10/11/2026 (lot 14.5) : 4 onglets
-// (Calendrier, Rendez-vous, Semaine type, Paiements). Au premier passage (aucun horaire pour un métier), la semaine
+// Mon agenda (.doc/ihm/RM-AGENDA-IHM.md), comme la grande maquette depuis le 10/11/2026 (lot 14.5) : 3 onglets
+// (Calendrier, Rendez-vous, Semaine type ; « Paiements » est parti dans le Porte-monnaie le 26/11/2026). Au premier passage (aucun horaire pour un métier), la semaine
 // est demandée d'abord, déjà remplie avec des horaires courants. Un calendrier par métier : avec plusieurs métiers, on choisit lequel au-dessus du calendrier.
 // Depuis le 07/10/2026 (demande de Raphael) : un client y voit le calendrier de ses rendez-vous (CalendrierClient) ;
 // un prestataire a en plus le choix « Mes rendez-vous de client » à côté de ses métiers (?calendrier=client).
@@ -9,7 +9,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import EditeurSemaine from '../components/agenda/EditeurSemaine.vue'
 import OngletCalendrier from '../components/agenda/OngletCalendrier.vue'
-import OngletPaiements from '../components/agenda/OngletPaiements.vue'
 import OngletRendezVous from '../components/agenda/OngletRendezVous.vue'
 import GardePrestataire from '../components/prestataire/GardePrestataire.vue'
 import CalendrierClient from '../components/rendez-vous/CalendrierClient.vue'
@@ -28,7 +27,6 @@ const onglets = [
   { id: 'calendrier', texte: 'Calendrier' },
   { id: 'rendez-vous', texte: 'Rendez-vous' },
   { id: 'semaine', texte: 'Semaine type' },
-  { id: 'paiements', texte: 'Paiements' },
 ] as const
 
 const { compte, chargementFait } = useCompte()
@@ -235,7 +233,6 @@ watch(compte, charger)
               <p class="doux petit">Pour changer un seul jour (congés, rendez-vous perso…), cliquez sur ce jour dans l’onglet Calendrier.</p>
             </template>
           </template>
-          <OngletPaiements v-else />
         </template>
       </template>
     </div>

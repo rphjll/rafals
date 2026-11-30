@@ -70,6 +70,8 @@ class AnnulationsTardives(BaseModel):
 
 class ReglagesRendezVous(BaseModel):
     annulation_delai_heures: int
+    # Réservation directe (26/11/2026) : vrai = « ⚡ Immédiat », faux = « Sur demande » ; absent = inchangé
+    confirmation_automatique: bool | None = None
 
 
 def _metier(db: Base, rdv: RendezVous) -> dict:
@@ -236,14 +238,15 @@ def annuler_prestataire(rdv_id: int, donnees: Motif, db: Base, compte: CompteCon
 
 @routeur.get("/moi/prestataire/rendez-vous/reglages")
 def reglages_rdv(db: Base, compte: CompteConnecte) -> ReglagesRendezVous:
-    return ReglagesRendezVous(annulation_delai_heures=mon_profil_ou_404(db, compte).annulation_delai_heures)
+    p = mon_profil_ou_404(db, compte)
+    return ReglagesRendezVous(annulation_delai_heures=p.annulation_delai_heures, confirmation_automatique=p.confirmation_automatique)
 
 
 @routeur.post("/moi/prestataire/rendez-vous/reglages")
 def modifier_reglages_rdv(donnees: ReglagesRendezVous, db: Base, compte: CompteConnecte) -> ReglagesRendezVous:
     p = service.modifier_reglages(db, mon_profil_ou_404(db, compte), **donnees.model_dump(), maintenant=maintenant())
     db.commit()
-    return ReglagesRendezVous(annulation_delai_heures=p.annulation_delai_heures)
+    return ReglagesRendezVous(annulation_delai_heures=p.annulation_delai_heures, confirmation_automatique=p.confirmation_automatique)
 
 
 # ---------- Absences (lot 4.5) ----------

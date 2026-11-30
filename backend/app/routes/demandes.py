@@ -62,6 +62,7 @@ class MaDemande(DemandeVisible):
     adresse_ligne: str | None
     adresse_complement: str | None
     code_postal: str | None
+    code_insee: str = ""  # code officiel de la ville : « Refaire la même demande » (lot 16.1) la republie à la même adresse
     latitude: float | None
     longitude: float | None
     cachee: bool
@@ -112,8 +113,8 @@ def _mienne(db: Base, compte: Compte, demande: Demande) -> MaDemande:
     return MaDemande(
         **_visible(db, compte, demande).model_dump(), statut=demande.statut, expire_le=demande.expire_le,
         adresse_ligne=demande.adresse_ligne, adresse_complement=demande.adresse_complement,
-        code_postal=demande.code_postal, latitude=demande.latitude, longitude=demande.longitude,
-        cachee=demande.cachee_le is not None,
+        code_postal=demande.code_postal, code_insee=db.get_one(Commune, demande.commune_id).code_insee,
+        latitude=demande.latitude, longitude=demande.longitude, cachee=demande.cachee_le is not None,
     )
 
 
@@ -130,6 +131,20 @@ def _jour(texte: str | None) -> date | None:
 def demandes_ouvertes(db: Base, compte: CompteOuPersonne) -> list[DemandeVisible]:
     """La liste de l'accueil : ouverte à tous, même sans compte ; la plus récente en haut."""
     return [_visible(db, compte, d) for d in service.ouvertes(db, maintenant())]
+
+
+class PrixHabituel(BaseModel):
+    min_centimes: int
+    max_centimes: int
+    nombre: int
+
+
+@routeur.get("/demandes/prix-habituel")
+def prix_habituel(metier_id: int, latitude: float, longitude: float, db: Base) -> PrixHabituel | None:
+    """Lot 16.2 : sous « Publier une demande », « En général : 30 à 50 € pour ce métier près de chez vous ».
+    Vide (null) quand il y a trop peu de propositions : l'écran n'affiche alors rien."""
+    resultat = service_propositions.prix_habituel(db, metier_id, latitude, longitude, maintenant())
+    return PrixHabituel(**resultat.__dict__) if resultat else None
 
 
 @routeur.post("/demandes", status_code=201)

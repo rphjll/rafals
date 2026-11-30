@@ -7,6 +7,7 @@ import { useMessage } from '../../composables/useMessage'
 import { aujourdhuiIso } from '../../outils/dates'
 import type { DemandeVisible } from '../../outils/demandes'
 import { DUREES } from '../../outils/messagerie'
+import { versSaisie } from '../../outils/prix'
 import { type ProfilPrestataire, VERROU_SIRET } from '../../outils/prestataires'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -48,6 +49,26 @@ const verrouCarte = computed(() => {
   if (!etatCarte.value) return undefined
   return etatCarte.value.pret ? undefined : VERROU_SIRET.carteInactive
 })
+
+// Lot 16.3 : prix et durée de ma dernière proposition pour ce métier, déjà remplis et toujours modifiables.
+// Ex. Emma, promenade de chien : « 15 € » et « 1 h », elle choisit le jour. Le métier change (autre demande, autre
+// métier choisi) : on remplit de nouveau, sauf si le prestataire a déjà changé le prix lui-même.
+const metierVise = computed(() =>
+  sansDemande.value ? metierId.value : (props.demandes.find((d) => d.id === demandeId.value)?.metier_id ?? null),
+)
+let prixRempli = ''
+watch(
+  () => [props.ouverte, metierVise.value] as const,
+  async ([ouverte, metier]) => {
+    if (!ouverte || !metier) return
+    const derniere = await appelerServeur<{ prix_centimes: number; duree_minutes: number } | null>(
+      `/api/moi/prestataire/derniere-proposition?metier_id=${metier}`,
+    ).catch(() => null)
+    if (!derniere || metier !== metierVise.value || (prix.value && prix.value !== prixRempli)) return
+    prix.value = prixRempli = versSaisie(derniere.prix_centimes)
+    if (DUREES.some((d) => d.valeur === derniere.duree_minutes)) dureeMinutes.value = derniere.duree_minutes
+  },
+)
 
 watch(
   () => props.ouverte,

@@ -32,6 +32,9 @@ S3_REGION = os.environ.get("S3_REGION", "garage")
 S3_COMPARTIMENT = os.environ.get("S3_COMPARTIMENT", "rafals")
 S3_CLE_ACCES = os.environ.get("S3_CLE_ACCES", "")
 S3_CLE_SECRETE = os.environ.get("S3_CLE_SECRETE", "")
+# Clé du décalage des particuliers sur le plan de « Trouver » (26/11/2026) : sans elle, on ne peut pas retrouver
+# leur vraie position en lisant le code. Vide : la clé secrète du stockage sert à la place.
+CLE_PLAN = os.environ.get("CLE_PLAN", "") or S3_CLE_SECRETE
 
 # Paiement par carte (Stripe, lot 5.1). Clés du tableau de bord de Stripe, dans le fichier .env (jamais dans git).
 # Sans clé secrète, le paiement par carte est simplement indisponible (les espèces restent possibles).

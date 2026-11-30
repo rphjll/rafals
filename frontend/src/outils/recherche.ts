@@ -25,6 +25,9 @@ export interface CarteResultat {
   abonne: boolean
   /** Prix de l'heure du métier de la carte, en centimes (« 45 €/h ») ; null s'il n'est pas donné */
   prix_centimes: number | null
+  /** Centre de sa ville de départ (jamais son adresse) : son repère sur le plan de « Trouver », 26/11/2026 */
+  latitude: number
+  longitude: number
 }
 
 export interface PageResultats {
@@ -61,7 +64,8 @@ export interface PrestatairePublic {
   ville: string
   distance_km: number
   lieu: LieuService
-  metiers: { id: number; nom: string; prix_centimes: number | null }[]
+  /** reservable : [Réserver] possible pour ce métier (prix de l'heure + agenda ; réservation directe, 26/11/2026) */
+  metiers: { id: number; nom: string; prix_centimes: number | null; reservable: boolean }[]
   siret_verifie: boolean
   note: number | null
   nombre_avis: number
@@ -70,6 +74,8 @@ export interface PrestatairePublic {
   photos: number[]
   abonnes: number
   abonne: boolean
+  /** « ⚡ Immédiat » (vrai) ou « Sur demande » (faux) */
+  reservation_immediate: boolean
 }
 
 /** 4.5 → « 4,5 » */

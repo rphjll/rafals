@@ -8,7 +8,7 @@ import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { type ProfilPrestataire, badgeSiret, badgeStatut, siretLisible } from '../../outils/prestataires'
 import { initialesDe } from '../../outils/noms'
-import { chiffre, chiffreNote, chiffreOuTiret, compterAbonnements } from '../../outils/profil'
+import { chiffre, chiffreAbonnements, chiffreNote, chiffreOuTiret, compterAbonnements } from '../../outils/profil'
 import EnteteProfil from '../profil/EnteteProfil.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
@@ -83,7 +83,7 @@ const chiffres = computed(() => [
   chiffre(props.profil.photos.length, 'photo'),
   publics.value ? chiffreNote(publics.value.note, publics.value.nombre_avis) : { valeur: '—', texte: 'avis' },
   chiffreOuTiret(publics.value?.abonnes ?? null, 'abonné'),
-  chiffreOuTiret(abonnements.value, 'abonnement'),
+  chiffreAbonnements(abonnements.value),
 ])
 
 // ---------- Onglets et bulles des métiers ----------

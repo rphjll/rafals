@@ -10,6 +10,8 @@ import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppSection from '../ui/AppSection.vue'
 
+// « dansOnglet » : Porte-monnaie › Paiements (26/11/2026) : toujours affichée (« Aucun paiement… »), sans le bouton des factures
+const props = defineProps<{ dansOnglet?: boolean }>()
 const routeur = useRouter()
 const paiements = ref<PaiementVisible[]>([])
 onMounted(async () => {
@@ -20,8 +22,9 @@ const date = (iso: string) => jourCourt(aParis(iso).jour)
 </script>
 
 <template>
-  <AppSection v-if="paiements.length" titre="Mes paiements par carte">
-    <div class="overflow-x-auto">
+  <AppSection v-if="paiements.length || props.dansOnglet" titre="Mes paiements par carte">
+    <p v-if="!paiements.length" class="text-texte-doux">Aucun paiement par carte pour l'instant.</p>
+    <div v-else class="overflow-x-auto">
       <table class="w-full min-w-[480px] border-collapse text-[14px]">
         <thead>
           <tr class="border-b border-bord text-left text-[13px] text-texte-doux">
@@ -47,6 +50,6 @@ const date = (iso: string) => jourCourt(aParis(iso).jour)
         </tbody>
       </table>
     </div>
-    <div><AppBouton variante="secondaire" @click="routeur.push('/devis?onglet=factures')">Voir mes factures</AppBouton></div>
+    <div v-if="!props.dansOnglet"><AppBouton variante="secondaire" @click="routeur.push('/devis?onglet=factures')">Voir mes factures</AppBouton></div>
   </AppSection>
 </template>

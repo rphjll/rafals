@@ -1,5 +1,5 @@
 """Messagerie : une conversation par couple client / prestataire, messages, photos, coordonnées masquées avant le
-premier rendez-vous, lu / non lu, mail après 15 minutes, bloquer, signaler, effacement après 3 ans.
+premier rendez-vous, lu / non lu, mail après 15 minutes, supprimer un message, bloquer, signaler, effacement après 3 ans.
 Règles : .doc/regles-metier/RM-MESSAGERIE.md (validé par Raphael le 04/10/2026).
 Les messages ne sont lus que par les deux personnes ; l'administrateur ne lit qu'une conversation signalée."""
 
@@ -186,6 +186,29 @@ def envoyer(db: Session, compte: Compte, conversation: Conversation, texte: str,
     return message
 
 
+SUPPRIME = "Message supprimé"
+
+
+def supprimer(db: Session, compte: Compte, message_id: int, maintenant: datetime) -> Message:
+    """Clic droit (ordinateur) ou appui long (téléphone) → Supprimer (demande de Raphael du 26/11/2026).
+    Disparaît chez les deux (« Message supprimé »), à tout moment, seulement par son auteur, jamais une ligne écrite
+    par rafals. Le texte et les photos restent cachés dans la base : l'administrateur les lit si la conversation est
+    signalée. Ex. Karim écrit « Je passe demain à 9h » puis le supprime : Mme Dupont voit « Message supprimé »."""
+    message = db.get(Message, message_id)
+    if message is None:
+        raise ErreurRegle("Ce message n'existe pas.", 404)
+    conversation_ou_404(db, compte, message.conversation_id)
+    if message.auteur_id != compte.id or message.genre != "texte":
+        raise ErreurRegle("Vous ne pouvez supprimer que vos propres messages.", 403)
+    if message.supprime_le is not None:
+        raise ErreurRegle("Ce message est déjà supprimé.")
+    message.supprime_le = maintenant
+    journal.noter(db, auteur_id=compte.id, action="supprimer_message", table_cible="message", ligne_id=message.id,
+                  maintenant=maintenant)
+    db.flush()
+    return message
+
+
 def informer(db: Session, conversation: Conversation, auteur_id: int, texte: str, maintenant: datetime) -> Message:
     """Une ligne écrite par rafals dans le fil (ex. « Marie D. a refusé la proposition de 35 € »), sans filtre."""
     message = Message(conversation_id=conversation.id, auteur_id=auteur_id, texte=texte[:reglages.MESSAGE_TEXTE_MAX],
@@ -227,7 +250,7 @@ def non_lus(db: Session, compte: Compte, conversation: Conversation) -> int:
     """Messages de l'autre arrivés depuis ma dernière lecture."""
     lu_le = _lu_le(conversation, cote(db, compte, conversation))
     return db.scalar(select(func.count()).select_from(Message).where(
-        Message.conversation_id == conversation.id, Message.auteur_id != compte.id,
+        Message.conversation_id == conversation.id, Message.auteur_id != compte.id, Message.supprime_le.is_(None),
         *([Message.cree_le > lu_le] if lu_le else []),
     )) or 0
 
@@ -313,7 +336,8 @@ def prevenir_par_mail(db: Session, maintenant: datetime) -> int:
     """Message pas lu au bout de 15 minutes → un mail « Karim vous a écrit sur rafals » (sans recopier le message),
     au plus un mail par conversation et par heure. Rend le nombre de mails envoyés."""
     en_attente = db.scalars(select(Message).where(
-        Message.genre == "texte", Message.mail_envoye_le.is_(None), Message.cree_le <= maintenant - reglages.MESSAGE_MAIL_APRES,
+        Message.genre == "texte", Message.mail_envoye_le.is_(None), Message.supprime_le.is_(None),  # supprimé : pas de mail
+        Message.cree_le <= maintenant - reglages.MESSAGE_MAIL_APRES,
         Message.cree_le > maintenant - reglages.MESSAGE_MAIL_AU_PLUS_TARD,
     ).order_by(Message.cree_le)).all()
     groupes: dict[tuple[int, int], list[Message]] = {}

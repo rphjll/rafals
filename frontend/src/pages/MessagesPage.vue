@@ -4,6 +4,7 @@
 // Comme la grande maquette (10/11/2026) : la liste sur une page, chaque conversation sur la sienne (« ‹ Messages »),
 // les bulles, puis la barre d'écriture collée en bas.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppVide from '../components/ui/AppVide.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, ErreurServeur, messageErreur } from '../api'
 import FenetreTexte, { type DemandeTexte } from '../components/FenetreTexte.vue'
@@ -185,6 +186,76 @@ function signaler() {
     reussite: 'Conversation signalée : l’administrateur va regarder.',
   }
 }
+
+// ---------- Supprimer un de mes messages (demande de Raphael du 26/11/2026) ----------
+// Ordinateur : clic droit sur ma bulle. Téléphone : appui long (une demi-seconde). Un petit menu « Supprimer » s'ouvre
+// là où l'on a appuyé, puis une fenêtre demande confirmation. Le message disparaît chez les deux (« Message supprimé »).
+const APPUI_LONG_MS = 500
+const menuMessage = ref<{ message: MessageVisible; x: number; y: number } | null>(null)
+const aSupprimer = ref<MessageVisible | null>(null)
+const suppressionEnCours = ref(false)
+let minuteurAppui: ReturnType<typeof setTimeout> | undefined
+let departAppui: { x: number; y: number } | null = null
+
+const supprimable = (m: MessageVisible) => m.de_moi && !m.supprime
+
+function ouvrirMenu(m: MessageVisible, x: number, y: number) {
+  if (!supprimable(m)) return
+  // Le menu (176 px de large) reste dans l'écran, même près du bord droit ou du bas
+  menuMessage.value = { message: m, x: Math.min(x, window.innerWidth - 184), y: Math.min(y, window.innerHeight - 64) }
+}
+
+function appuyer(evenement: PointerEvent, m: MessageVisible) {
+  if (evenement.pointerType === 'mouse' || !supprimable(m)) return // la souris passe par le clic droit
+  departAppui = { x: evenement.clientX, y: evenement.clientY }
+  clearTimeout(minuteurAppui)
+  minuteurAppui = setTimeout(() => {
+    ouvrirMenu(m, departAppui!.x, departAppui!.y)
+    navigator.vibrate?.(15) // petit retour sous le doigt, sur les téléphones qui le permettent
+  }, APPUI_LONG_MS)
+}
+
+function bouger(evenement: PointerEvent) {
+  // Le doigt glisse (on fait défiler le fil) : ce n'est pas un appui long
+  if (departAppui && Math.hypot(evenement.clientX - departAppui.x, evenement.clientY - departAppui.y) > 10) lacher()
+}
+
+function lacher() {
+  clearTimeout(minuteurAppui)
+  departAppui = null
+}
+
+function fermerMenu() {
+  menuMessage.value = null
+}
+
+async function supprimer() {
+  if (!aSupprimer.value || suppressionEnCours.value) return
+  suppressionEnCours.value = true
+  try {
+    conversation.value = await appelerServeur<ConversationVisible>(`/api/messages/${aSupprimer.value.id}/supprimer`, {})
+    afficherMessage('Message supprimé.')
+  } catch (e) {
+    afficherMessage(messageErreur(e), 'erreur')
+  } finally {
+    suppressionEnCours.value = false
+    aSupprimer.value = null
+  }
+}
+
+// Le menu se ferme au clic ailleurs, avec Échap, ou quand le fil défile
+const fermerSurEchap = (e: KeyboardEvent) => e.key === 'Escape' && fermerMenu()
+onMounted(() => {
+  document.addEventListener('pointerdown', fermerMenu)
+  document.addEventListener('keydown', fermerSurEchap)
+  window.addEventListener('scroll', fermerMenu, true)
+})
+onBeforeUnmount(() => {
+  clearTimeout(minuteurAppui)
+  document.removeEventListener('pointerdown', fermerMenu)
+  document.removeEventListener('keydown', fermerSurEchap)
+  window.removeEventListener('scroll', fermerMenu, true)
+})
 </script>
 
 <template>
@@ -208,10 +279,12 @@ function signaler() {
           </span>
         </RouterLink>
       </div>
-      <div v-else-if="liste" class="carte vide">
-        <h3>Aucune conversation</h3>
-        <p style="margin-top: 6px">Publiez une demande, ou répondez à une demande si vous proposez vos services.</p>
-      </div>
+      <AppVide
+        v-else-if="liste"
+        titre="Aucune conversation"
+        :bouton="compte?.prestataire_id ? 'Voir les demandes' : 'Publier une demande'"
+        :vers="compte?.prestataire_id ? '/demandes' : '/demandes/nouvelle'"
+      />
     </template>
 
     <!-- ---------- Une conversation ---------- -->
@@ -276,7 +349,16 @@ function signaler() {
             <p v-else-if="element.message?.genre === 'information'" class="puce p-neutre self-center" style="white-space: normal; text-align: center">
               {{ element.message.texte }}
             </p>
-            <div v-else-if="element.message" class="bulle" :class="{ moi: element.message.de_moi }">
+            <div
+              v-else-if="element.message"
+              class="bulle"
+              :class="{ moi: element.message.de_moi, supprime: element.message.supprime, 'a-menu': supprimable(element.message) }"
+              @contextmenu="supprimable(element.message!) && ($event.preventDefault(), ouvrirMenu(element.message!, $event.clientX, $event.clientY))"
+              @pointerdown="appuyer($event, element.message!)"
+              @pointermove="bouger"
+              @pointerup="lacher"
+              @pointercancel="lacher"
+            >
               <span v-if="element.message.texte" class="break-words whitespace-pre-line">{{ element.message.texte }}</span>
               <div v-if="element.message.nombre_photos" class="mt-1.5 flex flex-wrap gap-2">
                 <a v-for="n in element.message.nombre_photos" :key="n" :href="`/api/messages/${element.message.id}/photos/${n}`" target="_blank" rel="noopener">
@@ -343,6 +425,25 @@ function signaler() {
       <template #pied>
         <button type="button" class="btn btn-danger" @click="bloquer(true)">Bloquer</button>
         <AppBouton variante="secondaire" @click="aBloquer = false">Annuler</AppBouton>
+      </template>
+    </AppFenetre>
+    <!-- Le petit menu du clic droit / de l'appui long, à l'endroit touché -->
+    <div
+      v-if="menuMessage"
+      class="menu menu-pointe"
+      role="menu"
+      :style="{ left: `${menuMessage.x}px`, top: `${menuMessage.y}px` }"
+      @pointerdown.stop
+    >
+      <button type="button" role="menuitem" class="text-[var(--erreur)]" @click="(aSupprimer = menuMessage.message), fermerMenu()">
+        Supprimer
+      </button>
+    </div>
+    <AppFenetre :ouverte="!!aSupprimer" titre="Supprimer ce message pour vous deux ?" @fermer="aSupprimer = null">
+      {{ conversation?.avec }} verra « Message supprimé » à sa place. On ne peut pas le faire revenir.
+      <template #pied>
+        <button type="button" class="btn btn-danger" :disabled="suppressionEnCours" @click="supprimer">Supprimer</button>
+        <AppBouton variante="secondaire" @click="aSupprimer = null">Annuler</AppBouton>
       </template>
     </AppFenetre>
     <FenetreTexte :demande="aSignaler" @fermer="aSignaler = null" @fait="aSignaler = null" />

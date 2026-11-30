@@ -1,5 +1,9 @@
 # Mes abonnements et bouton [S'abonner] — Interface
 
+> **Changé le 26/11/2026** : la page vide (« Vous ne suivez personne » [Trouver un prestataire]) passe par le composant commun `components/ui/AppVide.vue` ; rien ne change à l'écran.
+
+> **Changé le 26/11/2026** (demande de Raphael) : on arrive sur « Mes abonnements » en touchant le chiffre **« 4 abonnements »** en haut de Mon profil, et par le lien de Paramètres. La ligne de la page Moi et l'entrée de la liste sous le prénom sont retirées.
+
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
 
 Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que la maquette et tu fais l'agenda pareil que la maquette ». Maquette : `.doc/ihm/maquette-site-complet.html`. Les styles de la maquette sont recopiés dans `frontend/src/style.css` ; les sections plus bas décrivent le fonctionnement, qui ne change pas sauf mention ici.

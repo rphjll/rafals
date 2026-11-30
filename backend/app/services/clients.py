@@ -39,8 +39,21 @@ def adresse_de(db: Session, compte: Compte) -> Adresse | None:
     return db.scalar(select(Adresse).where(Adresse.compte_id == compte.id))
 
 
+def position_acceptee(commune: Commune, latitude: float | None, longitude: float | None) -> tuple[float | None, float | None]:
+    """Position de l'adresse (schema_v36), trouvée par le service d'adresses de l'État depuis le navigateur.
+    Gardée seulement si elle est complète et à moins de 20 km du centre de la ville choisie ; sinon (None, None) :
+    le repère du plan reste au centre de la ville de départ. Ex. Pessac + (44.7953, -0.6567) → gardée ;
+    Pessac + (50.63, 3.06) (Lille) → (None, None). Jamais de refus : l'adresse est enregistrée dans tous les cas."""
+    if latitude is None or longitude is None or not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None, None
+    if communes.distance_entre(latitude, longitude, commune.latitude, commune.longitude) > reglages.POSITION_ADRESSE_ECART_MAX_KM:
+        return None, None
+    return latitude, longitude
+
+
 def enregistrer_adresse(
-    db: Session, compte: Compte, *, ligne: str, complement: str | None, commune_id: int, code_postal: str, maintenant: datetime
+    db: Session, compte: Compte, *, ligne: str, complement: str | None, commune_id: int, code_postal: str, maintenant: datetime,
+    latitude: float | None = None, longitude: float | None = None,
 ) -> Adresse:
     """Ex. « 8 allée des Pins », Talence, 33400 → accepté ; Talence avec 33600 (code de Pessac) → refusé."""
     controle = communes.controler_adresse(db, ligne=ligne, complement=complement, commune_id=commune_id, code_postal=code_postal)
@@ -53,6 +66,8 @@ def enregistrer_adresse(
         db.add(adresse)
     else:
         adresse.commune_id, adresse.ligne, adresse.complement, adresse.code_postal = commune.id, ligne, complement, code_postal
+    # Nouvelle adresse sans position trouvée : l'ancienne position est effacée (elle montrerait l'ancienne maison)
+    adresse.latitude, adresse.longitude = position_acceptee(commune, latitude, longitude)
     adresse.modifiee_le = maintenant
     db.flush()
     journal.noter(
@@ -117,7 +132,10 @@ def _conversations(db: Session, compte: Compte) -> list[dict[str, Any]]:
 
     return [
         {"avec": messagerie.nom_de_l_autre(db, compte, conversation),
-         "messages": [{"de_moi": m.auteur_id == compte.id and m.genre == "texte", "texte": m.texte, "le": _date(m.cree_le)}
+         # Un message supprimé : son auteur le retrouve, marqué « supprimé » ; l'autre ne lit que « Message supprimé »
+         "messages": [{"de_moi": (mien := m.auteur_id == compte.id and m.genre == "texte"),
+                       "texte": m.texte if mien or m.supprime_le is None else messagerie.SUPPRIME,
+                       "le": _date(m.cree_le), **({"supprime_le": _date(m.supprime_le)} if m.supprime_le else {})}
                       for m in messagerie.messages_de(db, conversation)]}
         for conversation in messagerie.mes_conversations(db, compte)
     ]

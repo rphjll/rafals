@@ -1,5 +1,11 @@
 # Demandes — Interface (carte d'une demande, « Mes demandes », « Demandes près de chez moi »)
 
+> **Changé le 26/11/2026 (lots 16.1 et 16.2)** :
+> - **Mes demandes** : une demande terminée (rendez-vous pris, expirée, fermée) a, ouverte, un bouton blanc [Refaire la même demande], après ses autres boutons. Il mène à « Publier une demande » (`/demandes/nouvelle?depuis=12`), où une ligne en pointillés dit en haut « Reprise de « Ménage 3 h » : tout est déjà rempli, changez ce que vous voulez avant de publier. » ; le titre, les détails, le métier (« Métier trouvé : … · [Changer] »), pour quand, l'adresse avec son plan, le lieu et le budget sont remplis ; pas les photos. Avant : il fallait tout réécrire.
+> - **Publier une demande** : sous « Budget en euros (facultatif) », en petit gris, dès que le métier et l'adresse sont connus : « En général : 30 à 40 € pour « Plombier » près de chez vous, d'après les propositions faites sur rafals. » Rien quand il y a trop peu de propositions (`RM-DEMANDES.md` § « Prix habituel »). Avant : rien.
+
+> **Changé le 26/11/2026** : Page vide (26/11/2026, demande de Raphael : « 6 fait le mtn ») : un titre, une phrase au plus, et le bouton de ce qu'il y a à faire (composant `components/ui/AppVide.vue`). Aucune demande en ligne : client [Publier une demande] ; prestataire « Revenez bientôt. », sans bouton. Mes demandes vide : « Aucune demande pour l'instant », « Une fuite, une prise, un meuble à monter ? », [Publier une demande].
+
 > **Changé le 25/11/2026** (demande de Raphael « faciliter les prestataires », maquette validée) :
 > - **[Répondre] s'appelle [Faire une proposition]** partout sur une demande (aussi verrouillé 🔒 avec sa raison). Raphael : « c'est pas une demande personnel c'est une demande publique ». Le clic ouvre la conversation avec la fenêtre « Faire une proposition » **déjà ouverte** (`/messages/12?proposition=1`). Dans ce fichier, « [Répondre] » plus bas veut dire ce bouton.
 > - **« ou un devis »** : petit lien souligné à côté, seulement pour un prestataire qui peut faire une proposition **et** a un SIRET vérifié, une fois par demande (`peut_devis`). Il ouvre la fenêtre de devis habituelle (« Devis pour Anne P. ») ; le devis part sur la demande publiée (`RM-DEVIS.md`). Le bouton principal reste la proposition (Raphael : « y'a pleins de demandes qui ne nécésitent aucun devis »).

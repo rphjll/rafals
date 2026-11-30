@@ -1,0 +1,117 @@
+<title>MLD réservation directe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Fond blanc uni imposé par les règles du projet (format du MLD) : un seul thème, couleurs fixées */
+  :root { color-scheme: light; --fond:#ffffff; --texte:#1d2620; --doux:#58665c; --trait:#d8e1da; --vert:#2f6b4f; --pale:#f3f6f2; --orange:#b26a00; --orange-pale:#fcf0dc; --bleu:#1d4a72; --bleu-pale:#dceaf7; }
+  body { background:var(--fond); color:var(--texte); font-family:"Segoe UI", system-ui, sans-serif; font-size:15px; line-height:1.5; margin:0; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:24px 48px; }
+  .page { max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:28px; }
+  h1 { font-size:26px; margin:0; letter-spacing:-.3px; text-wrap:balance; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  p { margin:0; }
+  .sous { color:var(--doux); }
+  .schema { border:1px solid var(--trait); border-radius:10px; padding:16px; background:var(--fond); overflow-x:auto; }
+  .legende { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:14px; }
+  .legende b { font-family:Consolas, monospace; }
+  .tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .carte { border:1px solid var(--trait); border-radius:10px; padding:14px 16px; min-width:0; display:flex; flex-direction:column; gap:8px; }
+  .carte h3 { margin:0; font-size:16px; font-family:Consolas, monospace; color:var(--vert); }
+  .carte ul { margin:0; padding-left:18px; font-size:14px; }
+  .nouveau { font-size:12px; font-weight:700; color:var(--orange); background:var(--orange-pale); border-radius:999px; padding:1px 7px; margin-left:6px; font-family:"Segoe UI",sans-serif; white-space:nowrap; }
+  code { font-family:Consolas, monospace; font-size:13.5px; background:var(--pale); padding:1px 4px; border-radius:4px; }
+  .exemple { border-left:3px solid var(--vert); padding:8px 12px; background:var(--pale); border-radius:0 8px 8px 0; font-size:14px; }
+  .exemple + .exemple { margin-top:10px; }
+  .trad { margin-top:4px; }
+  .note { font-size:14px; color:var(--doux); }
+  ol, .regles { margin:0; padding-left:20px; font-size:14.5px; display:flex; flex-direction:column; gap:6px; }
+  .pastilles { display:flex; gap:10px; flex-wrap:wrap; }
+  .pastille { display:inline-flex; align-items:center; gap:4px; padding:3px 11px; border-radius:999px; font-weight:700; font-size:13.5px; }
+  .imm { background:#fff4cc; color:#8a5a00; }
+  .dem { background:var(--bleu-pale); color:var(--bleu); }
+</style>
+
+<div class="page">
+  <header>
+    <h1>MLD : la réservation directe</h1>
+    <p class="sous">rafals · proposé le 26/11/2026 · aucune table nouvelle, aucune rubrique nouvelle : une rubrique devient facultative. Demande de Raphael : une pastille « ⚡ Immédiat » ou « Sur demande » selon que le rendez-vous est accepté tout de suite ou que le prestataire doit l'accepter, donc une vraie réservation directe (choix de Raphael du même jour).</p>
+  </header>
+
+  <section>
+    <h2>Les règles proposées (reprises de celles validées le 30/09/2026)</h2>
+    <div class="pastilles"><span class="pastille imm">⚡ Immédiat</span><span class="pastille dem">Sur demande</span></div>
+    <ol class="regles" style="margin-top:10px">
+      <li><b>Le réglage du prestataire</b>, dans « Mon agenda › Réglages » : « ⚡ Réservation immédiate » ou « Sur demande (j'accepte chaque réservation) ». Il existe déjà dans la base (<code>confirmation_automatique</code>), sans effet depuis octobre.</li>
+      <li><b>Réserver</b>, sur la fiche du prestataire, bouton [Réserver] : le client choisit le métier (s'il y en a plusieurs), la durée (1 h, 1 h 30, 2 h, 3 h, 4 h), le jour, puis un créneau libre de l'agenda du prestataire, le lieu (chez moi / chez lui, selon ce qu'il propose) et le paiement (espèces, ou carte si le prestataire l'a activée).</li>
+      <li><b>Le prix</b> = prix de l'heure du métier × durée. Ex. Karim, électricien à 55 €/h, 2 h → 110 €. Pas de prix de l'heure donné : pas de [Réserver], seulement [Écrire à Karim] (comme aujourd'hui).</li>
+      <li><b>⚡ Immédiat</b> : le rendez-vous est confirmé aussitôt, mail aux deux. <b>Sur demande</b> : il est « en attente », l'horaire est gardé ; le prestataire a 24 h pour [Accepter] ou [Refuser] (rappel 2 h avant la fin) ; sans réponse, la demande expire et l'horaire se libère.</li>
+      <li><b>Les règles déjà en place s'appliquent</b> : annulation et déplacement dans le délai du prestataire, absences, avis, factures, carte (paiement à la réservation, remboursé si refus ou expiration), limites sans SIRET (100 € au plus par rendez-vous, 2 000 € par an, métiers permis seulement), 1 mois sans réserver après 3 absences.</li>
+      <li><b>La pastille</b> sur les cartes de « Trouver » et sur la fiche : seulement si le prestataire peut être réservé directement (un prix de l'heure et au moins un créneau dans son agenda) ; sinon, aucune pastille.</li>
+      <li><b>Les prestataires déjà inscrits</b> : tous sont aujourd'hui sur « confirmation automatique », réglage qu'aucun n'a vraiment choisi. Proposition : les passer une fois sur « Sur demande » (le plus prudent : personne ne se retrouve avec un rendez-vous qu'il n'attendait pas), dans le même fichier <code>schema_v37.sql</code>.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Schéma</h2>
+    <div class="schema">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'background':'#ffffff','primaryColor':'#ffffff','primaryBorderColor':'#2f6b4f','primaryTextColor':'#1d2620','lineColor':'#58665c','fontFamily':'Segoe UI, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+  COMPTE["<b>COMPTE</b><br/>id (PK)"]
+  PRESTATAIRE["<b>PRESTATAIRE</b><br/>id (PK)<br/>compte_id (FK)"]
+  PROPOSITION["<b>PROPOSITION</b><br/>id (PK)<br/>conversation_id (FK)"]
+  RENDEZ_VOUS["<b>RENDEZ_VOUS</b><br/>id (PK)<br/>client_id (FK)<br/>prestataire_id (FK)<br/>proposition_id (FK)<br/>metier_id (FK)"]
+  COMPTE -- "prend · (0,n) —— (1,1)" --- RENDEZ_VOUS
+  PRESTATAIRE -- "reçoit · (0,n) —— (1,1)" --- RENDEZ_VOUS
+  PROPOSITION -- "devient · (0,1) —— (0,1) (avant : (0,1) —— (1,1))" --- RENDEZ_VOUS
+  classDef changee fill:#fcf0dc,stroke:#b26a00,color:#1d2620;
+  class RENDEZ_VOUS changee;
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>Légende</h2>
+    <div class="legende">
+      <b>PK</b><span>identifiant unique de la ligne.</span>
+      <b>FK</b><span>numéro d'une ligne d'une autre table.</span>
+      <b>(1,1)</b><span>un et un seul.</span>
+      <b>(0,1)</b><span>zéro ou un.</span>
+      <b>(0,n)</b><span>zéro, un ou plusieurs.</span>
+      <b>lecture</b><span>aujourd'hui, chaque rendez-vous vient d'une et une seule proposition. Après : un rendez-vous vient d'une proposition <i>ou</i> d'une réservation directe (alors sans proposition). Une proposition donne toujours au plus un rendez-vous.</span>
+      <b>orange</b><span>table modifiée.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ce qui change dans la base</h2>
+    <div class="tables">
+      <div class="carte"><h3>RENDEZ_VOUS <span class="nouveau">1 rubrique devient facultative</span></h3>
+        <ul>
+          <li><code>proposition_id</code> : était obligatoire (depuis <code>schema_v29</code>) ; devient facultatif. Vide = réservation directe.</li>
+          <li>Déjà là et resservies, sans changement : <code>statut</code> (« en_attente », « refuse », « expire » sont encore permis), <code>reponse_avant</code> (fin des 24 h), <code>prix_centimes</code>, <code>heures</code>, <code>lieu</code>, <code>mode_paiement</code>, <code>debut</code>, <code>fin</code>.</li>
+        </ul>
+      </div>
+      <div class="carte"><h3>PRESTATAIRE</h3>
+        <p class="note">Aucune rubrique nouvelle : <code>confirmation_automatique</code> (vrai = ⚡ Immédiat, faux = Sur demande) reprend du service. Seulement les valeurs des prestataires existants passent à « faux » (règle 7), si tu es d'accord.</p>
+      </div>
+      <div class="carte"><h3>PROPOSITION, COMPTE</h3>
+        <p class="note">Ne changent pas.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Exemples de vraies lignes</h2>
+    <div class="exemple">
+      <code>RENDEZ_VOUS</code> n° 210 : client = n° 47 (Marion Fabre), prestataire = ZZTEST Karim Haddad, <code>proposition_id</code> = vide, métier = Électricien, début = mardi 01/12/2026 14 h, fin = 16 h, <code>heures</code> = 2, prix = 11 000, lieu = chez_client, paiement = especes, statut = confirme.
+      <p class="trad"><b>Traduction :</b> Marion a réservé Karim directement depuis sa fiche, 2 h à 55 €/h = 110 €, payés en espèces. Karim est en « ⚡ Immédiat » : le rendez-vous est confirmé tout de suite.</p>
+    </div>
+    <div class="exemple">
+      <code>RENDEZ_VOUS</code> n° 211 : client = n° 48 (Olivier Duval), prestataire = ZZTEST Sophie Lambert, <code>proposition_id</code> = vide, métier = Femme / Homme de ménage, début = jeudi 03/12/2026 9 h, fin = 12 h, <code>heures</code> = 3, prix = 5 400, statut = en_attente, <code>reponse_avant</code> = 27/11/2026 11 h 05.
+      <p class="trad"><b>Traduction :</b> Olivier a demandé 3 h de ménage à Sophie (18 €/h = 54 €). Sophie est « Sur demande » : elle a jusqu'à demain 11 h 05 pour accepter ; sinon la demande expire et le créneau se libère.</p>
+    </div>
+    <div class="exemple">
+      <code>RENDEZ_VOUS</code> n° 180 : <code>proposition_id</code> = 95, statut = confirme.
+      <p class="trad"><b>Traduction :</b> un rendez-vous d'avant, né d'une proposition dans les messages : il ne change pas.</p>
+    </div>
+  </section>
+</div>

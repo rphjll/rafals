@@ -6,6 +6,7 @@
 // - « Près de chez vous » : les 3 prestataires les plus proches.
 // Les demandes des clients sont dans l'onglet « Demandes » ; on publie la sienne par [Publier une demande].
 import { computed, onMounted, ref, watch } from 'vue'
+import AppVide from '../components/ui/AppVide.vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import ChiffresActivite from '../components/prestataire/ChiffresActivite.vue'
@@ -136,7 +137,12 @@ async function renvoyerLien() {
         </div>
         <span class="fin"><AppBadge :etat="badgeRendezVous(prochain).etat">{{ badgeRendezVous(prochain).texte }}</AppBadge></span>
       </RouterLink>
-      <div v-else class="carte vide">Aucun rendez-vous à venir.</div>
+      <AppVide
+        v-else
+        titre="Aucun rendez-vous à venir"
+        :bouton="compte.prestataire_id ? 'Voir les demandes' : 'Trouver un prestataire'"
+        :vers="compte.prestataire_id ? '/demandes' : '/trouver'"
+      />
     </section>
 
     <section class="section">

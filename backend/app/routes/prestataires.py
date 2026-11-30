@@ -25,6 +25,8 @@ class CommuneVisible(BaseModel):
     nom: str
     codes_postaux: list[str]
     departement: str
+    latitude: float  # centre de la ville (donnée publique) : plan de « Trouver un prestataire », 26/11/2026
+    longitude: float
 
 
 class ProfilDemande(BaseModel):
@@ -56,6 +58,7 @@ class MetierAvecPrix(BaseModel):
     id: int
     nom: str
     prix_centimes: int | None = None
+    reservable: bool = False  # [Réserver] possible pour ce métier (page publique, réservation directe du 26/11/2026)
 
 
 class PrixHeure(BaseModel):
@@ -109,7 +112,9 @@ class PrestataireAdministre(BaseModel):
 
 
 def commune_visible(commune: Commune) -> CommuneVisible:
-    return CommuneVisible(id=commune.id, nom=commune.nom, codes_postaux=commune.codes_postaux, departement=commune.departement)
+    return CommuneVisible(id=commune.id, nom=commune.nom, codes_postaux=commune.codes_postaux, departement=commune.departement,
+        latitude=commune.latitude, longitude=commune.longitude,
+    )
 
 
 def visible(db: Base, prestataire: Prestataire) -> ProfilVisible:
@@ -159,6 +164,16 @@ def mon_profil_ou_404(db: Base, compte: Compte) -> Prestataire:
 @routeur.get("/communes/recherche")
 def communes(q: str, db: Base) -> list[CommuneVisible]:
     return [commune_visible(c) for c in service_communes.rechercher(db, q)]
+
+
+@routeur.get("/communes/de-l-adresse")
+def commune_de_l_adresse(db: Base, code_insee: str = "", code_postal: str = "") -> CommuneVisible:
+    """Lot 16.4 : l'adresse choisie pendant la frappe (« 12 rue des Lilas, 33600 Pessac ») remplit aussi la ville.
+    Ex. code_insee=33318 → Pessac ; code_insee=75111 et code_postal=75011 → Paris."""
+    commune = service_communes.commune_de_l_adresse(db, code_insee, code_postal)
+    if commune is None:
+        raise ErreurRegle("Cette ville n'est pas dans la liste des communes.", 404)
+    return commune_visible(commune)
 
 
 # ---------- Mon profil de prestataire ----------

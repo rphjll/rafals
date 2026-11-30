@@ -4,10 +4,13 @@
 // le prochain rendez-vous du jour (itinéraire, appeler), celui qui reste à encaisser ([Payé…] → facture, comme dans
 // l'agenda), puis « + 1 autre aujourd'hui (17 h 30, Sophie L.) › ». Sans rendez-vous aujourd'hui : le prochain.
 // L'agenda ne change pas : la carte lit les mêmes rendez-vous et appelle la même adresse que lui.
-import { computed, onMounted, ref } from 'vue'
+// Réservation directe « Sur demande » (validée par Raphael le 26/11/2026) : en haut, les réservations à accepter,
+// avec le temps qui reste sur les 24 h, [Accepter] et [Refuser].
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { aParis, heure, jourLisible } from '../../outils/agenda'
+import { texteDuree } from '../../outils/reservations'
 import type { MoyenDirect } from '../../outils/factures'
 import { montant } from '../../outils/paiements'
 import { type RendezVousVisible, encaissable } from '../../outils/rendez_vous'
@@ -25,6 +28,36 @@ async function charger() {
 onMounted(charger)
 
 const maintenant = ref(new Date())
+// Le temps qui reste se met à jour chaque minute
+const minuteur = window.setInterval(() => (maintenant.value = new Date()), 60_000)
+onBeforeUnmount(() => window.clearInterval(minuteur))
+
+// Réservations « Sur demande » qui attendent une réponse (les plus pressées d'abord)
+const enAttente = computed(() =>
+  (tous.value ?? [])
+    .filter((r) => r.statut === 'en_attente' && r.reponse_avant && new Date(r.reponse_avant) > maintenant.value)
+    .sort((a, b) => (a.reponse_avant ?? '').localeCompare(b.reponse_avant ?? '')),
+)
+/** « reste 23 h 05 » ; « reste 12 min » */
+function reste(r: RendezVousVisible): string {
+  const minutes = Math.max(0, Math.floor((new Date(r.reponse_avant ?? 0).getTime() - maintenant.value.getTime()) / 60_000))
+  return minutes >= 60 ? `reste ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}` : `reste ${minutes} min`
+}
+const dureeDe = (r: RendezVousVisible) => texteDuree(Math.round((new Date(r.fin).getTime() - new Date(r.debut).getTime()) / 60_000))
+const occupe = ref<number | null>(null)
+async function repondre(r: RendezVousVisible, accepter: boolean) {
+  occupe.value = r.id
+  try {
+    await appelerServeur(`/api/moi/prestataire/rendez-vous/${r.id}/${accepter ? 'accepter' : 'refuser'}`, accepter ? {} : { motif: null })
+    afficherMessage(accepter ? `Accepté : ${r.autre.nom} est prévenu(e).` : `Refusé : ${r.autre.nom} est prévenu(e), l’horaire est de nouveau libre.`)
+    await charger()
+    emit('maj')
+  } catch (e) {
+    afficherMessage(messageErreur(e), 'erreur')
+  } finally {
+    occupe.value = null
+  }
+}
 const aujourdhui = computed(() => aParis(maintenant.value.toISOString()).jour)
 const confirmes = computed(() =>
   (tous.value ?? []).filter((r) => r.statut === 'confirme').sort((a, b) => a.debut.localeCompare(b.debut)),
@@ -68,10 +101,21 @@ async function encaisser(moyen: MoyenDirect) {
 </script>
 
 <template>
-  <div v-if="duJour.length || plusTard" class="carte jour">
+  <div v-if="duJour.length || plusTard || enAttente.length" class="carte jour">
     <div class="jour-tete">
       <h2 v-if="duJour.length">Aujourd’hui · {{ duJour.length }} rendez-vous</h2>
-      <h2 v-else>Rien de prévu aujourd’hui</h2>
+      <h2 v-else-if="plusTard">Rien de prévu aujourd’hui</h2>
+      <h2 v-else>Réservations à accepter</h2>
+    </div>
+
+    <div v-for="r in enAttente" :key="r.id" class="jl attente">
+      <div class="txt">
+        <span class="puce p-att">À accepter</span> <span class="reste">{{ reste(r) }}</span><br />
+        <b>{{ r.autre.nom }}</b>
+        <span class="doux"> · {{ jourLisible(aParis(r.debut).jour) }} à {{ h(r) }} · {{ dureeDe(r) }} · {{ montant(r.prix_centimes ?? 0) }} · {{ ou(r) }}</span>
+      </div>
+      <button type="button" class="btn btn-1 btn-petit" :disabled="occupe === r.id" @click="repondre(r, true)">Accepter</button>
+      <button type="button" class="btn btn-2 btn-petit" :disabled="occupe === r.id" @click="repondre(r, false)">Refuser</button>
     </div>
 
     <div v-if="prochain" class="jl">
@@ -131,4 +175,7 @@ async function encaisser(moyen: MoyenDirect) {
 .rond{width:38px;padding:0}
 .jl-plus{display:block;border-top:1px solid var(--bord);padding:10px 18px;font-weight:600;color:var(--primaire);text-decoration:none}
 .jl-plus:hover{text-decoration:underline}
+.attente{flex-wrap:wrap;background:color-mix(in srgb,var(--attente) 6%,transparent)}
+.attente .txt{white-space:normal}
+.reste{font-weight:800;font-variant-numeric:tabular-nums;color:var(--attente);font-size:13px}
 </style>

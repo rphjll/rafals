@@ -10,6 +10,11 @@ export function initialesDe(nom: string): string {
     .join('')
 }
 
+/** La lettre du rond d'une personne sans photo : la première de son nom, sans la marque d'essai. Ex. « ZZTEST Lucas Morel » → « L » */
+export function initialeDe(nom: string): string {
+  return nom.replace(/^ZZTEST\s+/, '').trim()[0]?.toUpperCase() ?? '?'
+}
+
 /** Couleur pleine du rond d'une personne (grande maquette) : une des 10 couleurs --av1 à --av10 de style.css,
  * toujours la même pour un même nom (ex. « Julie M. » : toujours la même couleur, partout) */
 export function couleurDe(nom: string): string {

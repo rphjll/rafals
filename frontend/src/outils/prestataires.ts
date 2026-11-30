@@ -11,6 +11,9 @@ export interface CommuneVisible {
   nom: string
   codes_postaux: string[]
   departement: string
+  /** Centre de la ville, envoyé par le serveur (plan de « Trouver », 26/11/2026) */
+  latitude?: number
+  longitude?: number
 }
 
 /** Un métier du profil ; fin_le = dernier jour prévu (« 2026-11-15 »), vide = pas de fin prévue. */

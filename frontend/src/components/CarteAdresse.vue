@@ -5,6 +5,7 @@
 import { onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../api'
 import { useMessage } from '../composables/useMessage'
+import { positionDe } from '../outils/adresses'
 import type { CommuneVisible } from '../outils/prestataires'
 import ChampsAdresse from './ChampsAdresse.vue'
 import AppAlerte from './ui/AppAlerte.vue'
@@ -73,11 +74,15 @@ async function enregistrer() {
   }
   envoiEnCours.value = true
   try {
+    // Position de la maison pour le repère du plan de « Trouver » (schema_v36) ; rien si le service ne la trouve pas
+    const position = await positionDe(ligne.value.trim(), codePostal.value, commune.value.nom)
     adresse.value = await appelerServeur<Adresse>(props.chemin, {
       ligne: ligne.value,
       complement: complement.value.trim() || null,
       commune_id: commune.value.id,
       code_postal: codePostal.value,
+      latitude: position?.latitude ?? null,
+      longitude: position?.longitude ?? null,
     })
     enModification.value = false
     emit('change', adresse.value)

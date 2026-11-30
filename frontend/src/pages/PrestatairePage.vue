@@ -7,6 +7,8 @@ import { appelerServeur, messageErreur } from '../api'
 import AvisAffiche from '../components/avis/AvisAffiche.vue'
 import FenetreDemandeDevis from '../components/devis/FenetreDemandeDevis.vue'
 import BoutonAbonnement from '../components/prestataire/BoutonAbonnement.vue'
+import PastilleReservation from '../components/prestataire/PastilleReservation.vue'
+import FenetreReserver from '../components/rendez-vous/FenetreReserver.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppIcone from '../components/ui/AppIcone.vue'
@@ -17,6 +19,7 @@ import { type AvisPublic, etoiles } from '../outils/avis'
 import { couleurDe } from '../outils/noms'
 import { euros } from '../outils/prix'
 import { VERROU_SIRET, lieuPourUnClient } from '../outils/prestataires'
+import { phraseReservation } from '../outils/reservations'
 import { type PrestatairePublic, adressePhotoTravail, noteLisible } from '../outils/recherche'
 
 const route = useRoute()
@@ -72,6 +75,14 @@ function devisEnvoye() {
   routeur.push('/devis')
 }
 
+// [📅 Réserver] (réservation directe, validée par Raphael le 26/11/2026) : si un de ses métiers a un prix et un agenda
+const reservable = computed(() => !!prestataire.value?.metiers.some((m) => m.reservable))
+const reserverOuvert = ref(false)
+function reserver() {
+  if (!compte.value) return routeur.push({ path: '/connexion', query: { retour: route.fullPath } })
+  reserverOuvert.value = true
+}
+
 const monProfil = computed(() => !!prestataire.value && compte.value?.prestataire_id === prestataire.value.id)
 // Retour à la page d'avant (ex. les résultats) ; ouverte directement par un lien : la recherche
 // Un clic sur la note (les 3 chiffres du haut) descend en douceur jusqu'aux avis
@@ -119,8 +130,13 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
             <span><b>{{ prestataire.abonnes }}</b><small>abonné{{ prestataire.abonnes > 1 ? 's' : '' }}</small></span>
           </div>
           <template v-if="!monProfil">
+            <div v-if="reservable" class="flex flex-col items-center gap-1.5">
+              <PastilleReservation :immediat="prestataire.reservation_immediate" />
+              <span class="doux petit">{{ phraseReservation(prestataire.reservation_immediate, prenom) }}</span>
+            </div>
+            <button v-if="reservable" type="button" class="btn btn-1 w-full max-w-[420px]" @click="reserver">📅 Réserver</button>
             <div class="pp-btns">
-              <button type="button" class="btn btn-1" @click="ecrire"><AppIcone nom="messages" />Écrire à {{ prenom }}</button>
+              <button type="button" class="btn" :class="reservable ? 'btn-2' : 'btn-1'" @click="ecrire"><AppIcone nom="messages" />Écrire à {{ prenom }}</button>
               <BoutonAbonnement :prestataire-id="prestataire.id" :nom="prestataire.nom_affiche" :abonne="prestataire.abonne" @change="Object.assign(prestataire, $event)" />
             </div>
             <div class="w-full max-w-[420px]">
@@ -169,6 +185,7 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
         <BoutonSignaler v-if="!monProfil" :prestataire-id="prestataire.id" :nom-prestataire="prestataire.nom_affiche" />
       </p>
       <FenetreDemandeDevis :prestataire="prestataire" :ouverte="devisOuvert" @fermer="devisOuvert = false" @envoyee="devisEnvoye" />
+      <FenetreReserver v-if="reservable" :prestataire="prestataire" :prenom="prenom" :ouverte="reserverOuvert" @fermer="reserverOuvert = false" />
     </template>
   </div>
 </template>

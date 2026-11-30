@@ -603,3 +603,55 @@ def traiter(db: Session, maintenant: datetime) -> tuple[int, int, int, int]:
     """La tâche de fond : (demandes expirées, rappels envoyés, propositions expirées, propositions retirées parce qu'un
     prestataire sans SIRET a atteint 2 000 € sur 12 mois)."""
     return (*service_demandes.traiter(db, maintenant), expirer(db, maintenant), particuliers.retirer_au_plafond(db, maintenant))
+
+
+# ---------- Aides à la saisie (niveau 16, 26/11/2026) ----------
+
+
+@dataclass
+class PrixHabituel:
+    min_centimes: int
+    max_centimes: int
+    nombre: int  # propositions comptées
+
+
+def _rang(prix: list[int], part: float) -> int:
+    """Le prix à ce rang de la liste triée (0.25 = le quart le moins cher). Ex. [20, 30, 35, 40, 60] et 0.25 → 30."""
+    return prix[min(len(prix) - 1, max(0, round(part * (len(prix) - 1))))]
+
+
+def prix_habituel(db: Session, metier_id: int, latitude: float, longitude: float, maintenant: datetime) -> PrixHabituel | None:
+    """Lot 16.2 : « En général : 30 à 50 € pour ce métier près de chez vous », d'après les propositions faites sur rafals
+    pour ce métier dans les 12 derniers mois, à 30 km au plus de l'adresse (ville de la demande, sinon ville du
+    prestataire), sauf les propositions retirées. De la moitié la moins chère du milieu : du 1er quart au 3e quart des
+    prix, arrondis à 5 €, pour qu'un prix très bas ou très haut ne fausse rien. Rien (None) s'il y a moins de 5
+    propositions ou moins de 3 prestataires différents : le prix d'un seul prestataire ne doit pas se deviner.
+    Ex. 6 propositions de 4 plombiers autour de Pessac à 25, 30, 35, 40, 45 et 80 € → « 30 à 45 € »."""
+    lignes = db.execute(
+        select(Proposition.prix_centimes, Conversation.prestataire_id, Commune.latitude, Commune.longitude)
+        .join(Conversation, Conversation.id == Proposition.conversation_id)
+        .join(Prestataire, Prestataire.id == Conversation.prestataire_id)
+        .outerjoin(Demande, Demande.id == Proposition.demande_id)
+        .join(Commune, Commune.id == func.coalesce(Demande.commune_id, Prestataire.commune_id))
+        .where(Proposition.metier_id == metier_id, Proposition.statut != "retiree",
+               Proposition.cree_le >= maintenant - reglages.PRIX_HABITUEL_PERIODE, Proposition.cree_le <= maintenant)
+    ).all()
+    proches = [(p, qui) for p, qui, lat, lon in lignes
+               if communes.distance_entre(latitude, longitude, lat, lon) <= reglages.PRIX_HABITUEL_RAYON_KM]
+    if len(proches) < reglages.PRIX_HABITUEL_PROPOSITIONS_MIN or len({qui for _, qui in proches}) < reglages.PRIX_HABITUEL_PRESTATAIRES_MIN:
+        return None
+    prix = sorted(p for p, _ in proches)
+    pas = reglages.PRIX_HABITUEL_ARRONDI_CENTIMES
+    bas = max(pas, _rang(prix, 0.25) // pas * pas)  # arrondi vers le bas, jamais 0 €
+    haut = max(bas, -(-_rang(prix, 0.75) // pas) * pas)  # arrondi vers le haut
+    return PrixHabituel(min_centimes=bas, max_centimes=haut, nombre=len(prix))
+
+
+def derniere_proposition(db: Session, prestataire: Prestataire, metier_id: int) -> Proposition | None:
+    """Lot 16.3 : la dernière proposition de ce prestataire pour ce métier, pour remplir d'avance « Prix » et « Durée »
+    de la fenêtre « Faire une proposition » (toujours modifiables). Ex. Emma, promenade de chien : 15 €, 1 h."""
+    return db.scalar(
+        select(Proposition).join(Conversation, Conversation.id == Proposition.conversation_id)
+        .where(Conversation.prestataire_id == prestataire.id, Proposition.metier_id == metier_id)
+        .order_by(Proposition.cree_le.desc(), Proposition.id.desc()).limit(1)
+    )

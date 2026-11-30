@@ -35,6 +35,18 @@ Tant que ce client et ce prestataire n'ont aucun rendez-vous ensemble, un numér
 - **Mail seulement si le message n'est pas lu au bout de 15 minutes**, et au plus un mail par conversation et par heure. Le mail dit « Karim vous a écrit sur rafals » sans recopier le message.
 **Pourquoi :** pas de boîte mail noyée quand on discute en direct.
 
+## Supprimer un message (demande de Raphael du 26/11/2026, choix validés le même jour)
+- **Comment** : clic droit sur son message (ordinateur), appui long (téléphone) → « Supprimer » → confirmation « Supprimer ce message pour vous deux ? ».
+- **Chez les deux** : à la place du texte et des photos, les deux personnes voient « Message supprimé » (aperçu de la liste compris). On ne peut pas le faire revenir.
+- **À tout moment**, même des mois après (choix de Raphael).
+- **Seulement son propre message** écrit par une personne ; jamais une ligne écrite par rafals ni une proposition.
+- **Gardé caché** : le texte et les photos restent dans la base. L'administrateur les lit seulement si la conversation est signalée, avec la mention « supprimé par son auteur le … ». **Pourquoi :** sinon un insulteur effacerait ses preuves avant le signalement.
+- Supprimé avant les 15 minutes : pas de mail « Karim vous a écrit », et il ne compte plus dans le compteur rouge.
+- « Télécharger mes données » : son auteur retrouve le texte, marqué supprimé ; l'autre ne lit que « Message supprimé ». L'effacement après 3 ans ne change pas.
+- Exemple 1 : Karim écrit « Je passe demain à 9h », se trompe, le supprime et écrit « Pardon, à 10h » : Mme Dupont voit « Message supprimé » puis « Pardon, à 10h ».
+- Exemple 2 : Karim écrit « Vous êtes une radine » puis le supprime ; Mme Dupont signale la conversation : l'administrateur lit encore la phrase.
+- Base : rubrique `message.supprime_le` (`schema_v38.sql`, MLD `.doc/mld/MLD-supprimer-message.html`).
+
 ## Bloquer et signaler (choix de Claude)
 - Chacun peut **bloquer** l'autre : plus aucun message ne passe dans les deux sens (les rendez-vous déjà pris restent).
 - Chacun peut **signaler** une conversation avec une raison. **L'administrateur ne lit une conversation que si elle a été signalée** ; sinon les messages ne sont lus par personne d'autre que les deux personnes.
@@ -65,6 +77,7 @@ Tant que ce client et ce prestataire n'ont aucun rendez-vous ensemble, un numér
 | Commencer une conversation | Client | Prestataire visible, pas bloqué |
 | Commencer une conversation | Prestataire | Réponse à une demande, ou rendez-vous / devis avec ce client |
 | Écrire, envoyer des photos | Les deux | Conversation ouverte, pas bloquée |
+| Supprimer un message | Son auteur | Son propre message, à tout moment |
 | Envoyer une proposition | Prestataire | Voir `RM-DEMANDES.md` |
 | Bloquer, signaler | Les deux | — |
 | Lire une conversation | Administrateur | Seulement si elle est signalée |

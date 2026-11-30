@@ -41,7 +41,7 @@ Comment un client trouve un prestataire : un métier + une ville, et l'ordre des
 - Le client cherche un **métier** (par les premières lettres ou par dossier, `RM-METIERS.md`) et une **ville**.
 - Un prestataire apparaît si la ville du client est dans son **rayon** (distance à vol d'oiseau, `RM-PRESTATAIRES.md`). ~~Et seulement s'il a au moins une annonce en ligne de ce métier~~ : condition enlevée le 07/10/2026 (voir « Sans annonces »).
 - Ceux dont c'est le **métier principal** passent avant ceux qui l'exercent en **métier secondaire** ; ensuite, les **mieux notés** d'abord.
-- Téléphone, mail et rue du local : jamais dans les résultats (seulement après réservation).
+- Téléphone, mail et rue du local : jamais écrits dans les résultats (seulement après réservation). **Changé le 26/11/2026** : le plan de « Trouver » pose le repère du prestataire sur son adresse (à environ 10 m près), voir la fin de ce fichier.
 
 ## Prestataires sans avis : après les notés, avec un badge « Nouveau » (décidé le 30/09/2026)
 - Exemple : « plombier + Talence » → 1) Sophie 4,8 ★ (12 avis) ; 2) Marc 4,2 ★ (30 avis) ; 3) Karim, badge « Nouveau sur rafals ».
@@ -101,3 +101,18 @@ Cases à cocher au-dessus des résultats ; chacune cache ceux qui ne conviennent
 
 ## Après l'audit du 14/11/2026 (corrections de Claude, à confirmer par Raphael)
 - Un prestataire sans SIRET vérifié n'est montré ni dans la recherche ni sur sa page publique sous un métier « SIRET obligatoire ». Ex. Karim sans SIRET, Plombier et Montage de meubles : montré seulement en Montage de meubles.
+
+## Plan de « Trouver » : le repère sur l'adresse (décidé par Raphael le 26/11/2026)
+Raphael, mot pour mot : « non un repère exacte enfin a 10m pres » ; MLD validé (« oui », `.doc/mld/MLD-position-adresse.html`), `schema_v36.sql`.
+- Le repère d'un prestataire est posé sur la **position de l'adresse de son compte** (« Mon compte › Mon adresse », qui est aussi son local). Ex. Raphael, « 60 avenue de Beutre, Pessac » → repère devant le n° 60, et non plus au centre de Pessac.
+- Sans position (pas d'adresse, adresse non trouvée par le service de l'État, position à plus de 20 km du centre de la ville choisie) : repère au **centre de sa ville de départ**, comme avant. Ex. une adresse tapée « 8 allée des Pinsss » non trouvée → centre de Pessac.
+- La **rue n'est toujours jamais écrite** sur les cartes ni sur la page publique ; la position n'est jamais montrée en chiffres. Mais un visiteur, même sans compte, voit sur le plan l'emplacement de la maison ou du local.
+- La distance (« Pessac, 5 km ») et qui apparaît dans la recherche se calculent toujours depuis la ville de départ.
+
+## Plan de « Trouver » : professionnels exacts, particuliers décalés (cahier des charges de Raphael du 26/11/2026)
+Remplace en partie le paragraphe précédent (« repère sur l'adresse ») :
+- **Professionnel** (SIRET vérifié) : épingle sur l'adresse de son compte (sinon au centre de sa ville de départ).
+- **Particulier** : la même position **décalée de 300 à 500 m**, dans une direction tirée de son numéro et d'une clé secrète (`CLE_PLAN`, sinon la clé du stockage) : toujours la même pour la même personne, pour qu'on ne devine pas sa maison en revenant plusieurs fois. Zoomé fort, un cercle de zone au lieu d'une épingle. Ex. Emma, 8 allée des Pins → épingle à 420 m, à chaque visite.
+- Le décalage est fait par le serveur : la vraie position d'un particulier n'est jamais envoyée au navigateur (y compris dans les autres listes : accueil, recherche par métier).
+- Distance montrée : du centre de la ville cherchée à l'épingle, au dixième (« 1,2 km »). Qui apparaît (rayon, métiers montrés) ne change pas.
+- « Disponible aujourd'hui / cette semaine » : au moins un créneau d'une heure libre dans le calendrier de son métier principal (lecture seule de l'agenda).

@@ -7,6 +7,7 @@ import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { aujourdhuiIso } from '../../outils/dates'
 import { type MaDemande, QUAND } from '../../outils/demandes'
+import { versSaisie } from '../../outils/prix'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppChamp from '../ui/AppChamp.vue'
@@ -37,7 +38,7 @@ watch(
     description.value = d.description
     quand.value = QUAND.findIndex((q) => q.valeur === d.quand)
     jour.value = d.jour ?? ''
-    budget.value = d.budget_centimes ? String(d.budget_centimes / 100).replace('.', ',') : ''
+    budget.value = versSaisie(d.budget_centimes)
   },
 )
 

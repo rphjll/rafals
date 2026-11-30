@@ -13,6 +13,7 @@ onMounted(chargerCompte)
 
 const route = useRoute()
 const largeur = computed(() => {
+  if (route.name === 'trouver') return 'plein' // la page pose elle-même ses marges (liste + plan, 26/11/2026)
   if (route.name === 'mon-agenda' || route.name === 'administration') return 'large'
   if (route.name === 'profil' || route.name === 'prestataire' || route.name === 'connexion') return 'etroit'
   return ''

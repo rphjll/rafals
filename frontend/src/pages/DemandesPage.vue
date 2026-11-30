@@ -5,6 +5,7 @@
 // Prestataire sans aucune demande publiée : pas de sous-onglets (25/11/2026).
 // « Mes demandes » : les miennes, « En cours » puis « Terminées », repliées en une ligne ; un clic ouvre le détail.
 import { computed, onMounted, ref } from 'vue'
+import AppVide from '../components/ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../api'
 import CarteDemande from '../components/demandes/CarteDemande.vue'
 import ListeMesDemandes from '../components/demandes/ListeMesDemandes.vue'
@@ -60,7 +61,13 @@ const vue = computed(() => (sansOnglets.value ? 'pres' : onglet.value))
           <template v-if="compte?.prestataire_id"> Vous pouvez faire une proposition à celles de vos métiers, dans votre zone.</template>
         </p>
         <CarteDemande v-for="demande in autres" :key="demande.id" :demande="demande" @maj="charger" />
-        <div v-if="!autres.length" class="carte vide">Aucune demande en ligne pour l’instant. Revenez bientôt, ou publiez la vôtre.</div>
+        <AppVide
+          v-if="!autres.length"
+          titre="Aucune demande en ligne pour l’instant"
+          :texte="compte?.prestataire_id ? 'Revenez bientôt.' : undefined"
+          :bouton="compte?.prestataire_id ? undefined : 'Publier une demande'"
+          vers="/demandes/nouvelle"
+        />
       </template>
     </template>
 

@@ -3,6 +3,7 @@
 // Audit du 14/11/2026 (accord de Raphael le 15/11) : depuis que le prestataire propose lui-même l'heure, seul le délai
 // d'annulation gratuite sert encore. Les 5 autres réglages (confirmation, heures de début, pause, au plus tôt, au plus
 // tard) et « chaque calendrier est indépendant » ne sont plus montrés ; leurs valeurs en base sont renvoyées telles quelles.
+// Réservation directe (validée par Raphael le 26/11/2026) : le choix « ⚡ Réservation immédiate / Sur demande » revient.
 import { ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
@@ -17,7 +18,7 @@ const props = defineProps<{ ouverte: boolean; agenda: AgendaVisible; plusieursMe
 const emit = defineEmits<{ maj: [agenda: AgendaVisible]; fermer: [] }>()
 const { afficherMessage } = useMessage()
 
-const confirmationAutomatique = ref(true) // gardée telle quelle : elle n'a plus d'effet
+const confirmationAutomatique = ref(false) // « ⚡ Immédiat » (vrai) ou « Sur demande » (faux) pour les réservations directes
 const delaiAnnulation = ref<number | null>(24)
 const erreur = ref('')
 const envoiEnCours = ref(false)
@@ -61,6 +62,18 @@ async function enregistrer() {
 <template>
   <AppFenetre :ouverte="ouverte" titre="Réglages" large @fermer="emit('fermer')">
     <div class="flex flex-col gap-3.5 text-texte">
+      <fieldset class="resa-reglage">
+        <legend>Quand un client réserve un de vos créneaux libres</legend>
+        <label>
+          <input v-model="confirmationAutomatique" type="radio" :value="true" name="confirmation" />
+          <span><b>⚡ Réservation immédiate</b><br /><span class="doux petit">Le rendez-vous est confirmé tout de suite.</span></span>
+        </label>
+        <label>
+          <input v-model="confirmationAutomatique" type="radio" :value="false" name="confirmation" />
+          <span><b>Sur demande</b><br /><span class="doux petit">J’accepte chaque réservation (24 h pour répondre ; l’horaire est gardé en attendant).</span></span>
+        </label>
+        <p class="doux petit">Les clients voient la pastille « ⚡ Immédiat » ou « Sur demande » sur votre fiche et dans « Trouver ». Ils ne peuvent réserver que si vous avez un prix de l’heure et des horaires dans votre semaine type.</p>
+      </fieldset>
       <AppSelection
         v-model="delaiAnnulation"
         etiquette="Annulation gratuite par le client jusqu'à"
@@ -71,8 +84,8 @@ async function enregistrer() {
         Ex. 24 h avant : un rendez-vous samedi à 15 h s'annule sans frais jusqu'à vendredi 15 h.
       </p>
       <p class="text-[13px] text-texte-doux">
-        Ce réglage vaut pour tous vos métiers. Vous choisissez vous-même le jour et l'heure de chaque rendez-vous quand
-        vous faites une proposition, et deux rendez-vous ne tombent jamais en même temps.
+        Ces réglages valent pour tous vos métiers. Deux rendez-vous ne tombent jamais en même temps : un créneau réservé ou
+        en attente n'est plus proposé aux autres clients.
       </p>
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>

@@ -222,6 +222,92 @@ def test_pas_de_mail_si_le_message_est_lu_ni_deux_dans_l_heure(lea, dupont, base
     assert (lu, premier, dans_l_heure, plus_tard) == (0, 1, 1, 2)
 
 
+# ---------- Supprimer un message (demande de Raphael du 26/11/2026) ----------
+
+
+def supprimer(compte, message_id: int):
+    return compte.client.post(f"/api/messages/{message_id}/supprimer", json={})
+
+
+def test_supprimer_mon_message_chez_les_deux(lea, dupont) -> None:
+    conversation = commencer(dupont, lea)
+    photo = ("evier.jpg", JPG + bytes([7]), "image/jpeg")
+    message = ecrire(dupont, conversation["id"], "Je passe demain à 9h", [photo]).json()["messages"][0]
+
+    reponse = supprimer(dupont, message["id"])
+    chez_lea = lire(lea, conversation["id"])["messages"][0]
+    apercu_lea = lea.client.get("/api/moi/conversations").json()[0]["apercu"]
+
+    assert reponse.status_code == 200, reponse.text
+    moi = reponse.json()["messages"][0]
+    assert moi["supprime"] is True and moi["texte"] == "Message supprimé" and moi["nombre_photos"] == 0
+    assert chez_lea["supprime"] is True and chez_lea["texte"] == "Message supprimé" and "9h" not in str(chez_lea)
+    assert apercu_lea == "Message supprimé"
+    assert lea.client.get(f"/api/messages/{message['id']}/photos/1").status_code == 404  # photo cachée aussi
+    assert supprimer(dupont, message["id"]).status_code == 400  # déjà supprimé
+
+
+def test_on_ne_supprime_que_ses_propres_messages(lea, dupont, fabrique_compte, base: Session) -> None:
+    conversation = commencer(dupont, lea)
+    message = ecrire(dupont, conversation["id"], "Bonjour Léa").json()["messages"][0]
+    information = messagerie.informer(base, base.get_one(messagerie.Conversation, conversation["id"]), lea.id,
+                                      "Essai Z. a refusé la proposition", datetime.now(UTC))
+    base.commit()
+
+    par_l_autre = supprimer(lea, message["id"])
+    par_un_inconnu = supprimer(fabrique_compte(), message["id"])
+    ligne_de_rafals = supprimer(lea, information.id)
+
+    assert par_l_autre.status_code == 403 and "vos propres messages" in par_l_autre.json()["detail"]
+    assert par_un_inconnu.status_code == 404 and ligne_de_rafals.status_code == 403
+    assert lire(lea, conversation["id"])["messages"][0]["texte"] == "Bonjour Léa"
+
+
+def test_un_vieux_message_se_supprime_aussi(lea, dupont, base: Session) -> None:
+    """À tout moment (choix de Raphael) : même 6 mois après."""
+    conversation = commencer(dupont, lea)
+    message = ecrire(dupont, conversation["id"], "Vous êtes une radine").json()["messages"][0]
+    vieillir(base, conversation["id"], 60 * 24 * 180)
+
+    assert supprimer(dupont, message["id"]).status_code == 200
+
+
+def test_message_supprime_ni_compte_rouge_ni_mail(lea, dupont, base: Session, mails_envoyes) -> None:
+    recus = lambda: len([m for m in mails_envoyes if m["a"] == lea.email and "vous a écrit" in m["sujet"]])  # noqa: E731
+    conversation = commencer(dupont, lea)
+    message = ecrire(dupont, conversation["id"], "Oups, pas pour vous").json()["messages"][0]
+    supprimer(dupont, message["id"])
+    vieillir(base, conversation["id"], 20)
+
+    messagerie.prevenir_par_mail(base, datetime.now(UTC))
+    vue = lea.client.get("/api/moi/conversations").json()[0]
+
+    assert recus() == 0 and vue["non_lus"] == 0
+
+
+def test_l_administrateur_lit_encore_un_message_supprime_si_signale(lea, dupont, fabrique_compte) -> None:
+    conversation = commencer(dupont, lea)
+    message = ecrire(lea, conversation["id"], "Vous êtes une radine").json()["messages"][0]
+    supprimer(lea, message["id"])
+    dupont.client.post(f"/api/conversations/{conversation['id']}/signaler", json={"motif": "Il m'a insultée puis effacé"})
+
+    fil = fabrique_compte(administrateur=True).client.get(f"/api/admin/conversations/{conversation['id']}").json()
+
+    assert fil["messages"][0]["texte"] == "Vous êtes une radine" and fil["messages"][0]["supprime_le"] is not None
+
+
+def test_message_supprime_dans_telecharger_mes_donnees(lea, dupont) -> None:
+    conversation = commencer(dupont, lea)
+    message = ecrire(lea, conversation["id"], "Je passe à 9h").json()["messages"][0]
+    supprimer(lea, message["id"])
+
+    chez_lea = lea.client.get("/api/moi/donnees").json()["conversations"][0]["messages"][0]
+    chez_dupont = dupont.client.get("/api/moi/donnees").json()["conversations"][0]["messages"][0]
+
+    assert chez_lea["texte"] == "Je passe à 9h" and chez_lea["supprime_le"]  # son auteur le retrouve, marqué
+    assert chez_dupont["texte"] == "Message supprimé" and "supprime_le" in chez_dupont
+
+
 # ---------- Bloquer, signaler ----------
 
 

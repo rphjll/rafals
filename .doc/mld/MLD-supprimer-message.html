@@ -1,0 +1,110 @@
+<title>MLD supprimer un message</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Fond blanc uni imposé par les règles du projet (format du MLD) : un seul thème, couleurs fixées */
+  :root { color-scheme: light; --fond:#ffffff; --texte:#1d2620; --doux:#58665c; --trait:#d8e1da; --vert:#2f6b4f; --pale:#f3f6f2; --orange:#b26a00; --orange-pale:#fcf0dc; }
+  body { background:var(--fond); color:var(--texte); font-family:"Segoe UI", system-ui, sans-serif; font-size:15px; line-height:1.5; margin:0; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:24px 48px; }
+  .page { max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:28px; }
+  h1 { font-size:26px; margin:0; letter-spacing:-.3px; text-wrap:balance; }
+  h2 { font-size:19px; margin:0 0 10px; }
+  p { margin:0; }
+  .sous { color:var(--doux); }
+  .schema { border:1px solid var(--trait); border-radius:10px; padding:16px; background:var(--fond); overflow-x:auto; }
+  .legende { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:14px; }
+  .legende b { font-family:Consolas, monospace; }
+  .tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .carte { border:1px solid var(--trait); border-radius:10px; padding:14px 16px; min-width:0; display:flex; flex-direction:column; gap:8px; }
+  .carte h3 { margin:0; font-size:16px; font-family:Consolas, monospace; color:var(--vert); }
+  .carte ul { margin:0; padding-left:18px; font-size:14px; }
+  .nouveau { font-size:12px; font-weight:700; color:var(--orange); background:var(--orange-pale); border-radius:999px; padding:1px 7px; margin-left:6px; font-family:"Segoe UI",sans-serif; white-space:nowrap; }
+  code { font-family:Consolas, monospace; font-size:13.5px; background:var(--pale); padding:1px 4px; border-radius:4px; }
+  .exemple { border-left:3px solid var(--vert); padding:8px 12px; background:var(--pale); border-radius:0 8px 8px 0; font-size:14px; }
+  .exemple + .exemple { margin-top:10px; }
+  .trad { margin-top:4px; }
+  .note { font-size:14px; color:var(--doux); }
+  .regles { margin:0; padding-left:20px; font-size:14.5px; display:flex; flex-direction:column; gap:6px; }
+</style>
+
+<div class="page">
+  <header>
+    <h1>MLD : supprimer un message envoyé</h1>
+    <p class="sous">rafals · proposé le 26/11/2026 · aucune table nouvelle : une rubrique nouvelle dans MESSAGE. Demande de Raphael : sur ordinateur clic droit → Supprimer, sur téléphone appui long → Supprimer. Choix de Raphael du même jour : le message disparaît chez les deux personnes, et on peut le supprimer à tout moment.</p>
+  </header>
+
+  <section>
+    <h2>Les règles proposées</h2>
+    <ol class="regles">
+      <li><b>Qui</b> : seulement l'auteur du message. Karim supprime ses messages, jamais ceux de Mme Dupont.</li>
+      <li><b>Quoi</b> : un message écrit par une personne (texte, photos, ou les deux). Pas les messages écrits par rafals (« Marie D. a refusé la proposition »), ni les cartes de proposition de prix.</li>
+      <li><b>Quand</b> : à tout moment, même 6 mois après (choix de Raphael).</li>
+      <li><b>Ce que les deux voient</b> : à la place du texte et des photos, « Message supprimé » en gris. Dans la liste des conversations, l'aperçu devient aussi « Message supprimé ».</li>
+      <li><b>Ce qui reste caché dans la base</b> : le texte et les photos. Seul l'administrateur peut encore les lire, et seulement si la conversation est signalée (règle déjà en place). Ex. Karim insulte Mme Dupont puis supprime : elle signale, l'administrateur lit l'insulte avec la mention « supprimé par son auteur le 26/11/2026 à 14 h 05 ».</li>
+      <li><b>Mail de rappel</b> : un message supprimé avant les 15 minutes ne déclenche plus le mail « Karim vous a écrit ».</li>
+      <li><b>Effacement après 3 ans et « Télécharger mes données »</b> : rien ne change. Le message supprimé part avec la conversation au bout de 3 ans ; il figure dans les données de son auteur, marqué « supprimé ».</li>
+      <li><b>Pas d'annulation</b> : une fois supprimé, le message ne revient pas. Une petite fenêtre demande d'abord « Supprimer ce message pour vous deux ? ».</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Schéma</h2>
+    <div class="schema">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'background':'#ffffff','primaryColor':'#ffffff','primaryBorderColor':'#2f6b4f','primaryTextColor':'#1d2620','lineColor':'#58665c','fontFamily':'Segoe UI, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+  COMPTE["<b>COMPTE</b><br/>id (PK)"]
+  CONVERSATION["<b>CONVERSATION</b><br/>id (PK)<br/>client_id (FK)<br/>prestataire_id (FK)"]
+  MESSAGE["<b>MESSAGE</b><br/>id (PK)<br/>conversation_id (FK)<br/>auteur_id (FK)"]
+  PHOTO_MESSAGE["<b>PHOTO_MESSAGE</b><br/>id (PK)<br/>message_id (FK)<br/>fichier_id (FK)"]
+  CONVERSATION -- "contient · (0,n) —— (1,1)" --- MESSAGE
+  COMPTE -- "écrit · (0,n) —— (1,1)" --- MESSAGE
+  MESSAGE -- "montre · (0,n) —— (1,1)" --- PHOTO_MESSAGE
+  classDef changee fill:#fcf0dc,stroke:#b26a00,color:#1d2620;
+  class MESSAGE changee;
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>Légende</h2>
+    <div class="legende">
+      <b>PK</b><span>identifiant unique de la ligne.</span>
+      <b>FK</b><span>numéro d'une ligne d'une autre table.</span>
+      <b>(1,1)</b><span>un et un seul.</span>
+      <b>(0,n)</b><span>zéro, un ou plusieurs.</span>
+      <b>lecture</b><span>une conversation contient zéro, un ou plusieurs messages ; chaque message est dans une seule conversation et a un seul auteur. Les liens ne changent pas.</span>
+      <b>orange</b><span>table modifiée.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ce qui change dans la base</h2>
+    <div class="tables">
+      <div class="carte"><h3>MESSAGE <span class="nouveau">1 rubrique nouvelle</span></h3>
+        <ul>
+          <li><code>supprime_le</code> (date et heure, facultative) : vide = message visible ; remplie = supprimé par son auteur à ce moment-là.</li>
+          <li>Déjà là, sans changement : <code>texte</code> (gardé tel quel, caché à l'affichage), <code>genre</code>, <code>cree_le</code>, <code>mail_envoye_le</code>.</li>
+        </ul>
+      </div>
+      <div class="carte"><h3>PHOTO_MESSAGE, CONVERSATION, COMPTE</h3>
+        <p class="note">Ne changent pas. Les photos d'un message supprimé restent dans le stockage, cachées comme le texte.</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:10px">Fichier prévu : <code>db/schema_v38.sql</code> (le numéro libre suivant au moment de l'écrire).</p>
+  </section>
+
+  <section>
+    <h2>Exemples de vraies lignes</h2>
+    <div class="exemple">
+      <code>MESSAGE</code> n° 512 : conversation = n° 31 (ZZTEST Karim Haddad ↔ Marion Fabre), auteur = Karim, texte = « Je passe demain à 9h », genre = texte, créé le 26/11/2026 à 10 h 12, <code>supprime_le</code> = 26/11/2026 à 10 h 13.
+      <p class="trad"><b>Traduction :</b> Karim s'est trompé d'heure et a supprimé son message une minute après. Marion et lui voient « Message supprimé ». Aucun mail ne part.</p>
+    </div>
+    <div class="exemple">
+      <code>MESSAGE</code> n° 513 : même conversation, auteur = Karim, texte = « Pardon, je passe demain à 10h », créé le 26/11/2026 à 10 h 14, <code>supprime_le</code> = vide.
+      <p class="trad"><b>Traduction :</b> le message corrigé, visible normalement chez les deux.</p>
+    </div>
+    <div class="exemple">
+      <code>MESSAGE</code> n° 420 : conversation = n° 27, auteur = Karim, texte = « Vous êtes une radine », créé le 12/05/2026, <code>supprime_le</code> = 20/11/2026 à 18 h 40.
+      <p class="trad"><b>Traduction :</b> Karim a supprimé ce message 6 mois plus tard. La cliente avait signalé la conversation : l'administrateur lit encore « Vous êtes une radine », avec la mention « supprimé par son auteur le 20/11/2026 ».</p>
+    </div>
+  </section>
+</div>

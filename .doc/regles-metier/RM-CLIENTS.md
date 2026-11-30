@@ -73,3 +73,8 @@ Le nom et l'adresse du client sont recopiés sur la facture au moment où elle e
 
 ## Après l'audit du 14/11/2026 (corrections de Claude, à confirmer par Raphael)
 - Fermer son compte ferme aussi ses demandes encore ouvertes. Plus aucun mail n'est envoyé à un compte fermé.
+
+## Position de l'adresse (décidé par Raphael le 26/11/2026, `schema_v36.sql`)
+- Quand le compte enregistre son adresse, rafals calcule sa position (latitude, longitude) avec le service d'adresses de l'État (Géoplateforme de l'IGN). Personne ne la tape. Ex. « 60 avenue de beutre, 33600 Pessac » → 44,80073 ; −0,674792.
+- Elle sert seulement au repère d'un prestataire sur le plan de « Trouver » (`RM-RECHERCHE.md`). Elle est effacée avec l'adresse, et remplacée (ou vidée) quand l'adresse change.
+- Le calcul se fait dans le navigateur (le serveur, sur le PC de Raphael, est bloqué par l'analyse HTTPS d'Avast) ; le serveur ne garde la position que si elle est à moins de 20 km du centre de la ville choisie. Adresse jamais refusée pour une position manquante.

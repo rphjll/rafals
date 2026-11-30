@@ -3,10 +3,10 @@
 // en blanc. La même partout (accueil, messages, mes clients, recherche, en-tête). Ex. « Marie D. » → « M » sur rose.
 // « taille » : classes de taille et de texte (par défaut 36 px, comme la maquette).
 import { computed } from 'vue'
-import { couleurDe } from '../../outils/noms'
+import { couleurDe, initialeDe } from '../../outils/noms'
 
 const props = withDefaults(defineProps<{ nom: string; taille?: string }>(), { taille: '' })
-const lettre = computed(() => props.nom.replace(/^ZZTEST\s+/, '').trim()[0]?.toUpperCase() ?? '?')
+const lettre = computed(() => initialeDe(props.nom))
 </script>
 
 <template>

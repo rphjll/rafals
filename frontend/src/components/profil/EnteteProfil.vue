@@ -10,9 +10,13 @@ defineProps<{ nom: string; chiffres: ChiffreProfil[] }>()
   <div class="ig-haut">
     <slot name="photo" />
     <dl class="ig-chiffres">
-      <div v-for="c in chiffres" :key="c.texte" class="flex-col-reverse!">
+      <div v-for="c in chiffres" :key="c.texte" class="flex-col-reverse!" :class="{ 'ig-touche': c.vers }">
         <dt><small>{{ c.texte }}</small></dt>
-        <dd class="m-0"><b>{{ c.valeur }}</b></dd>
+        <!-- Chiffre avec une page (« 4 abonnements ») : tout le bloc se touche, grâce au lien étiré (.ig-lien) -->
+        <dd class="m-0">
+          <RouterLink v-if="c.vers" :to="c.vers" class="ig-lien" :aria-label="`${c.valeur} ${c.texte}`"><b>{{ c.valeur }}</b></RouterLink>
+          <b v-else>{{ c.valeur }}</b>
+        </dd>
       </div>
     </dl>
   </div>

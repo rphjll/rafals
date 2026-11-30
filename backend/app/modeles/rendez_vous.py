@@ -14,7 +14,7 @@ class RendezVous(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     client_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("compte.id"))
     prestataire_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("prestataire.id"))
-    proposition_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("proposition.id"))  # obligatoire depuis schema_v29
+    proposition_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("proposition.id"))  # facultatif depuis schema_v37 (vide = réservation directe)
     metier_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("metier.id"))  # schema_v23
     commune_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("commune.id"))
     remplace_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("rendez_vous.id"))

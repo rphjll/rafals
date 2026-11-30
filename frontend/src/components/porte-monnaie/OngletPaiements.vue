@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mon agenda › Paiements (.doc/ihm/RM-AGENDA-IHM.md ; RM-PAIEMENTS.md, lot 5.2) : ce qui est bloqué chez Stripe en
+// Porte-monnaie › Paiements (.doc/ihm/RM-DEVIS-IHM.md ; RM-PAIEMENTS.md, lot 5.2 ; dans « Mon agenda » jusqu'au 26/11/2026) : ce qui est bloqué chez Stripe en
 // attendant les rendez-vous, ce qui est versé ce mois-ci, puis chaque paiement par carte (5 % de rafals, frais de Stripe,
 // ce qui revient au prestataire).
 import { computed, onMounted, ref } from 'vue'

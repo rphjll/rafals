@@ -18,6 +18,9 @@ class AdresseDemande(BaseModel):
     complement: str | None = None
     commune_id: int
     code_postal: str
+    # Position trouvée par le navigateur (service d'adresses de l'État), contrôlée par le serveur ; facultative
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class AdresseVisible(BaseModel):

@@ -182,8 +182,9 @@ def test_reglages_delai_d_annulation(lea) -> None:
     bon = lea.client.post("/api/moi/prestataire/rendez-vous/reglages", json={"annulation_delai_heures": 48})
 
     assert mauvais.status_code == 400
-    assert bon.json() == {"annulation_delai_heures": 48}
-    assert lea.client.get("/api/moi/prestataire/rendez-vous/reglages").json() == {"annulation_delai_heures": 48}
+    # Réservation directe (26/11/2026) : le réglage « ⚡ Immédiat / Sur demande » est renvoyé avec ; inchangé s'il n'est pas envoyé
+    assert bon.json()["annulation_delai_heures"] == 48 and "confirmation_automatique" in bon.json()
+    assert lea.client.get("/api/moi/prestataire/rendez-vous/reglages").json()["annulation_delai_heures"] == 48
 
 
 def test_mes_donnees_contiennent_mes_rendez_vous(lea, dupont) -> None:

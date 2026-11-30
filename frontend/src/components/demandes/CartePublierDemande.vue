@@ -3,14 +3,16 @@
 // grande maquette depuis le 10/11/2026 : le client écrit son besoin avec ses mots et rafals trouve le métier tout seul
 // (« Métier trouvé : Plombier · [Changer] »), grâce aux mots-clés des métiers ; puis les détails, pour quand, l'adresse
 // avec son plan, où a lieu le service, le budget et jusqu'à 5 photos. Envoyé au serveur par /api/demandes.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { type AdresseProposee as Adresse, chercherAdresses } from '../../outils/adresses'
 import { type MetierVisible as Metier, useMetiers } from '../../composables/useMetiers'
 import { devinerMetier } from '../../outils/devineMetier'
+import { versSaisie } from '../../outils/prix'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
 import { useCompte } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
-import { QUAND, type DemandeVisible } from '../../outils/demandes'
+import { QUAND, type DemandeVisible, type MaDemande, textePrixHabituel, type PrixHabituel } from '../../outils/demandes'
 import AppChoixMetier from '../AppChoixMetier.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -25,30 +27,14 @@ import AppZoneTexte from '../ui/AppZoneTexte.vue'
 
 const PHOTOS_MAX = 5
 const PHOTO_OCTETS_MAX = 5 * 1024 * 1024
-// Service d'adresses de l'État (Géoplateforme de l'IGN) : gratuit, sans clé (.doc/technique/API-EXTERNES.md)
-const SERVICE_ADRESSES = 'https://data.geopf.fr/geocodage/search'
 const LIEUX = [
   { valeur: 'chez_moi', texte: 'Chez moi' },
   { valeur: 'chez_prestataire', texte: 'Chez le prestataire' },
 ]
 const OPTIONS_QUAND = QUAND.map((q, rang) => ({ valeur: rang, texte: q.texte }))
 
-interface Adresse {
-  id: number
-  libelle: string
-  rue: string | null // vide quand le client n'a choisi qu'une ville
-  codePostal: string
-  codeInsee: string
-  latitude: number
-  longitude: number
-}
-interface ReponseAdresses {
-  features: {
-    geometry: { coordinates: [number, number] }
-    properties: { label: string; name: string; postcode: string; citycode: string; type: string }
-  }[]
-}
-
+// « Refaire la même demande » (lot 16.1) : le numéro d'une ancienne demande ; le formulaire s'ouvre rempli avec elle
+const props = defineProps<{ depuis?: number | null }>()
 const emit = defineEmits<{ publiee: [demande: DemandeVisible] }>()
 const routeur = useRouter()
 const { compte } = useCompte()
@@ -92,25 +78,55 @@ watch(metier, (m) => {
 
 const jourPrecis = computed(() => quand.value !== null && QUAND[quand.value].valeur === 'jour_precis')
 
-async function chercherAdresse(saisie: string): Promise<Adresse[]> {
-  if (saisie.trim().length < 3) return []
-  try {
-    const reponse = await fetch(`${SERVICE_ADRESSES}?q=${encodeURIComponent(saisie)}&limit=5`)
-    if (!reponse.ok) return []
-    const { features } = (await reponse.json()) as ReponseAdresses
-    return features.map((f, rang) => ({
-      id: rang,
-      libelle: f.properties.label,
-      rue: f.properties.type === 'municipality' ? null : f.properties.name,
-      codePostal: f.properties.postcode,
-      codeInsee: f.properties.citycode,
-      longitude: f.geometry.coordinates[0],
-      latitude: f.geometry.coordinates[1],
-    }))
-  } catch {
-    return [] // service injoignable : pas de proposition
+const chercherAdresse = (saisie: string) => chercherAdresses(saisie)
+
+// ---------- Refaire la même demande (lot 16.1) ----------
+// Tout est recopié et reste modifiable : métier, titre, détails, pour quand, adresse, lieu, budget. Pas les photos
+// (elles appartiennent à l'ancienne demande) ; un « jour précis » déjà passé est vidé.
+const reprise = ref<MaDemande | null>(null)
+onMounted(async () => {
+  if (!props.depuis) return
+  const ancienne = (await appelerServeur<MaDemande[]>('/api/moi/demandes').catch(() => [])).find((d) => d.id === props.depuis)
+  if (!ancienne) return
+  reprise.value = ancienne
+  await chargerDossiers().catch(() => {})
+  choixALaMain.value = true // le métier de l'ancienne demande : rafals ne le remplace plus en lisant le titre
+  titre.value = ancienne.titre
+  texte.value = ancienne.description
+  metier.value = dossiers.value.flatMap((d) => d.metiers).find((m) => m.id === ancienne.metier_id) ?? null
+  const rang = QUAND.findIndex((q) => q.valeur === ancienne.quand)
+  quand.value = rang >= 0 ? rang : 0
+  jour.value = ancienne.jour && ancienne.jour >= new Date().toISOString().slice(0, 10) ? ancienne.jour : ''
+  lieu.value = ancienne.lieu
+  budget.value = versSaisie(ancienne.budget_centimes)
+  if (ancienne.code_postal && ancienne.latitude !== null && ancienne.longitude !== null) {
+    adresse.value = {
+      id: 0,
+      libelle: [ancienne.adresse_ligne, `${ancienne.code_postal} ${ancienne.ville}`].filter(Boolean).join(', '),
+      rue: ancienne.adresse_ligne,
+      codePostal: ancienne.code_postal,
+      codeInsee: ancienne.code_insee,
+      latitude: ancienne.latitude,
+      longitude: ancienne.longitude,
+    }
   }
-}
+})
+
+// ---------- Prix habituel (lot 16.2) ----------
+// Dès que le métier et l'adresse sont connus : « En général : 30 à 50 € pour ce métier près de chez vous ». Rien s'il y
+// a trop peu de propositions sur rafals.
+const prixHabituel = ref<PrixHabituel | null>(null)
+watch(
+  () => [metier.value?.id, adresse.value?.latitude, adresse.value?.longitude] as const,
+  async ([metierId, latitude, longitude]) => {
+    prixHabituel.value = null
+    if (!metierId || latitude === undefined || longitude === undefined) return
+    const trouve = await appelerServeur<PrixHabituel | null>(
+      `/api/demandes/prix-habituel?metier_id=${metierId}&latitude=${latitude}&longitude=${longitude}`,
+    ).catch(() => null)
+    if (metier.value?.id === metierId) prixHabituel.value = trouve // pas un ancien résultat arrivé en retard
+  },
+)
 
 // Plan OpenStreetMap centré sur l'adresse, avec un repère (environ 400 m de chaque côté)
 const adressePlan = computed(() => {
@@ -184,6 +200,9 @@ async function publier() {
 
 <template>
   <form class="carte form p-[18px]" @submit.prevent="publier">
+    <p v-if="reprise" class="dmd-vide petit">
+      Reprise de « <b style="color: var(--texte)">{{ reprise.titre }}</b> » : tout est déjà rempli, changez ce que vous voulez avant de publier.
+    </p>
     <div class="champ">
       <label for="d-titre">De quoi avez-vous besoin ? <span class="text-erreur" aria-hidden="true">*</span></label>
       <input id="d-titre" v-model="titre" required autocomplete="off" maxlength="80" placeholder="Ex. Fuite sous l’évier de la cuisine" />
@@ -232,7 +251,10 @@ async function publier() {
       <label>Le service a lieu</label>
       <AppSegment v-model="lieu" etiquette="Où a lieu le service ?" :options="LIEUX" />
     </div>
-    <AppChamp v-model="budget" etiquette="Budget en euros (facultatif)" inputmode="decimal" placeholder="Ex. 40" />
+    <div class="flex flex-col gap-1">
+      <AppChamp v-model="budget" etiquette="Budget en euros (facultatif)" inputmode="decimal" placeholder="Ex. 40" />
+      <small v-if="prixHabituel && metier" class="doux petit" aria-live="polite">{{ textePrixHabituel(prixHabituel, metier.nom) }}</small>
+    </div>
 
     <AppChampFichier
       v-if="photos.length < PHOTOS_MAX"

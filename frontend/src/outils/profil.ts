@@ -53,6 +53,8 @@ export const COULEURS_LIGNE = {
 export interface ChiffreProfil {
   valeur: string
   texte: string
+  /** Page ouverte en touchant le chiffre (ex. « 4 abonnements » → /mes-abonnements) */
+  vers?: string
 }
 /** « 4,8 ★ » / « 23 avis » ; « — » / « 0 avis » tant que personne n'a noté */
 export function chiffreNote(note: number | null, nombre: number): ChiffreProfil {
@@ -74,4 +76,9 @@ export async function compterAbonnements(): Promise<number | null> {
 /** « 4 abonnements », ou « — » tant que le nombre n'est pas connu */
 export function chiffreOuTiret(nombre: number | null, mot: string): ChiffreProfil {
   return nombre === null ? { valeur: '—', texte: `${mot}s` } : chiffre(nombre, mot)
+}
+/** « 4 abonnements », qui ouvre « Mes abonnements » : la seule entrée vers cette page depuis le 26/11/2026
+ *  (Raphael : plus de ligne dans « Moi » ni dans le menu du compte) */
+export function chiffreAbonnements(nombre: number | null): ChiffreProfil {
+  return { ...chiffreOuTiret(nombre, 'abonnement'), vers: '/mes-abonnements' }
 }

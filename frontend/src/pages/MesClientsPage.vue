@@ -4,6 +4,7 @@
 // détail dessous. Le nom complet, le téléphone et l'adresse viennent du serveur seulement tant que la règle des
 // coordonnées le permet (3 mois après le dernier rendez-vous).
 import EnteteActivite from '../components/EnteteActivite.vue'
+import AppVide from '../components/ui/AppVide.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
@@ -102,8 +103,12 @@ async function basculer(client: ClientDuPrestataire) {
       </div>
     </template>
 
-    <p v-else-if="clients" class="carte vide">
-      Pas encore de client. Dès qu'un client confirme un rendez-vous ou reçoit un devis de votre part, il apparaît ici.
-    </p>
+    <AppVide
+      v-else-if="clients"
+      titre="Pas encore de client"
+      texte="Ils arrivent ici après un rendez-vous ou un devis."
+      bouton="Voir les demandes"
+      vers="/demandes"
+    />
   </GardePrestataire>
 </template>

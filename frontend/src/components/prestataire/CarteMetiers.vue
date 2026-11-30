@@ -7,7 +7,7 @@ import { ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { formaterDate } from '../../outils/dates'
-import { euros, versCentimes } from '../../outils/prix'
+import { euros, versCentimes, versSaisie } from '../../outils/prix'
 import type { MetierExerce, ProfilPrestataire } from '../../outils/prestataires'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -52,7 +52,7 @@ const prixSaisi = ref('')
 const erreurPrix = ref('')
 function ouvrirPrix(metier: MetierExerce) {
   aChiffrer.value = metier
-  prixSaisi.value = metier.prix_centimes ? String(metier.prix_centimes / 100).replace('.', ',') : ''
+  prixSaisi.value = versSaisie(metier.prix_centimes)
   erreurPrix.value = ''
 }
 async function enregistrerPrix(effacer = false) {

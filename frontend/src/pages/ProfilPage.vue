@@ -18,7 +18,7 @@ import AppIcone from '../components/ui/AppIcone.vue'
 import { useCompte } from '../composables/useCompte'
 import { useMessage } from '../composables/useMessage'
 import type { ProfilPrestataire } from '../outils/prestataires'
-import { chiffreOuTiret, compterAbonnements } from '../outils/profil'
+import { chiffreAbonnements, chiffreOuTiret, compterAbonnements } from '../outils/profil'
 import type { RendezVousVisible } from '../outils/rendez_vous'
 
 const route = useRoute()
@@ -52,7 +52,7 @@ async function chargerChiffresClient() {
 const chiffresClient = computed(() => [
   chiffreOuTiret(rendezVous.value?.filter((r) => r.statut === 'confirme').length ?? null, 'rendez-vous'),
   chiffreOuTiret(rendezVous.value?.filter((r) => r.avis && !r.avis.retire).length ?? null, 'avis donné'),
-  chiffreOuTiret(abonnements.value, 'abonnement'),
+  chiffreAbonnements(abonnements.value),
 ])
 const lignesClient = ref<InstanceType<typeof LignesCompte> | null>(null)
 

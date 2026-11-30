@@ -58,11 +58,24 @@ RECHERCHE_METIERS_VOISINS = 5
 # « Trouver un prestataire » par service (RM-RECHERCHE § « Une rubrique par dossier », 07/10/2026)
 RECHERCHE_CARTES_PAR_RUBRIQUE = 10
 RECHERCHE_PHOTOS_SUR_CARTE = 2
+# Position de l'adresse (schema_v36, 26/11/2026) : ignorée si elle tombe à plus de 20 km du centre de la ville choisie
+# (ex. une position de Lille pour une adresse de Pessac : erreur du service, on garde le centre de la ville)
+POSITION_ADRESSE_ECART_MAX_KM = 20
+# Plan de « Trouver » (cahier des charges de Raphael du 26/11/2026, § 6 « Vie privée ») : l'épingle d'un particulier
+# est décalée de 300 à 500 m, toujours de la même façon pour la même personne
+PLAN_DECALAGE_MIN_M = 300
+PLAN_DECALAGE_MAX_M = 500
+# « Disponible » : au moins un créneau d'une heure libre dans le calendrier de son métier principal
+PLAN_DUREE_DISPONIBLE_MINUTES = 60
 
 # Rendez-vous (RM-RENDEZ-VOUS.md, validé le 30/09/2026). Valeurs au départ : aussi dans db/schema_v9.sql (DEFAULT)
 ANNULATION_DELAI_CHOIX_HEURES = (2, 12, 24, 48)
 DEMANDE_REPONSE_DELAI = timedelta(hours=24)
 DEMANDE_RAPPEL_AVANT_FIN = timedelta(hours=2)
+# Réservation directe (validée par Raphael le 26/11/2026, schema_v37) : durées proposées, jours montrés, délai de réponse
+RESERVATION_DUREES_MINUTES = (60, 90, 120, 180, 240)
+RESERVATION_JOURS_MONTRES = 14
+RESERVATION_REPONSE_DELAI = DEMANDE_REPONSE_DELAI  # « Sur demande » : 24 h pour accepter
 RAPPEL_VEILLE_HEURE = 18  # la veille à 18 h (heure de Paris)
 RAPPEL_JOUR_MEME_AVANT = timedelta(hours=2)
 COORDONNEES_CLIENT_VISIBLES = 3  # mois après le dernier rendez-vous (RM-CLIENTS)
@@ -199,6 +212,12 @@ PROPOSITION_PRIX_CENTIMES = (100, 50_000_00)  # une proposition : de 1 € à 50
 PROPOSITION_AVANCE_MAX = timedelta(days=365)  # un rendez-vous se propose au plus 1 an à l'avance
 DEMANDE_BUDGET_MAX_CENTIMES = 50_000_00  # budget d'une demande : 50 000 € au plus
 DEMANDE_JOUR_AVANCE_MAX = timedelta(days=365)  # « un jour précis » : dans l'année qui vient
+# Prix habituel sous « Publier une demande » (lot 16.2, 26/11/2026 ; RM-DEMANDES.md § « Prix habituel »)
+PRIX_HABITUEL_RAYON_KM = 30  # propositions de prestataires partis d'une ville à 30 km au plus de l'adresse
+PRIX_HABITUEL_PERIODE = timedelta(days=365)  # propositions des 12 derniers mois
+PRIX_HABITUEL_PROPOSITIONS_MIN = 5  # moins de 5 propositions : rien affiché
+PRIX_HABITUEL_PRESTATAIRES_MIN = 3  # venues d'au moins 3 prestataires (le prix d'un seul ne se devine pas)
+PRIX_HABITUEL_ARRONDI_CENTIMES = 5_00  # « 30 à 50 € » : arrondi à 5 €
 DEVIS_TOTAL_MAX_CENTIMES = 1_000_000_00  # total d'un devis : 1 000 000 € au plus
 DEVIS_TRAVAUX_AVANCE_MAX = timedelta(days=2 * 365)  # les travaux commencent au plus tard dans 2 ans
 # Inscription (audit du 14/11/2026)
