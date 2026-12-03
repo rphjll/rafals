@@ -16,6 +16,7 @@ import AppFenetre from './ui/AppFenetre.vue'
 import AppIcone from './ui/AppIcone.vue'
 import AppInitiales from './ui/AppInitiales.vue'
 import FenetreRetour from './retours/FenetreRetour.vue'
+import PastilleAppareils from './compte/PastilleAppareils.vue'
 
 const menuOuvert = ref(false)
 const zoneCompte = ref<HTMLElement | null>(null)
@@ -72,6 +73,8 @@ async function deconnexion() {
           >{{ lien.compteur }}</span>
         </RouterLink>
       </nav>
+      <!-- Appareils connectés (lot 19.7) : aussi sur téléphone, où le compte passe dans la barre du bas -->
+      <PastilleAppareils />
       <!-- Tant qu'on ne sait pas si quelqu'un est connecté, on n'affiche rien (évite un clignotement) -->
       <div v-if="chargementFait" ref="zoneCompte" class="compte" @focusout="sortieCompte" @keydown.esc="menuOuvert = false">
         <template v-if="compte">

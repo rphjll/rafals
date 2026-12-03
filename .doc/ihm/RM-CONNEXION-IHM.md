@@ -29,3 +29,5 @@ Une page peut envoyer à `/connexion?retour=/annonces/12` : après la connexion,
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Blocage seulement à partir de la 10e erreur (1 minute, puis plus long) + e-mail ; 2e vérification si la double authentification est activée (par défaut) (`RM-COMPTES.md`, 03/12/2026).
 - Lien « J'ai perdu l'accès à mon e-mail » (récupération à la manière de Google, À ÉTUDIER).
+
+- **Construit le 03/12/2026 (lot 19.7)** : blocage à la 10e erreur (1 min, puis 5 min, 15 min, 1 h) ; message « Trop d'erreurs de mot de passe : connexion bloquée jusqu'à 14 h 16. » ; e-mail envoyé. La double authentification et la récupération sans e-mail restent à faire (19.8, 19.9).

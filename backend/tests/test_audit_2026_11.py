@@ -91,7 +91,7 @@ def test_a2_montants_et_dates_hors_limites(fabrique, client, base: Session) -> N
 @pytest.mark.parametrize("modifs", [
     {"email": "@example.com"}, {"email": "zztest@@example.com"}, {"email": "zz test@example.com"}, {"telephone": "abc"},
     {"telephone": "1"}, {"prenom": "a" * 61}, {"prenom": "<script>"}, {"date_naissance": "1800-01-01"}, {"mot_de_passe": "a" * 201},
-    {"mot_de_passe": "1234567890"}, {"mot_de_passe": "aaaaaaaaaa"}, {"mot_de_passe": "Motdepasse1"},
+    {"mot_de_passe": "abcde"},  # moins de 6 caractères (03/12/2026 : plus de refus des mots de passe « trop simples »)
 ])
 def test_d1_inscription_refusee(modifs) -> None:
     from app.main import app

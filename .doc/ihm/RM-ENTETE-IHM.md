@@ -99,3 +99,9 @@ Sous 768 px, les entrées principales quittent le menu ☰ et vont dans une barr
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Onglet « Notifications » avec pastille du nombre de non lues (`RM-NOTIFICATIONS.md`).
 - Petite pastille « Appareils connectés » en haut de page : au clic, la liste des appareils et [Déconnecter] pour chacun (`RM-COMPTES.md`, 03/12/2026).
+
+## Pastille « Appareils connectés » (lot 19.7, construit le 03/12/2026, pas encore regardé à l'écran)
+- Juste avant le bouton du compte (ordinateur), seule à droite du logo (téléphone) : icône téléphone + nombre d'appareils, ex. « 📱 2 ». Rien si la personne n'est pas connectée.
+- Au clic : fenêtre « Appareils connectés » ; une ligne par appareil : icône (téléphone ou écran), « Chrome sur Android », « (cet appareil) », « Connecté depuis le 01/12/2026 à 9 h 12 », bouton [Déconnecter].
+- [Déconnecter] sur un autre appareil : message « Chrome sur Android est déconnecté. », la liste se met à jour. Sur cet appareil : déconnexion ordinaire, retour à la page de connexion.
+- Composant : `components/compte/PastilleAppareils.vue` ; style `.pastille-appareils` dans `style.css`.

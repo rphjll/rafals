@@ -16,3 +16,5 @@ Carte centrée (460 px au maximum).
 ## Écrans : changements décidés le 03/12/2026 (pas construits)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - 30 secondes entre deux demandes ; un nouveau lien rend l'ancien invalide (`RM-COMPTES.md`, 03/12/2026).
+
+- **Construit le 03/12/2026 (lot 19.7)** : un 2e clic sur [Recevoir un lien] avant 30 s affiche « Patientez encore N secondes avant de demander un nouveau lien. ».

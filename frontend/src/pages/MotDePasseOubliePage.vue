@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
+import { attendreAvantNouveauLien } from '../outils/attenteLien'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCarte from '../components/ui/AppCarte.vue'
@@ -16,6 +17,11 @@ const envoiEnCours = ref(false)
 
 async function demanderLien() {
   erreur.value = ''
+  const attente = attendreAvantNouveauLien('mot_de_passe') // 30 s entre deux liens (lot 19.7)
+  if (attente) {
+    erreur.value = attente
+    return
+  }
   envoiEnCours.value = true
   try {
     confirmation.value = (await appelerServeur<{ message: string }>('/api/mot-de-passe/oubli', { email: email.value })).message

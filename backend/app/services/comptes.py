@@ -5,14 +5,16 @@ Les routes valident (commit) ; seul un échec de connexion valide lui-même son 
 """
 
 import re
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app import config, reglages
 from app.modeles.comptes import Compte, JetonMail, SessionConnexion
-from app.services import mails
+from app.services import journal, mails
+from app.services.navigateur import appareil_et_navigateur
 from app.services.erreurs import ErreurRegle
 from app.services.securite import hacher_jeton, hacher_mot_de_passe, mot_de_passe_correct, nouveau_jeton
 
@@ -54,26 +56,10 @@ def verifier_mot_de_passe_acceptable(mot_de_passe: str) -> None:
         raise ErreurRegle(f"Le mot de passe doit contenir au plus {reglages.MOT_DE_PASSE_LONGUEUR_MAX} caractères.")
     if len(mot_de_passe) < reglages.MOT_DE_PASSE_LONGUEUR_MIN:
         raise ErreurRegle(
-            f"Le mot de passe doit contenir au moins {reglages.MOT_DE_PASSE_LONGUEUR_MIN} caractères "
-            "(ex. MaisonBleue44)."
+            f"Le mot de passe doit contenir au moins {reglages.MOT_DE_PASSE_LONGUEUR_MIN} caractères (ex. soleil)."
         )
-    if trop_simple(mot_de_passe):  # audit du 14/11/2026 (D1)
-        raise ErreurRegle("Ce mot de passe est trop facile à deviner : mélangez des mots et des chiffres (ex. MaisonBleue44).")
-
-
-TROP_COURANTS = {"motdepasse", "password", "azertyuiop", "qwertyuiop", "azertyuiop1", "motdepasse1", "bonjour123",
-                 "password123", "1234567890", "0123456789", "9876543210", "azerty1234", "qwerty1234"}
-
-
-def trop_simple(mot_de_passe: str) -> bool:
-    """Un seul caractère répété, une suite de chiffres, ou un mot de passe très courant.
-    Ex. trop simple : « aaaaaaaaaa », « 1234567890 », « Motdepasse1 » ; accepté : « MaisonBleue44 »."""
-    m = mot_de_passe.lower()
-    if len(set(m)) <= 2:
-        return True
-    if m.isdigit() and (m in "01234567890123456789" or m in "98765432109876543210"):
-        return True
-    return m in TROP_COURANTS
+    # Aucune autre règle de complexité (décision de Raphael du 03/12/2026, lot 19.7 : remplace le refus des
+    # mots de passe « trop simples » de l'audit du 14/11/2026)
 
 
 # ---------- Inscription et vérification de l'adresse ----------
@@ -128,7 +114,7 @@ def envoyer_lien_verification(db: Session, compte: Compte, maintenant: datetime)
         f"Bonjour {compte.prenom},\n\n"
         "Pour finir votre inscription sur rafals, cliquez sur ce lien :\n"
         f"{config.ADRESSE_SITE}/verifier-adresse?jeton={clair}\n\n"
-        f"Ce lien est valable {reglages.LIEN_VERIFICATION_DUREE.days} jours et ne sert qu'une fois.\n"
+        f"Ce lien est valable {_duree_lisible(reglages.LIEN_VERIFICATION_DUREE)} et ne sert qu'une fois.\n"
         "Si vous n'êtes pas à l'origine de cette inscription, ignorez ce mail.",
     )
 
@@ -136,7 +122,7 @@ def envoyer_lien_verification(db: Session, compte: Compte, maintenant: datetime)
 def renvoyer_lien_verification(db: Session, email: str, maintenant: datetime) -> None:
     """Toujours silencieux : ne dit jamais si l'adresse existe (un inconnu ne doit pas pouvoir le tester)."""
     compte = db.scalar(select(Compte).where(Compte.email == normaliser_email(email)))
-    if compte is not None and compte.email_verifie_le is None:
+    if compte is not None and compte.email_verifie_le is None and not _lien_trop_recent(db, compte, "verification", maintenant):
         envoyer_lien_verification(db, compte, maintenant)
 
 
@@ -164,13 +150,13 @@ def connecter(db: Session, *, email: str, mot_de_passe: str, appareil: str | Non
 
     if not mot_de_passe_correct(mot_de_passe, compte.mot_de_passe_hache):
         compte.echecs_connexion += 1
-        if compte.echecs_connexion >= reglages.ECHECS_AVANT_BLOCAGE:
-            compte.echecs_connexion = 0
-            compte.bloque_jusqu_au = maintenant + reglages.BLOCAGE_DUREE
+        duree = duree_du_blocage(compte.echecs_connexion)
+        if duree is not None:
+            compte.bloque_jusqu_au = maintenant + duree
             db.commit()  # le blocage doit être gardé même si la demande échoue
+            _prevenir_du_blocage(compte, duree)
             raise ErreurRegle(
-                f"{reglages.ECHECS_AVANT_BLOCAGE} erreurs de suite : connexion bloquée jusqu'à "
-                f"{heure_affichee(compte.bloque_jusqu_au)}.",
+                f"Trop d'erreurs de mot de passe : connexion bloquée jusqu'à {heure_affichee(compte.bloque_jusqu_au)}.",
                 423,
             )
         db.commit()  # le compteur d'erreurs doit être gardé même si la demande échoue
@@ -191,6 +177,39 @@ def connecter(db: Session, *, email: str, mot_de_passe: str, appareil: str | Non
         )
     )
     return compte, clair
+
+
+def duree_du_blocage(echecs: int) -> timedelta | None:
+    """Rien avant la 10e erreur de suite ; puis 1 min, 5 min, 15 min, et 1 h pour chaque erreur suivante (03/12/2026).
+    Ex. 9 erreurs → None ; 10 → 1 min ; 11 → 5 min ; 12 → 15 min ; 13, 14… → 1 h."""
+    rang = echecs - reglages.ECHECS_AVANT_BLOCAGE
+    if rang < 0:
+        return None
+    return reglages.BLOCAGE_DUREES[min(rang, len(reglages.BLOCAGE_DUREES) - 1)]
+
+
+def _duree_lisible(duree: timedelta) -> str:
+    """Ex. 1 minute, 15 minutes, 1 heure, 24 heures."""
+    minutes = int(duree.total_seconds() // 60)
+    if minutes % 60:
+        return f"{minutes} minute{'s' if minutes > 1 else ''}"
+    heures = minutes // 60
+    return f"{heures} heure{'s' if heures > 1 else ''}"
+
+
+def _prevenir_du_blocage(compte: Compte, duree: timedelta) -> None:
+    """Un mail à chaque blocage (décision du 03/12/2026) : si ce n'était pas la personne, elle sait quoi faire."""
+    mails.envoyer_mail(
+        compte.email,
+        "rafals : connexion à votre compte bloquée",
+        f"Bonjour {compte.prenom},\n\n"
+        f"Après {compte.echecs_connexion} erreurs de mot de passe de suite, la connexion à votre compte est bloquée "
+        f"pendant {_duree_lisible(duree)} (jusqu'à {heure_affichee(compte.bloque_jusqu_au)}).\n\n"
+        "Si c'était vous, attendez la fin du blocage, ou choisissez un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie\n\n"
+        "Si ce n'était pas vous, quelqu'un essaie peut-être d'entrer dans votre compte : choisissez un nouveau "
+        "mot de passe avec le même lien.",
+    )
 
 
 def compte_connecte(db: Session, jeton: str | None, maintenant: datetime) -> Compte | None:
@@ -222,7 +241,7 @@ def deconnecter(db: Session, jeton: str | None, maintenant: datetime) -> None:
 def demander_nouveau_mot_de_passe(db: Session, email: str, maintenant: datetime) -> None:
     """Toujours silencieux : ne dit jamais si l'adresse existe."""
     compte = db.scalar(select(Compte).where(Compte.email == normaliser_email(email)))
-    if compte is None:
+    if compte is None or _lien_trop_recent(db, compte, "mot_de_passe", maintenant):
         return
     clair = _creer_jeton_mail(db, compte, "mot_de_passe", maintenant, reglages.LIEN_MOT_DE_PASSE_DUREE)
     minutes = int(reglages.LIEN_MOT_DE_PASSE_DUREE.total_seconds() // 60)
@@ -255,7 +274,21 @@ def changer_mot_de_passe_oublie(db: Session, jeton: str, nouveau_mot_de_passe: s
 # ---------- Liens envoyés par mail ----------
 
 
+def _lien_trop_recent(db: Session, compte: Compte, usage: str, maintenant: datetime) -> bool:
+    """30 secondes au moins entre deux liens du même genre (03/12/2026). La demande en trop est ignorée sans rien dire :
+    le lien envoyé juste avant reste valable. Ex. clic à 14 h 00 min 00 s puis à 14 h 00 min 10 s → un seul mail."""
+    dernier = db.scalar(select(func.max(JetonMail.cree_le)).where(JetonMail.compte_id == compte.id, JetonMail.usage == usage))
+    return dernier is not None and maintenant - dernier < reglages.LIEN_ATTENTE
+
+
 def _creer_jeton_mail(db: Session, compte: Compte, usage: str, cree_le: datetime, duree: timedelta) -> str:
+    """Un nouveau lien rend aussitôt inutilisables les anciens liens du même genre encore valables (03/12/2026)."""
+    db.execute(
+        update(JetonMail)
+        .where(JetonMail.compte_id == compte.id, JetonMail.usage == usage, JetonMail.utilise_le.is_(None),
+               JetonMail.expire_le > cree_le)
+        .values(expire_le=cree_le)
+    )
     clair, hache = nouveau_jeton()
     db.add(JetonMail(compte_id=compte.id, usage=usage, jeton_hache=hache, cree_le=cree_le, expire_le=cree_le + duree))
     db.flush()
@@ -274,3 +307,46 @@ def _utiliser_jeton_mail(db: Session, jeton: str, usage: str, maintenant: dateti
         raise ErreurRegle("Ce lien a expiré. Demandez-en un nouveau.")
     lien.utilise_le = maintenant
     return lien
+
+
+# ---------- Appareils connectés (lot 19.7, décision de Raphael du 03/12/2026) ----------
+
+
+@dataclass
+class AppareilConnecte:
+    id: int
+    appareil: str  # « telephone » ou « ordinateur »
+    navigateur: str  # ex. « Chrome sur Android »
+    connecte_le: datetime
+    actuel: bool  # l'appareil qui fait la demande
+
+
+def appareils_connectes(db: Session, compte: Compte, jeton: str | None, maintenant: datetime) -> list[AppareilConnecte]:
+    """Les sessions encore ouvertes du compte, la plus récente en haut. Ex. « Chrome sur Windows, depuis le 01/12 (cet appareil) »."""
+    jeton_hache = hacher_jeton(jeton) if jeton else None
+    sessions = db.scalars(
+        select(SessionConnexion)
+        .where(SessionConnexion.compte_id == compte.id, SessionConnexion.fermee_le.is_(None),
+               SessionConnexion.expire_le > maintenant)
+        .order_by(SessionConnexion.cree_le.desc(), SessionConnexion.id.desc())
+    )
+    resultat = []
+    for s in sessions:
+        appareil, navigateur = appareil_et_navigateur(s.appareil)
+        resultat.append(AppareilConnecte(s.id, appareil, navigateur, s.cree_le, s.jeton_hache == jeton_hache))
+    return resultat
+
+
+def deconnecter_appareil(db: Session, compte: Compte, session_id: int, maintenant: datetime) -> None:
+    """Ferme une session de son propre compte. Celle d'un autre compte répond « n'existe pas » (comme partout)."""
+    session = db.scalar(
+        select(SessionConnexion).where(SessionConnexion.id == session_id, SessionConnexion.compte_id == compte.id,
+                                       SessionConnexion.fermee_le.is_(None), SessionConnexion.expire_le > maintenant)
+    )
+    if session is None:
+        raise ErreurRegle("Cet appareil n'est plus connecté.", 404)
+    session.fermee_le = maintenant
+    journal.noter(
+        db, auteur_id=compte.id, action="deconnecter_appareil", table_cible="session", ligne_id=session.id,
+        avant=None, apres={"appareil": " ".join(appareil_et_navigateur(session.appareil))}, maintenant=maintenant,
+    )

@@ -51,7 +51,7 @@ async function enregistrer() {
         type="password"
         obligatoire
         autocomplete="new-password"
-        aide="Au moins 10 caractères."
+        aide="Au moins 6 caractères."
       />
       <AppChamp v-model="confirmation" etiquette="Le même, encore une fois" type="password" obligatoire autocomplete="new-password" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>

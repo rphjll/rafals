@@ -3,7 +3,6 @@ Un compte connecté envoie un problème ou une idée, avec au plus une capture d
 La page, l'appareil et le navigateur sont ajoutés tout seuls. Un message injurieux n'est pas refusé : il est gardé
 pour l'administrateur (statut « injurieux ») et la routine du soir ne le lit jamais."""
 
-import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -16,6 +15,7 @@ from app.modeles.retours import Retour
 from app.services import fichiers, journal, moderation
 from app.services.avis import mot_interdit_dans
 from app.services.erreurs import ErreurRegle
+from app.services.navigateur import appareil_et_navigateur  # regroupé le 03/12/2026 (lot 19.7)
 
 
 @dataclass
@@ -23,23 +23,6 @@ class Capture:
     nom_fichier: str
     type_mime: str
     contenu: bytes
-
-
-# Ordre important : Edge et Opera se présentent aussi comme Chrome, et Chrome comme Safari
-_NAVIGATEURS = (("Edg/", "Edge"), ("OPR/", "Opera"), ("SamsungBrowser", "Samsung Internet"), ("Firefox/", "Firefox"),
-                ("FxiOS", "Firefox"), ("CriOS", "Chrome"), ("Chrome/", "Chrome"), ("Safari/", "Safari"))
-_SYSTEMES = (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Windows", "Windows"),
-             ("Mac OS X", "Mac"), ("CrOS", "Chromebook"), ("Linux", "Linux"))
-
-
-def appareil_et_navigateur(user_agent: str) -> tuple[str, str]:
-    """Lu dans la carte d'identité que tout navigateur envoie (« User-Agent »).
-    Ex. « Mozilla/5.0 (Linux; Android 14…) … Chrome/130… Mobile Safari/537.36 » → (« telephone », « Chrome sur Android »)."""
-    ua = user_agent or ""
-    navigateur = next((nom for marque, nom in _NAVIGATEURS if marque in ua), "Navigateur inconnu")
-    systeme = next((nom for marque, nom in _SYSTEMES if marque in ua), None)
-    telephone = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
-    return ("telephone" if telephone else "ordinateur"), (f"{navigateur} sur {systeme}" if systeme else navigateur)
 
 
 def envoyes_aujourd_hui(db: Session, compte: Compte, maintenant: datetime) -> int:

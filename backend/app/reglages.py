@@ -12,7 +12,7 @@ FUSEAU_AFFICHAGE = ZoneInfo("Europe/Paris")
 AGE_MINIMUM = 16
 # Entre AGE_MINIMUM et AGE_MAJORITE : accord des parents vérifié avant de réserver ou publier
 AGE_MAJORITE = 18
-MOT_DE_PASSE_LONGUEUR_MIN = 10
+MOT_DE_PASSE_LONGUEUR_MIN = 6  # décision de Raphael du 03/12/2026 (avant : 10)
 
 # Accord des parents : formats et taille acceptés (validé par Raphael le 28/09/2026)
 ACCORD_TYPES_ACCEPTES = {"application/pdf": "PDF", "image/jpeg": "JPG", "image/png": "PNG"}
@@ -177,13 +177,16 @@ URSSAF_TAUX_DEMONSTRATION_POUR_MILLE = {"services": 212, "liberale": 256}
 # SIRET resté « à vérifier » (service de l'État en panne) : nouvel essai automatique (lot 2.4)
 SIRET_REVERIFICATION_MINUTES = 30
 
-SESSION_DUREE = timedelta(days=30)
+SESSION_DUREE = timedelta(days=183)  # 6 mois, décision de Raphael du 03/12/2026 (avant : 30 jours)
 LIEN_MOT_DE_PASSE_DUREE = timedelta(hours=1)
-# Non fixé par les règles : choix de Claude le 28/09/2026 (voir journal de SUIVI-DEV.md)
-LIEN_VERIFICATION_DUREE = timedelta(days=7)
+LIEN_VERIFICATION_DUREE = timedelta(hours=24)  # décision de Raphael du 03/12/2026 (avant : 7 jours)
+# Attente entre deux liens du même genre ; un nouveau lien rend l'ancien inutilisable (03/12/2026)
+LIEN_ATTENTE = timedelta(seconds=30)
 
-ECHECS_AVANT_BLOCAGE = 5
-BLOCAGE_DUREE = timedelta(minutes=15)
+# Blocage après des erreurs de mot de passe (décision de Raphael du 03/12/2026, lot 19.7) : rien avant la 10e erreur,
+# puis 1 min, 5 min, 15 min, et 1 h pour chaque erreur suivante ; le compteur revient à 0 après une connexion réussie
+ECHECS_AVANT_BLOCAGE = 10
+BLOCAGE_DUREES = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=15), timedelta(hours=1))
 
 NOM_COOKIE_SESSION = "rafals_session"
 

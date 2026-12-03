@@ -138,3 +138,12 @@ Pistes pour rafals (Claude, **pas des décisions**) : adresse e-mail de secours 
 ### HTTPS et `COOKIE_SECURISE=oui`
 - Aujourd'hui `COOKIE_SECURISE` vaut « non » par défaut (`config.py`) : normal sur le PC, qui n'a pas de HTTPS. **Le mettre à « oui » sur le PC empêcherait de se connecter** (le navigateur refuserait d'envoyer le cookie en HTTP).
 - Il doit être mis à « oui » **sur le serveur en ligne**, avec HTTPS, à la mise en ligne (lot 13.4). **Non modifié** le 03/12/2026 : tâche limitée à la documentation, et pas de serveur en ligne.
+
+### Construit au lot 19.7 (03/12/2026) — tests écrits, pas encore lancés (Docker arrêté), pas regardé à l'écran
+- **Mot de passe** : 6 à 200 caractères, plus aucune autre règle (`trop_simple` retiré). Ex. « soleil » et « aaaaaa » acceptés, « abc12 » refusé.
+- **Blocage** (durées proposées par Claude, acceptées par Raphael le 03/12/2026 : « vas y prohaine étape ») : rien avant la 10e erreur de suite ; 10e → **1 min**, 11e → **5 min**, 12e → **15 min**, 13e et suivantes → **1 h** ; le compteur revient à 0 après une connexion réussie ou un mot de passe changé. **Un e-mail à chaque blocage** (« connexion à votre compte bloquée », durée, heure de fin, lien « mot de passe oublié »). Réglages `ECHECS_AVANT_BLOCAGE`, `BLOCAGE_DUREES`.
+- **Session** : 6 mois (183 jours), cookie compris.
+- **Liens** : vérification 24 h, mot de passe 1 h, une seule fois ; **30 secondes** au moins entre deux liens du même genre (la demande en trop est ignorée sans rien dire par le serveur ; l'écran affiche « Patientez encore 20 secondes… ») ; un nouveau lien rend aussitôt l'ancien inutilisable (« Ce lien a expiré. Demandez-en un nouveau. »). Réglage `LIEN_ATTENTE`.
+- **Appareils connectés** : `GET /api/appareils-connectes` (sessions ouvertes, la plus récente en haut, « Chrome sur Android », « cet appareil ») et `POST /api/appareils-connectes/{id}/deconnecter` (seulement ses propres appareils, sinon « n'existe pas » ; écrit au journal des actions). Pastille dans l'en-tête (`RM-ENTETE-IHM.md`).
+- Choix de Claude : la reconnaissance du navigateur est regroupée dans `services/navigateur.py` (servait déjà aux retours) ; pas de changement de la base (la table `session` gardait déjà l'appareil).
+- **Pas dans ce lot** (19.8) : double authentification, changer son mot de passe ou son e-mail une fois connecté, e-mail à chaque nouvel appareil.

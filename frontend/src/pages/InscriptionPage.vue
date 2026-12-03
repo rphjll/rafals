@@ -45,7 +45,7 @@ async function renvoyerLien() {
   <AppCarte v-if="adresseInscrite" titre="Vérifiez votre boîte mail">
     <p>
       Un lien vient d'être envoyé à <b>{{ adresseInscrite }}</b>. Cliquez dessus pour finir votre inscription (il est
-      valable 7 jours).
+      valable 24 heures).
     </p>
     <AppAlerte etat="attente">
       Tant que votre adresse n'est pas vérifiée, vous pouvez vous connecter, mais pas réserver ni publier.
@@ -83,7 +83,7 @@ async function renvoyerLien() {
         type="password"
         obligatoire
         autocomplete="new-password"
-        aide="Au moins 10 caractères (ex. MaisonBleue44)."
+        aide="Au moins 6 caractères (ex. soleil)."
       />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <AppBouton type="submit" pleine-largeur :occupe="envoiEnCours">Créer mon compte</AppBouton>

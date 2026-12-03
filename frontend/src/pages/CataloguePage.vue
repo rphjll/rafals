@@ -52,7 +52,7 @@ function confirmer() {
           etiquette="Mot de passe"
           type="password"
           obligatoire
-          :erreur="motDePasse.length < 10 ? 'Au moins 10 caractères (ex. MaisonBleue44).' : ''"
+          :erreur="motDePasse.length < 6 ? 'Au moins 6 caractères (ex. soleil).' : ''"
         />
       </div>
     </AppSection>

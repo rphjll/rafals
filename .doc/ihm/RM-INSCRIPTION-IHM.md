@@ -28,3 +28,5 @@ Carte centrée (460 px au maximum).
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Mot de passe : 6 à 200 caractères, plus de refus des mots de passe « trop simples » (`RM-COMPTES.md`, 03/12/2026).
 - Lien de vérification valable 24 h ; [Renvoyer le lien] attend 30 secondes entre deux envois.
+
+- **Construit le 03/12/2026 (lot 19.7)** : aide « Au moins 6 caractères (ex. soleil). » ; carte de confirmation « valable 24 heures » ; [Renvoyer le lien] répond « Patientez encore N secondes… » avant 30 s.

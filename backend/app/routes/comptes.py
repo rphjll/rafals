@@ -148,3 +148,26 @@ def nouveau_mot_de_passe(donnees: NouveauMotDePasse, db: Base) -> Message:
     service.changer_mot_de_passe_oublie(db, donnees.jeton, donnees.mot_de_passe, maintenant())
     db.commit()
     return Message(message="Votre mot de passe est changé. Vous pouvez vous connecter.")
+
+
+# ---------- Appareils connectés (lot 19.7) ----------
+
+
+class AppareilVisible(BaseModel):
+    id: int
+    appareil: str
+    navigateur: str
+    connecte_le: datetime
+    actuel: bool
+
+
+@routeur.get("/appareils-connectes")
+def appareils_connectes(db: Base, compte: CompteConnecte, jeton: CookieSession = None) -> list[AppareilVisible]:
+    return [AppareilVisible(**vars(a)) for a in service.appareils_connectes(db, compte, jeton, maintenant())]
+
+
+@routeur.post("/appareils-connectes/{session_id}/deconnecter")
+def deconnecter_appareil(session_id: int, db: Base, compte: CompteConnecte) -> Message:
+    service.deconnecter_appareil(db, compte, session_id, maintenant())
+    db.commit()
+    return Message(message="Cet appareil est déconnecté.")
