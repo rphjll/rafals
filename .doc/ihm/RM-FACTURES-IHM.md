@@ -17,3 +17,8 @@ Une page A4 : « FACTURE F-2026-0001 » (ou « AVOIR ») ; Date ; Vendeur (nom, 
 
 ## [Payé…] sur un rendez-vous payé en espèces (prestataire, « Mon agenda › Rendez-vous › Passés et annulés »)
 Seulement avec un SIRET vérifié, pour un rendez-vous confirmé en espèces, à partir de son heure, sans absence ; le bloc « Passés et annulés » s'ouvre tout seul s'il y en a un. Fenêtre « Payé en direct ? » : « Marie Dupont vous a payé 50,00 € hors de rafals. rafals crée la facture à votre nom. » ; « Comment ? * » [Espèces | Chèque | Virement] ; [Confirmer] → « Paiement noté : la facture F-2026-0003 est créée. » ; [Annuler]. Ensuite, la ligne « Prix » devient « 50 € · payé en espèces le 13/10/2026 · facture F-2026-0003 » (client et prestataire) et le bouton [Facture (PDF)] apparaît chez le prestataire.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Document (facture ou reçu adapté) créé dès que les deux ont accepté, jamais marqué « payé » avant le paiement (`RM-FACTURES.md`, 03/12/2026).
+- Facture mensuelle de commission couvrant aussi les paiements hors Stripe déclarés avec justificatif ; taux À DÉCIDER.

@@ -27,3 +27,7 @@
 ## Pas encore fait
 - La notification à l'auteur quand son message est traité (règle 12) : avec la routine du soir (lot 13.2) et la page « Corrections et idées » (lot 13.3).
 - Aucun écran d'administration pour ces messages dans ce lot (lot 13.3).
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Routine du soir : rapport quotidien, [Annuler cette correction], idées dans une branche séparée avec lien (`RM-RETOURS.md`, 03/12/2026).

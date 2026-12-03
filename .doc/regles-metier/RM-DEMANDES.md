@@ -1,5 +1,7 @@
 # Règle métier — Demandes publiées par les clients (sujet 17)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé par Claude le 04/10/2026 sur le modèle d'AlloVoisins, corrigé avec Raphael sur la maquette `maquette-niveau-8-demandes.html` (8 versions), **validé par Raphael le 04/10/2026** (« oui »). Les lignes « (choix de Claude) » sont donc validées avec le reste.
 
 ## Objectif
@@ -189,3 +191,65 @@ Réponses par demande : 10 · demandes ouvertes par client : 5 · durée : 30 jo
 - [Répondre] est verrouillé quand le lieu ne va pas : demande « chez le prestataire » et prestataire « chez le client » seulement, ou l'inverse.
 - [Répondre] refusé : le message donne la vraie raison (en pause, trop loin, autre métier…).
 - Le métier deviné dans « Publier une demande » (`frontend/src/outils/devineMetier.ts`) : mots entiers seulement ; à égalité entre deux métiers, rien n'est deviné et le client choisit.
+
+## Décisions de Raphael du 03/12/2026 — page publique « Demandes » (documentation seulement, rien de construit)
+
+> Légende : **DÉJÀ DÉVELOPPÉ** · **PRÉVU** (décidé, pas construit) · **À ÉTUDIER / À DÉCIDER** · **REMPLACÉ**. Les parties plus haut restent comme historique ; ce qui suit l'emporte là où c'est différent.
+
+### 1. Le principe change — DÉCIDÉ
+- Avant : une demande allait aux prestataires du **métier exact** et du rayon (alerte), et **10 prestataires au plus** pouvaient répondre.
+- Désormais : une **vraie page publique « Demandes »**, inspirée d'AlloVoisins, commune à tous, **classée différemment pour chaque prestataire** selon sa pertinence.
+- Les deux chemins restent : **demande publique** (page Demandes) et **demande directe** à un prestataire depuis sa fiche.
+- **REMPLACÉ** : « 10 réponses au plus » n'est plus une limite définitive ; **aucune limite du nombre de prestataires qui répondent n'est décidée** (le réglage `DEMANDE_REPONSES_MAX = 10` existe dans le code : à revoir, pas changé).
+- Le client reçoit plusieurs propositions, **choisit lui-même**, et continue d'en recevoir même si un prestataire ne répond pas.
+
+### 2. Qui voit quoi — DÉCIDÉ
+- Page lisible par **tout le monde, même sans compte**. **Répondre** demande d'être connecté **en tant que prestataire**.
+- Visible : métier, titre, description, **ville**, date souhaitée, budget s'il est renseigné.
+- **Jamais public** : nom complet, adresse précise, téléphone, e-mail, autres coordonnées.
+- Ce qui existe déjà : la liste de l'accueil se lit sans compte, sans la rue (100 demandes au plus, la plus récente en haut) — **DÉJÀ DÉVELOPPÉ**. Elle montre aussi « Marie D. » et sa note de client, et les photos seulement aux personnes connectées.
+- **À DÉCIDER** : garder « Marie D. » + note de client sur la page publique (non listé dans les informations publiques du 03/12/2026, mais ce n'est ni le nom complet ni une coordonnée) ; garder les photos réservées aux personnes connectées.
+
+### 3. Limites gardées — DÉCIDÉ (DÉJÀ DÉVELOPPÉ)
+5 demandes ouvertes par client ; 30 jours ; rappel 3 jours avant la fin ; prolongation (+30 jours).
+
+### 4. Classement personnalisé pour chaque prestataire — À ÉTUDIER (aucun algorithme choisi)
+Ordre de pertinence voulu : (1) métier exercé, (2) zone et rayon, (3) date souhaitée compatible avec ses disponibilités, (4) les plus récentes départagent.
+
+Trois façons possibles (étude de Claude, **pas une décision**) :
+
+| Façon | Comment | Avantages | Limites |
+|---|---|---|---|
+| **A. Paliers** | On trie d'abord par métier (exact, puis proche, puis autre), puis dans chaque groupe par « dans mon rayon / hors rayon », puis par date compatible, puis par date de publication | Simple, **facile à expliquer** (« d'abord vos métiers près de chez vous ») ; respecte exactement l'ordre voulu ; calcul léger en base | Une demande très récente d'un métier proche passe toujours après une vieille demande du métier exact |
+| **B. Points** | Chaque critère donne des points (ex. métier exact 100, proche 40 ; dans le rayon 50 ; date compatible 20 ; récence 0 à 10), on trie par total | Souple, réglable sans toucher au code | Plus dur à expliquer ; un mauvais réglage mélange l'ordre voulu |
+| **C. Paliers + récence bornée** | Comme A, mais une demande de moins de 24 h d'un métier proche peut remonter d'un palier | Montre les urgences | Plus complexe ; règle de plus à expliquer |
+
+- **Recommandation de Claude** : **A (paliers)**, parce que l'ordre voulu par Raphael est un ordre strict et qu'il doit pouvoir être expliqué au prestataire (obligation d'information des plateformes sur le classement, à vérifier juridiquement).
+- « Disponibilités » (critère 3) : la date souhaitée est « dès que possible », « dans les 7 jours », « un jour précis » ou « pas pressé ». Seul « un jour précis » peut se comparer à l'agenda (jour fermé ou complet → moins pertinent) ; les autres comptent comme compatibles. **À DÉCIDER**.
+- Visiteur sans compte ou client : ordre simple, la plus récente d'abord (DÉJÀ DÉVELOPPÉ), éventuellement près de sa ville. **À DÉCIDER**.
+
+### 5. Métiers proches — À ÉTUDIER (aucune liste décidée)
+- Avant : métiers strictement séparés (« Taille de haies » ne voit pas une demande « Jardinier »). Problème déjà relevé par l'audit du 14/11/2026 (Aide aux devoirs / Soutien scolaire, Homme toutes mains / Montage de meubles, Magicien / Animateur).
+- Ce qui existe : la recherche propose jusqu'à 5 autres métiers **du même dossier** quand elle ne trouve personne (`services/recherche.py`, DÉJÀ DÉVELOPPÉ).
+- Possibilités (étude de Claude) :
+  1. **Même dossier** (14 dossiers) : rien à saisir, mais trop large (« Bricolage » mélange plomberie et peinture).
+  2. **Liste de paires validée par Raphael** (ex. Jardinier ↔ Taille de haies) : précis, contrôlable ; demande une table (MLD) et une relecture de la liste.
+  3. **IA de ressemblance** entre métiers : automatique, mais moins contrôlable et contraire à « ne pas proposer n'importe quoi ».
+- **Recommandation de Claude** : 2 (liste de paires), proposée par Claude et **validée par Raphael paire par paire**, éventuellement préparée à l'aide du dossier (1).
+- **À DÉCIDER** : un prestataire d'un métier proche peut-il **répondre**, ou seulement voir la demande plus haut dans la liste ? Prestataire sans SIRET : un métier proche qui demande un SIRET reste interdit (règle des particuliers, DÉJÀ DÉVELOPPÉ).
+
+### 6. Conséquences à examiner (relevées par Claude)
+| Partie | Aujourd'hui (DÉJÀ DÉVELOPPÉ) | Ce que le nouveau principe change | État |
+|---|---|---|---|
+| Alertes | Mail / notification aux prestataires du métier exact et du rayon (`RM-ALERTES.md`) | Faut-il prévenir aussi les métiers proches ? Garder le plafond de 20 mails par jour | À DÉCIDER |
+| Répondre | Ouvre une conversation libre | Plus de texte libre (`RM-MESSAGERIE.md`, 03/12/2026) : la réponse devient une **proposition** ou une réponse préprogrammée | À ÉTUDIER |
+| Propositions | Prix, date, durée, lieu, paiement ; négociation du prix | Inchangé sur le fond ; « Accepter » des deux côtés confirme le rendez-vous et crée le document (`RM-FACTURES.md`) | À ÉTUDIER |
+| Limite de réponses | 10 | Aucune limite décidée | À DÉCIDER |
+| Demande pourvue | Les autres sont prévenus « a choisi un autre prestataire » | Gardé | DÉJÀ DÉVELOPPÉ |
+| Écrans | « Demandes › Près de chez moi », liste de l'accueil | Une page « Demandes » publique classée ; [Répondre] verrouillé avec la raison | PRÉVU |
+| Adresse précise | Montrée seulement au prestataire choisi | Gardé | DÉJÀ DÉVELOPPÉ |
+| Données personnelles | Avertissement prévu avant publication (« lisible par tous ») | Encore plus nécessaire | À VÉRIFIER JURIDIQUEMENT |
+
+### 7. Demande directe — DÉCIDÉ (à construire)
+- Le client peut envoyer une demande **directement à un prestataire** depuis sa fiche.
+- Aujourd'hui : [Écrire à …] (conversation libre), [📅 Réserver] et [Demander un devis] existent (DÉJÀ DÉVELOPPÉ). Sans texte libre, la forme de la « demande directe » est **À ÉTUDIER** (formulaire de demande adressé à un seul prestataire ?).

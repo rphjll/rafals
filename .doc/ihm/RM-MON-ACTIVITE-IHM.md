@@ -105,3 +105,8 @@ Tri : fixé par le serveur (rendez-vous ou devis le plus récent d'abord).
 - **Relance d'un devis sans réponse** (« Prévenir Julie tout seul ») : un seul mail au client au bout de 3 jours.
 - **Ma carte de visite** (« Oui, carte de visite ») : un PDF à imprimer avec le nom, le métier, la ville, la note et un carré à scanner vers la page publique ; pas de prospectus.
 - **Être mis en avant** (« Oui, maintenant ») : payer pour apparaître en premier ; règles (prix, durée, étiquette), MLD et paiement à écrire d'abord.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Par métier : [Ajouter une réduction ou une promo] (`RM-PROMOTIONS.md`).
+- Statistiques gardées simples ; conseils de l'agent personnel seulement s'il est activé (`RM-IA.md`).

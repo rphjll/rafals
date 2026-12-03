@@ -53,3 +53,10 @@ Sous la présentation, un bouton principal **[Écrire à Karim]** (le prénom du
 
 ## Étiquette « Particulier, non professionnel » (ajoutée le 12/10/2026, lot 11.2)
 À côté du nom : badge vert « SIRET vérifié », ou sinon badge orange « Particulier, non professionnel » (règle 6 de `RM-PRESTATAIRES.md` § « Limites d'un prestataire sans SIRET »).
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Téléphone et e-mail affichés seulement si le prestataire l'a choisi (`RM-PRESTATAIRES.md`, 03/12/2026).
+- Avis en fils de réponses, sans « Signaler » ; pastilles positives ; réduction avec prix barré.
+- Une fiche par établissement pour une entreprise à plusieurs agences.
+- [Écrire à …] (conversation libre) remplacé par une demande directe : forme À ÉTUDIER.

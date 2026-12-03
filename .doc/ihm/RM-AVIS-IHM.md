@@ -16,3 +16,11 @@ Sans avis : « Pas encore d'avis. » Sinon : la note en grand (« 4,2 ») + « �
 ## Administration
 - **« Avis signalés »** (compteur orange) : « Avis sur Karim Benali » + badge « signalé », l'avis, bandeau « Signalé par Karim Benali le 02/10/2026 à 9 h 12 : « Fausse accusation » » ; [Le laisser] → « Avis laissé : le signalement est traité. » ; [Le cacher…] (danger) → fenêtre « Cacher cet avis ? » (« Motif * ») → « Avis caché : le client est prévenu. » Vide : « Aucun avis signalé. »
 - **« Mots interdits (50) »** : « Une IA lit déjà chaque avis et chaque réponse. Cette liste est un filet de secours… » ; champ « Ajouter un mot » + [Ajouter] → « « abruti » ajouté à la liste. » (erreurs : « Un seul mot, d'au moins 2 lettres (sans espace). », « déjà dans la liste ») ; les mots en pastilles avec × → « « abruti » retiré de la liste. »
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Réponses imbriquées en fils, sans limite, [Afficher plus] ; chacun modifie ou supprime ses réponses (`RM-AVIS.md`, 03/12/2026).
+- Avis supprimé : « Avis supprimé » à sa place, réponses gardées.
+- Plus aucun bouton « Signaler » sur les avis ni sur les réponses.
+- Injure détectée : ⚠️ « Votre avis contient des mots injurieux. Veuillez modifier votre texte avant de le publier. »
+- Pastilles de comportement positives seulement (ex. « Répond rapidement »).

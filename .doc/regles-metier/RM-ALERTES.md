@@ -1,5 +1,7 @@
 # Règle métier — Alertes et notifications (sujet 18)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé par Claude le 04/10/2026 sur le modèle d'AlloVoisins, corrigé avec Raphael sur la maquette `maquette-niveau-8-demandes.html` (8 versions), **validé par Raphael le 04/10/2026** (« oui »). Les lignes « (choix de Claude) » sont donc validées avec le reste.
 
 ## Objectif
@@ -91,3 +93,9 @@ Alertes de demandes : activées pour tous les métiers · mail : à chaque deman
 ## Références
 - `RM-DEMANDES.md`, `RM-MESSAGERIE.md`, `RM-APPLICATION.md`, `RM-PRESTATAIRES.md`
 - AlloVoisins : https://support-pro.allovoisins.com/hc/fr/articles/22062882967826
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+- **REMPLACÉ** : « il n'y a pas de liste de notifications sur le site » (04/10/2026). Un onglet **« Notifications »** est décidé (`RM-NOTIFICATIONS.md`).
+- **À DÉCIDER** : avec la page publique « Demandes » classée par pertinence (`RM-DEMANDES.md`, 03/12/2026), qui reçoit l'alerte d'une nouvelle demande (métier exact seulement, ou aussi métiers proches).
+- Nouvelle connexion depuis un nouvel appareil : **e-mail seulement**, pas de notification rafals (`RM-COMPTES.md`, 03/12/2026).
+- Conseils de l'agent personnel : immédiat, résumé quotidien ou hebdomadaire au choix ; alertes de sécurité toujours immédiates (`RM-IA.md`).

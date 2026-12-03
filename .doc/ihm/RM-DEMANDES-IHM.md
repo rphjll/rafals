@@ -80,3 +80,10 @@ Sous le nom du client : « 5,0 ★ · 1 avis » en orange et le lien « Voir les
 
 ## [Signaler…] une demande (ajouté le 12/10/2026, lot 8.5)
 Sur la carte d'une demande, pour un prestataire (jamais sur sa propre demande) : bouton secondaire [Signaler…], après [Répondre]. Il ouvre la fenêtre à un seul texte « Signaler « Fuite sous l'évier » » : « Demande fausse, hors sujet ou contraire à la loi : l'administrateur de rafals la regarde. Votre nom n'est pas donné au client. », « Que se passe-t-il ? * » (10 à 1000 caractères) → message « Demande signalée : l'administrateur va regarder. » ; déjà signalée par lui : « Vous l'avez déjà signalée : l'administrateur va regarder. »
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Vraie page publique « Demandes », lisible sans compte, classée pour chaque prestataire selon sa pertinence (métier, zone, date, récence) ; algorithme À ÉTUDIER (`RM-DEMANDES.md`, 03/12/2026).
+- Visible : métier, titre, description, ville, date souhaitée, budget. Jamais : nom complet, adresse précise, téléphone, e-mail.
+- [Répondre] seulement pour un prestataire connecté ; plus de limite de 10 réponses décidée.
+- Répondre ne peut plus ouvrir une conversation libre (`RM-MESSAGERIE.md`, 03/12/2026) : forme de la réponse À ÉTUDIER.

@@ -68,3 +68,7 @@ Utilisée pour toute adresse inconnue.
 | toute adresse inconnue | Page introuvable | Cette adresse ne correspond à aucune page de rafals. |
 
 Puis un bouton principal [Retour à l'accueil].
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- La liste des demandes de l'accueil doit devenir (ou rejoindre) la page publique « Demandes » classée par pertinence (`RM-DEMANDES.md`, 03/12/2026) : place exacte À DÉCIDER.

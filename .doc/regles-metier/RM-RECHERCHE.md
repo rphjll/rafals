@@ -1,5 +1,7 @@
 # Règle métier — Recherche (sujet 07)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Validé et formalisé le 30/09/2026 (lot 4.0).
 
 ## Une rubrique par dossier de métiers (demande de Raphael du 07/10/2026, construit le même jour)
@@ -116,3 +118,12 @@ Remplace en partie le paragraphe précédent (« repère sur l'adresse ») :
 - Le décalage est fait par le serveur : la vraie position d'un particulier n'est jamais envoyée au navigateur (y compris dans les autres listes : accueil, recherche par métier).
 - Distance montrée : du centre de la ville cherchée à l'épingle, au dixième (« 1,2 km »). Qui apparaît (rayon, métiers montrés) ne change pas.
 - « Disponible aujourd'hui / cette semaine » : au moins un créneau d'une heure libre dans le calendrier de son métier principal (lecture seule de l'agenda).
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+- **REMPLACÉ** : la note de classement pondérée « (somme + 5 avis fictifs à 4 ★) ÷ (nombre d'avis + 5) ». Désormais la moyenne utilise **seulement les vrais avis** ; à égalité : vraie note, puis nombre d'avis (`RM-AVIS.md`, 03/12/2026). Le code utilise encore les avis fictifs (`reglages.RECHERCHE_AVIS_FICTIFS`) : PRÉVU, NON DÉVELOPPÉ.
+- **À ÉTUDIER** : avec la vraie moyenne, un prestataire à 5,0 ★ sur 1 avis passe devant un autre à 4,9 ★ sur 80 avis. C'est la conséquence directe de la décision ; à montrer à Raphael avec des exemples réels avant de construire.
+- Badge « Nouveau » gardé : il veut dire « aucun avis » (vérifié dans le code).
+- Pastilles de comportement positives : influence sur le classement À ÉTUDIER (`RM-AVIS.md`).
+- Agent côté client (recherche en langage naturel, comparaison, explications) : PRÉVU (`RM-IA.md` § 3.3).
+- Mise en avant payante : pas au lancement, toujours « Sponsorisé » (`RM-PROMOTIONS.md`).
+- Réductions : prix barré, économie, nouveau prix sur les cartes et la fiche (`RM-PROMOTIONS.md`).

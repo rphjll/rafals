@@ -104,3 +104,7 @@ Ouverte à tous, même sans compte. Contenu sur toute la largeur de la page (108
 5. Résultats : une carte par prestataire, cliquable → `/prestataires/12`. Carte : photo ronde ou initiales ; nom ; badge orange « Nouveau sur rafals » ou « ★ 4,5 (8 avis) » ; « Plombier » (ou « aussi plombier » quand c'est un métier secondaire) · ville de départ · « à 5 km » ; badges « vient chez vous » (vert) et « carte acceptée » (gris) ; à droite (dessous sur téléphone) « à partir de 40 €/h » / « à partir de 45 € » / « Sur devis » en grand (police des titres, vert) et « 3 annonces · voir la fiche › ». Survol : contour vert et fond `primaire-doux`.
 6. Aucun résultat : avec des filtres, « Aucun résultat avec ces filtres. » + [Enlever les filtres] ; sinon « Aucun prestataire « Plombier » ne vient à Libourne pour l'instant. », « Essayez un métier voisin : » et un bouton par métier voisin (relance la recherche avec ce métier).
 7. Pages (au-delà de 30) : [‹ Précédente] [1] [2] … [Suivante ›], la page en cours en bouton principal.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Note = moyenne des vrais avis seulement (plus d'avis fictifs) ; prix barré + économie pour une réduction ; pastilles positives ; « Sponsorisé » plus tard (`RM-RECHERCHE.md`, `RM-PROMOTIONS.md`, 03/12/2026).

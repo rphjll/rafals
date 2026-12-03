@@ -1,5 +1,7 @@
 # Devis — Règles métier (sujet 10)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé au lot 5.0, à partir des réponses de Raphael. En cours d'écriture. Point de départ : `archives/RM-ANNONCES.md` § « Sur devis » (le client envoie une demande écrite, avec photos, et le prestataire répond par un devis).
 
 ## Sans annonces (décision de Raphael du 04/10/2026 ; porte d'entrée « profil » construite le 09/10/2026, lot 9.2)
@@ -107,3 +109,24 @@ Un devis envoyé auquel le client n'a pas répondu au bout de **3 jours** : rafa
 - Un devis ne peut pas être accepté si le prestataire est en pause, bloqué ou arrêté.
 - Un prestataire ne peut pas arrêter son activité, et un client ne peut pas fermer son compte, tant qu'un devis est « accepté » ou « terminé » (pas encore payé).
 - Devis annulé par le client : « Vous gardez les arrhes » n'est écrit que si des arrhes ont été payées par carte.
+
+## Décisions de Raphael du 30/11/2026 (pas encore construites)
+> Détail complet : `RM-PAIEMENTS.md` § N13.5 à N13.8 ; réclamations : `RM-RECLAMATIONS.md`. **Rien n'est construit.**
+- **Fin des travaux — DÉCIDÉ ET VALIDÉ** : (1) le prestataire clique [Travaux terminés] (aujourd'hui [Travail terminé], DÉJÀ DÉVELOPPÉ) ; (2) le client est prévenu ; (3) il peut confirmer [Prestation terminée] (trace seulement, aucun versement anticipé) ; (4) ou faire une réclamation ; (5) sans action, versement automatique **48 h après la date de fin prévue dans le devis**, sauf réclamation. PRÉVU MAIS NON DÉVELOPPÉ.
+  - **À PRÉCISER** : travaux en retard sans clic du prestataire à la date prévue ; clic avant la date prévue.
+- **Arrhes et solde gardés — DÉCIDÉ SUR LE PRINCIPE** : ils restent sur le compte Stripe du prestataire et sont versés **ensemble** 48 h après la fin des travaux ; réclamation = suspension. **Remplace** « arrhes versées sans attendre, pour acheter les matériaux » (§ « Paiement d'un devis accepté », 02/10/2026) : contradiction signalée, **règle retenue : celle du 30/11/2026**. Le prestataire avance donc ses matériaux.
+  - **À VÉRIFIER TECHNIQUEMENT** : Stripe ne garde l'argent en versement manuel que **90 jours au plus** (tous pays hors États-Unis et Thaïlande, documentation consultée le 30/11/2026) ; un devis peut aujourd'hui prévoir des travaux jusqu'à 2 ans plus tard. Solutions possibles listées dans `RM-PAIEMENTS.md` § N13.8 ; **aucune choisie**.
+- **Solde jamais payé — DÉCIDÉ ET VALIDÉ** : rappels automatiques (DÉJÀ DÉVELOPPÉ : 3 et 10 jours ; délais définitifs À DÉCIDER PLUS TARD) ; le solde reste dû ; le prestataire ne reçoit pas le solde non payé ; **les arrhes ne sont pas versées** tant que le problème n'est pas résolu ; problème complexe → professionnel externe (`RM-RECLAMATIONS.md`), sans intervention de Raphael.
+  - **À VÉRIFIER JURIDIQUEMENT** : conséquences contractuelles du non-paiement ; sort définitif des arrhes ; règle légale des arrhes quand un professionnel annule (restitution au double possible).
+- **« Signaler un problème »** (DÉJÀ DÉVELOPPÉ, sans effet sur l'argent) devient une **réclamation qui suspend le versement** : PRÉVU MAIS NON DÉVELOPPÉ.
+- **5 % payés par le client** sur les arrhes et le solde : **À PRÉCISER** (`RM-PAIEMENTS.md` § N13.2).
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+- **Confirmé** : arrhes et solde gardés sur le compte Stripe du prestataire jusqu'à la fin des travaux, versés ensemble 48 h après la fin, sauf réclamation ; [Travaux terminés] → client averti → il confirme ou signale un problème → sans action, versement 48 h après la date de fin prévue (`RM-PAIEMENTS.md` § N14.4). PRÉVU.
+- **Solde jamais payé** : rappels, solde dû, pas de versement, arrhes non versées tant que non résolu, cas complexe → service humain externe. PRÉVU (rappels DÉJÀ DÉVELOPPÉS).
+- **Retards de travaux** : réglés entre client et prestataire, rafals ne s'en mêle pas, **sous réserve de validation juridique**.
+- **[Faire une réclamation]** depuis un devis : remplace à terme « Signaler un problème » sans effet sur l'argent (`RM-RECLAMATIONS.md`, 03/12/2026).
+- **Commission** : facturée au prestataire chaque mois, taux à décider ; plus de « 5 % payés par le client » (`RM-PAIEMENTS.md` § N14). **REMPLACE** la ligne « 5 % payés par le client sur les arrhes et le solde » du 30/11/2026.
+- **Réductions** sur un devis : À ÉTUDIER (`RM-PROMOTIONS.md`).
+- **Garde au-delà de 90 jours** chez Stripe pour les travaux longs : toujours À VÉRIFIER (`RM-PAIEMENTS.md` § N14.6).
+- **Entreprise à plusieurs agences** : une facture par agence (`RM-PRESTATAIRES.md`, 03/12/2026).

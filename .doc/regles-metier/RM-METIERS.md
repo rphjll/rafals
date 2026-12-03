@@ -1,5 +1,7 @@
 # Règle métier — Métiers et catégories (sujet 04)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Validé et formalisé le 28/09/2026 (phase 6 du démarrage).
 
 ## Objectif
@@ -63,3 +65,12 @@ Aucune.
 
 ## Références
 - `GLOSSAIRE-METIER.md`, `RM-PRESTATAIRES.md`, `PRESENTATION.md` (vitrine-express)
+
+## Note du 30/11/2026 : « Location de matériel de fête »
+- **DÉCIDÉ ET VALIDÉ** (Raphael, 30/11/2026) : la présence du métier « Location de matériel de fête » dans le catalogue est **une erreur** : rafals ne fait ni location de matériel, ni vente d'objets.
+- **Rien n'a été retiré** (tâche de documentation seulement). Correction future : PRÉVU MAIS NON DÉVELOPPÉ (désactiver le métier sans l'effacer, retirer de `backend/app/donnees/metiers.json`, vérifier avant s'il a des prestataires ou des demandes, avec l'accord de Raphael).
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement)
+- **Métiers proches** : la séparation stricte des métiers est à réexaminer pour la page publique « Demandes » ; aucune liste d'équivalences n'est décidée (étude et options : `RM-DEMANDES.md`, 03/12/2026, § 5).
+- **« Location de matériel de fête »** : erreur du catalogue à retirer **plus tard** ; **rien n'est supprimé maintenant** (confirmé le 03/12/2026).
+- **Détection du métier par IA** : gardée ; si l'IA n'est pas sûre, elle ne choisit pas au hasard (`RM-IA.md` § 2.3).

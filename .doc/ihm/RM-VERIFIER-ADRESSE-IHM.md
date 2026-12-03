@@ -11,3 +11,7 @@ La page vérifie toute seule à l'ouverture, sans rien demander. Carte centrée.
 3. (échec) titre « Ce lien ne marche pas », bandeau rouge avec le message du serveur (« Ce lien a expiré. Demandez-en un nouveau. », « Ce lien a déjà été utilisé. Demandez-en un nouveau. », « Ce lien n'est pas valide… »), puis rubrique Adresse mail * et bouton principal [Recevoir un nouveau lien] → message vert « Si un compte non vérifié existe avec cette adresse, un nouveau lien vient d'être envoyé. »
 
 **Limite connue :** recharger la page après une vérification réussie affiche « Ce lien a déjà été utilisé » (le lien ne sert qu'une fois).
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Lien valable 24 h (au lieu de 7 jours), une seule fois ; un nouveau lien rend l'ancien invalide (`RM-COMPTES.md`, 03/12/2026).

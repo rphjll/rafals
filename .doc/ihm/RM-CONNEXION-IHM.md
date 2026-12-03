@@ -24,3 +24,8 @@ Carte centrée (460 px au maximum).
 
 ## Retour à la page d'avant (lot 4.4)
 Une page peut envoyer à `/connexion?retour=/annonces/12` : après la connexion, on revient sur cette page (seulement une page de rafals, jamais un autre site) ; sinon l'accueil.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Blocage seulement à partir de la 10e erreur (1 minute, puis plus long) + e-mail ; 2e vérification si la double authentification est activée (par défaut) (`RM-COMPTES.md`, 03/12/2026).
+- Lien « J'ai perdu l'accès à mon e-mail » (récupération à la manière de Google, À ÉTUDIER).

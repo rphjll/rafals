@@ -1,5 +1,7 @@
 # Règle métier — Messagerie (sujet 19)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé par Claude le 04/10/2026 sur le modèle d'AlloVoisins, corrigé avec Raphael sur la maquette `maquette-niveau-8-demandes.html` (8 versions), **validé par Raphael le 04/10/2026** (« oui »). Les lignes « (choix de Claude) » sont donc validées avec le reste.
 
 ## Objectif
@@ -94,3 +96,25 @@ Texte : 2000 caractères · photos par message : 5 · mail après : 15 minutes s
 ## Après l'audit du 14/11/2026 (corrections de Claude, à confirmer par Raphael)
 - Ouvrir une conversation avec un prestataire demande une adresse mail vérifiée.
 - À 16 ou 17 ans, écrire pour la première fois à un prestataire demande l'accord des parents accepté (comme réserver ou publier).
+
+## Décision de Raphael du 03/12/2026 — plus de conversation libre (documentation seulement, rien de construit)
+
+> **REMPLACE** les règles plus haut sur les messages libres : textes de 1 à 2 000 caractères, 5 photos par message, négociation libre par écrit, « Écrire à … », coordonnées masquées dans les messages, suppression d'un message envoyé. Ces règles sont **DÉJÀ DÉVELOPPÉES** dans le code (lots 8.1-8.2, 26/11/2026) mais **ne sont plus validées** comme fonctionnement voulu. Rien n'est retiré du code tant qu'un lot ne l'a pas prévu.
+
+- **Deux onglets** : « **Messagerie** » et « **Notifications** » (`RM-NOTIFICATIONS.md`).
+- La Messagerie sert à **gérer les demandes et les étapes de la mise en relation**, avec des **messages préprogrammés** par rafals.
+- **Aucun texte libre** envoyé par les utilisateurs dans une conversation rafals.
+- Pour discuter librement : **téléphone ou e-mail**, quand les coordonnées sont disponibles (`RM-PRESTATAIRES.md` § coordonnées, `RM-CLIENTS.md`).
+- Les messages préprogrammés suivent les étapes de la demande et de la réservation ; ils **ne remplacent pas** une discussion libre sur les horaires ou les questions personnelles.
+- Exemples possibles (pistes, **pas des décisions**) : accepter, refuser, demander une précision, proposer un autre créneau.
+- **Contenu exact et automatisation : À ÉTUDIER directement avec Claude** (Raphael ne veut pas que ces questions lui soient reposées maintenant ; aucun contenu n'est décidé).
+
+### Ce qui reste (DÉJÀ DÉVELOPPÉ, compatible)
+- Les cartes rafals dans le fil : proposition (accepter, refuser, négocier le prix), « a répondu », « a choisi un autre prestataire », « rendez-vous passé : noter ».
+- Bloquer, signaler une conversation (lecture par l'administrateur seulement si signalée).
+
+### Points à étudier (relevés par Claude)
+1. **Questions avant réservation** : sans texte libre, un client ne peut poser une question (« faites-vous les chignons ? ») que par téléphone ou e-mail ; or le prestataire choisit d'afficher ou non ses coordonnées, et celles du client ne sont données qu'en cas de besoin. Si aucun des deux n'affiche ses coordonnées, **aucun moyen d'échanger** avant le rendez-vous, sauf la réponse préprogrammée « demander une précision ». À traiter dans l'étude des messages préprogrammés.
+2. **Messages existants** dans la base (conversations de test) : gardés, lecture seule ? À DÉCIDER le moment venu.
+3. **Filtre des coordonnées** et **suppression d'un message** : deviennent inutiles sans texte libre.
+4. Signalement d'une conversation : il reste utile pour les choix préprogrammés ? À DÉCIDER.

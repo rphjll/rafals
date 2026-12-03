@@ -1,5 +1,7 @@
 # Règle métier — Clients et données personnelles (sujet 03)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Validé et formalisé le 28/09/2026 (phase 6 du démarrage).
 
 ## Objectif
@@ -78,3 +80,36 @@ Le nom et l'adresse du client sont recopiés sur la facture au moment où elle e
 - Quand le compte enregistre son adresse, rafals calcule sa position (latitude, longitude) avec le service d'adresses de l'État (Géoplateforme de l'IGN). Personne ne la tape. Ex. « 60 avenue de beutre, 33600 Pessac » → 44,80073 ; −0,674792.
 - Elle sert seulement au repère d'un prestataire sur le plan de « Trouver » (`RM-RECHERCHE.md`). Elle est effacée avec l'adresse, et remplacée (ou vidée) quand l'adresse change.
 - Le calcul se fait dans le navigateur (le serveur, sur le PC de Raphael, est bloqué par l'analyse HTTPS d'Avast) ; le serveur ne garde la position que si elle est à moins de 20 km du centre de la ville choisie. Adresse jamais refusée pour une position manquante.
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+### Coordonnées des clients — DÉCIDÉ, organisation À ÉTUDIER
+- Un client n'affiche **jamais publiquement** ses coordonnées (DÉJÀ DÉVELOPPÉ : page publique d'un client = « Marie D. » + avis).
+- Ses coordonnées ne sont données au prestataire **que si elles sont nécessaires** au déroulement de la prestation.
+- Ce qui existe : nom complet, téléphone et adresse visibles par le prestataire **pour les rendez-vous pris avec lui, jusqu'à 3 mois après le dernier** (DÉJÀ DÉVELOPPÉ).
+- Proposition de Claude (**à valider**) : adresse seulement si la prestation a lieu chez le client ; téléphone seulement pour un rendez-vous confirmé, de la confirmation jusqu'à 3 mois après (règle actuelle) ; e-mail jamais (rafals envoie lui-même les messages). Comme il n'y a plus de messagerie libre (`RM-MESSAGERIE.md`, 03/12/2026), le téléphone devient le seul moyen de discuter : à prévoir dans l'étude des messages préprogrammés.
+
+### Fermeture des comptes — DÉCIDÉ
+- **Un compte prestataire n'est jamais fermé automatiquement** après 3 ans d'inactivité ; seulement à sa demande.
+  - Aujourd'hui (DÉJÀ DÉVELOPPÉ) : la tâche quotidienne ne ferme pas un prestataire **en activité** ; elle pourrait fermer un compte dont l'activité est en pause ou arrêtée. **À corriger** par un futur lot.
+  - **À DÉCIDER** : la fermeture automatique après 3 ans **des comptes seulement clients** est-elle gardée ? (La décision du 03/12/2026 ne parle que des prestataires ; la règle des 3 ans venait de la CNIL.)
+- La fermeture est **bloquée tant que quelque chose reste à régler**. Liste examinée par Claude :
+
+| Cas bloquant | Existe déjà comme blocage ? | Vérification à faire |
+|---|---|---|
+| Rendez-vous confirmé à venir ou en cours | Oui (client et « Arrêter mon activité ») | — |
+| Devis accepté, travaux non terminés, solde dû | Oui pour « accepté » et « terminé non payé » (`RM-DEVIS.md`) | Solde dû après la fin |
+| Réclamation ou litige en cours | Non (réclamations pas construites) | Aucun dossier ouvert, ni chez le service externe |
+| Paiement en attente (pas encore versé) | Non | Aucun paiement « payé » non versé (48 h) |
+| Remboursement à faire ou échoué | Non | Aucun remboursement en attente |
+| Contestation bancaire non résolue | Non (pas construit) | Aucune contestation ouverte (elles peuvent arriver ~120 jours après le paiement : à étudier) |
+| Facture ou document encore à établir | Non | Tous les documents créés |
+| Commission de rafals due | Non | Facture de commission du mois en cours établie et payée |
+| Demandes publiées ouvertes | Fermées automatiquement à la fermeture (DÉJÀ DÉVELOPPÉ) | — |
+| Seul administrateur | Oui | — |
+| Entreprise avec agences (compte principal) | Non (pas construit) | Que deviennent les agences et les employés |
+| Suspension « en attente de vérification » | Non | Fermer pendant une vérification : À DÉCIDER |
+
+- Une fois tout réglé, la fermeture est autorisée. Les documents soumis à une **obligation légale de conservation** restent archivés (factures : 10 ans ; autres durées à vérifier).
+- **Gardé** : « Télécharger mes données » (DÉJÀ DÉVELOPPÉ).
+- **À VÉRIFIER** : durée légale de conservation des pièces d'identité (création d'entreprise) et des justificatifs de paiement hors Stripe.

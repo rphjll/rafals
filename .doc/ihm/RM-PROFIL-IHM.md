@@ -77,3 +77,10 @@ Demande de Raphael, mot pour mot : « mon local et mon adress c la meme chose do
 - Ordre pour un prestataire : la fiche d'abord, le compte ensuite (c'est l'ordre décrit dans la question à laquelle Raphael a répondu « tout d'un coup »).
 - Pour qui n'est pas prestataire, l'entrée « Proposer mes services » reste dans le menu principal (sinon plus rien n'invite à devenir prestataire) ; elle disparaît dès que le profil est créé.
 - Pas de titre « Mon compte » au milieu de la page : la carte « Mes informations » ouvre la partie compte.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Changer son mot de passe une fois connecté (n'existe pas aujourd'hui) : autres appareils déconnectés + e-mail (`RM-COMPTES.md`, 03/12/2026).
+- Changer son adresse e-mail : mot de passe actuel, ancienne adresse prévenue, confirmation à la nouvelle.
+- Prestataire : cases « Afficher mon téléphone » / « Afficher mon e-mail » sur la fiche publique (`RM-PRESTATAIRES.md`, 03/12/2026).
+- Fermer mon compte : refus avec la liste de ce qui reste à régler (`RM-CLIENTS.md`, 03/12/2026).

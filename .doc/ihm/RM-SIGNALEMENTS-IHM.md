@@ -20,3 +20,7 @@ Dans Administration › Signalements, une demande signalée par un prestataire a
 - [Rien à faire] : le signalement est classé, la demande reste en ligne.
 - [Cacher la demande…] (rouge) : fenêtre « Cacher « Fuite sous l'évier » ? » avec le motif à écrire (5 caractères au moins) → « Demande cachée. » La demande quitte l'accueil ; le client la voit encore dans « Mes demandes » avec le badge rouge « cachée par l'administrateur » et reçoit le motif par mail, jamais le nom de celui qui a signalé.
 - Le badge dit maintenant « prestataire signalé », « client signalé » (conversation) ou « demande signalée » ; [Voir sa page] n'apparaît que pour un prestataire.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Plus de signalement d'avis ; signalement des clients : notification à l'administrateur à partir de 5 comptes différents (`RM-ADMINISTRATION.md`, 03/12/2026).

@@ -23,3 +23,8 @@ Carte centrée (460 px au maximum).
 3. Bandeau orange « Tant que votre adresse n'est pas vérifiée, vous pouvez vous connecter, mais pas réserver ni publier. »
 4. Bouton principal [Se connecter] → `/connexion`.
 5. Bouton secondaire [Je n'ai rien reçu : renvoyer le lien] → message vert « Si un compte non vérifié existe avec cette adresse, un nouveau lien vient d'être envoyé. »
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Mot de passe : 6 à 200 caractères, plus de refus des mots de passe « trop simples » (`RM-COMPTES.md`, 03/12/2026).
+- Lien de vérification valable 24 h ; [Renvoyer le lien] attend 30 secondes entre deux envois.

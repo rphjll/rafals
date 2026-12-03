@@ -1,5 +1,7 @@
 # rafals — S'abonner à un prestataire
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Demande de Raphael du 21/10/2026, mot pour mot : « on vas ajouter un système d'abonnement donc dans trouver un prestataire a chaques prestataires on peut s'abonner et que ca apparaise a un endroit comme sur les réseaux un peut ».
 > Réponses de Raphael le 21/10/2026 : une liste « Mes abonnements » + des notifications choisies (« bah la liste et dans les notifs on peut choisir quoi activer comme notifs ») ; 3 notifications ; choix **pour chaque prestataire** ; nombre d'abonnés **visible par tous**.
 > **Changé le 21/10/2026** (Raphael, mot pour mot : « on vas faire encore plus simple en gros dans parametre on coche par défaut et dans abonnement au lieux de choisir qui fais quoi ou quoi juste on met un bouton rendre muet ou un truc tres simple le plus compréhensible possible pour dire que je ne veux plus recevoir de notif de la par de cet personne ou de plusieurs si il en a mut plusieurs ») : les 3 cases se cochent **une fois pour tous les abonnements**, dans « Paramètres » ; dans « Mes abonnements », un seul bouton **[🔕 Rendre muet]** par prestataire. MLD `.doc/mld/MLD-abonnement-defaut.html` validé le 21/10/2026 (« oui ») ; `db/schema_v32.sql`.
@@ -32,3 +34,6 @@ Chacune part seulement aux abonnés qui **n'ont pas rendu ce prestataire muet** 
 - Ne comptent pas comme une absence : une fermeture de moins de 2 jours, les horaires d'un seul jour, les jours de travaux d'un devis. Deux métiers fermés pour les mêmes congés : une seule notification. Une autre fermeture qui commence à la reprise : l'absence continue, on attend sa fin.
 - Serveur arrêté : les retours des 2 derniers jours sont rattrapés au redémarrage, jamais envoyés deux fois.
 - Les textes n'utilisent ni « il » ni « elle » (« reprend son activité »).
+
+## Précision du 03/12/2026
+Ce fichier parle de **suivre un prestataire** (gratuit, DÉJÀ DÉVELOPPÉ). Il n'a rien à voir avec un **abonnement payant de prestataire**, qui n'existe pas au lancement (`RM-PROMOTIONS.md`, décision du 03/12/2026 ; idée « CESU à 5 €/mois » abandonnée). Les 3 notifications d'abonnement restent sur l'appareil ; leur place dans le futur onglet « Notifications » est À DÉCIDER (`RM-NOTIFICATIONS.md`).

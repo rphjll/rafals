@@ -94,3 +94,8 @@ Sous 768 px, les entrées principales quittent le menu ☰ et vont dans une barr
 - Chaque entrée a son petit dessin devant (les mêmes que la barre du bas : `picto` de `useMenu`) ; texte gris, entrée de la page affichée en vert sur vert clair.
 - Entre 768 et 1024 px de large, les entrées prennent leur mot court (« Trouver », « Activité ») pour tenir sur une ligne avec les dessins.
 
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Onglet « Notifications » avec pastille du nombre de non lues (`RM-NOTIFICATIONS.md`).
+- Petite pastille « Appareils connectés » en haut de page : au clic, la liste des appareils et [Déconnecter] pour chacun (`RM-COMPTES.md`, 03/12/2026).

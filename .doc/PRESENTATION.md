@@ -71,3 +71,24 @@ Ce qu'il fait (lu par Claude le 27/09/2026, sans rien modifier) : site en HTML +
 - Aucun mot de passe ni clé secrète dans les fichiers (vérifié).
 
 Ce qu'on garde / ce qu'on jette : <à décider en phase 5 (outils) et au lot « site vitrine »>. Pistes : les modèles, les styles et la liste des 110 métiers sont réutilisables comme idées et comme contenu ; le fonctionnement (fichier envoyé par e-mail, mise en ligne à la main sur Netlify) sera remplacé par les comptes prestataires et les sous-domaines de rafals.
+
+
+## Mise à jour du 30/11/2026 (décisions de Raphael après l'audit complet)
+> Détail : `AUDIT-COMPLET-2026-11-30.md`. Rien n'est construit.
+- Le nom du projet est **rafals**.
+- **Ni location de matériel, ni vente d'objets** (« Location de matériel de fête » dans le catalogue est une erreur, à corriger plus tard).
+- Toute la France, **outre-mer compris** (heures locales à vérifier).
+- **Paiement** : Stripe Connect, paiement direct sur le compte du prestataire, jamais sur le compte bancaire de rafals ; le client paie **5 % de frais au total, frais Stripe compris** ; versement 48 h après la fin (`regles-metier/RM-PAIEMENTS.md` § N13). **À vérifier juridiquement** (interdiction du surcoût carte).
+- **Réclamations** : règles automatiques pour les cas simples, professionnel externe pour les litiges complexes (`regles-metier/RM-RECLAMATIONS.md`).
+- **Prévus** : plusieurs établissements par compte, blocage d'un client, promotions (mise en avant payante et réductions), sites vitrines (plus tard), IA (textes injurieux, métier, recommandations).
+
+## Mise à jour du 03/12/2026 (3e série de décisions de Raphael)
+> Détail : `AUDIT-COMPLET-2026-11-30.md` § 18 et 19. **Rien n'est construit** ; cette partie remplace la précédente là où elle diffère.
+- **Ce que fait rafals** : place de marché généraliste française ; les clients publient des demandes, les prestataires ont une fiche (pas d'annonces) ; ni location de matériel, ni vente d'objets ; toute la France, outre-mer compris ; en français ; site moderne, haut de gamme, simple, adaptable et installable sur téléphone ; référence : AlloVoisins.
+- **Argent** : rafals ne garde jamais l'argent des clients. **Le client ne paie aucun supplément** (les « 5 % payés par le client » du 30/11/2026 sont abandonnés). rafals **facture sa commission au prestataire une fois par mois**, y compris sur les paiements hors carte déclarés avec un justificatif ; taux et mode de règlement à décider (`regles-metier/RM-PAIEMENTS.md` § N14).
+- **Demandes** : une page publique « Demandes », lisible sans compte, classée pour chaque prestataire selon sa pertinence ; demande directe à un prestataire gardée (`RM-DEMANDES.md`).
+- **Échanges** : plus de conversation libre ; « Messagerie » (étapes et messages préprogrammés) et « Notifications » (`RM-MESSAGERIE.md`, `RM-NOTIFICATIONS.md`).
+- **Litiges** : Raphael ne tranche pas ; cas simples automatiques, cas complexes chez un service humain externe (`RM-RECLAMATIONS.md`).
+- **Administrateur (tableau « Qui l'utilise »)** : il ne « règle plus les litiges » lui-même et ne « valide » pas les nouveaux prestataires avant publication (règle du 03/10/2026) ; il surveille, décide des blocages et communique.
+- **Prestataires (tableau « Qui l'utilise »)** : plus d'annonces depuis le 04/10/2026 ; une entreprise peut gérer plusieurs agences.
+- **IA** : le moins possible, gratuite si possible (`RM-IA.md`). **Pas d'abonnement payant** au lancement ; réductions possibles (`RM-PROMOTIONS.md`).

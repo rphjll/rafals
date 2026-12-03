@@ -65,3 +65,8 @@ Sans SIRET vérifié (15/10/2026) : [Payé…] reste visible, **verrouillé 🔒
 
 ## Rendez-vous venu d'une proposition (ajouté le 07/10/2026, lot 8.3)
 Un rendez-vous créé quand le client accepte une proposition (`RM-DEMANDES.md`) s'affiche comme les autres, avec le titre de la demande (ex. « Fuite sous l'évier »). Seule différence : le bouton **[Déplacer] est verrouillé 🔒**, « Ce rendez-vous vient d'une proposition : demandez un autre horaire à Karim Benali dans vos messages. » [Annuler…] ne change pas.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Deux heures : **Heure du lieu de la prestation** en gras, puis « Votre heure locale » (`RM-RENDEZ-VOUS.md`, 03/12/2026).
+- [Prestation terminée] (client) et [Faire une réclamation] ; plus de message « vous ne pouvez plus réserver : 3 absences ».

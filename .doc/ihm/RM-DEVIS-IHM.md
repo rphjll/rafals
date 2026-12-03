@@ -42,3 +42,7 @@ Titre « Muret de jardin · Marie Dupont » + badge (à répondre orange, devis 
 - Fenêtre « Payé en direct ? » : « Vous avez reçu tout l'argent (900,00 €) hors de rafals. » ; « Comment ? * » [Espèces | Chèque | Virement] → « Devis payé : la facture est créée. » (fenêtre commune `FenetrePayeDirect`, lot 5.6)
 - Travaux terminés par carte : « En attente du solde (833,00 €)… » ; payé, refusé, annulé par le client (« Vous gardez les arrhes ») : une phrase ; problème signalé : bandeau orange.
 - Vide : « Aucune demande de devis pour l'instant : vos clients vous écrivent depuis vos annonces « sur devis ». »
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- [Travaux terminés] (prestataire) → [Prestation terminée] ou [Faire une réclamation] (client) ; arrhes et solde versés ensemble après la fin (`RM-DEVIS.md`, 03/12/2026).

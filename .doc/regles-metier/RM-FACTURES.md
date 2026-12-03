@@ -1,5 +1,7 @@
 # Factures — Règles métier (sujet 11)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé au lot 5.0, à partir des réponses de Raphael. En cours d'écriture. TVA : voir `RM-DEVIS.md` § « TVA » (vaut aussi pour les factures).
 
 ## rafals crée les factures tout seul (choix de Raphael le 02/10/2026)
@@ -40,3 +42,28 @@ Réponse de Raphael, mot pour mot : « j'ai pas compris juste quand il pay un tr
 - **Commission de rafals** : vérifiée toutes les heures, la facture du mois passé est créée une seule fois par prestataire (R-2026-0001…), sur les paiements par carte du mois qui n'ont pas été remboursés. **Tant que le nom, le SIRET et l'adresse de rafals ne sont pas dans le fichier `.env`, aucune facture de commission n'est créée** (les commissions restent comptées).
   - Exemple : Léa a 12 paiements par carte en octobre, dont 1 remboursé → « Commission de 5 % sur 11 paiements par carte ».
 - ⚠️ À confirmer par un comptable avant la mise en ligne (seulement pour les prestataires qui facturent la TVA) : (1) la TVA d'un rendez-vous est calculée à 20 % à partir du prix payé (50,00 € = 41,67 € HT + 8,33 € de TVA), car les annonces n'ont pas de taux ; (2) la facture d'arrhes répartit la TVA comme le devis.
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+### Document créé à la confirmation — PRÉVU, À VÉRIFIER juridiquement et comptablement
+- Quand le client et le prestataire ont tous deux cliqué « Accepter », le rendez-vous est confirmé et rafals **crée automatiquement le document** et le range dans le compte du prestataire :
+  - prestataire **professionnel** : **facture** ;
+  - prestataire **non professionnel** : **reçu** ou document adapté à son statut.
+- **Interdit** : un reçu qui affirme qu'un paiement a eu lieu alors que le client n'a pas encore payé.
+- **REMPLACE** le moment actuel (DÉJÀ DÉVELOPPÉ) : la facture est créée **au paiement** (carte payée, ou clic [Payé…] pour les espèces / chèque / virement) ; sans SIRET, **aucun document** (le reçu sans SIRET est le lot 15.1, ⬜).
+- Exemple 1 : Léa (SIRET) et Paul acceptent une coupe à 30 € pour le 12/12 → facture F-2026-00xx créée le jour de l'accord ; mention « à payer » tant que Paul n'a pas payé (proposition de Claude).
+- Exemple 2 : Emma (sans SIRET) et Paul acceptent une promenade de chien à 15 € → document « Récapitulatif de prestation » (nom à décider), sans mention « payé ».
+- **À VÉRIFIER** : type exact de document pour un particulier ; moment légal d'émission d'une facture (une facture peut-elle être émise avant la prestation et avant le paiement ? que devient-elle si le rendez-vous est annulé : avoir ?) ; numérotation ; e-reporting.
+
+### Commission de rafals — mise à jour
+- Facture mensuelle de commission **gardée**, mais elle couvrira aussi les paiements **hors Stripe** déclarés avec justificatif ; taux et mode de règlement À DÉCIDER (`RM-PAIEMENTS.md` § N14.2-N14.3). Aujourd'hui elle ne couvre que la carte (DÉJÀ DÉVELOPPÉ, inactive tant que l'identité de rafals est vide).
+- Contestation perdue : rafals rend sa part (avoir sur la facture de commission, proposition de Claude).
+
+### Entreprises à plusieurs agences — PRÉVU
+Une facture par agence, chaque agence avec son SIRET (`RM-PRESTATAIRES.md`, 03/12/2026).
+
+### Réductions
+Ligne de remise sur la facture ou le reçu : À ÉTUDIER (`RM-PROMOTIONS.md`).
+
+### Conservation
+Documents soumis à une obligation légale de conservation (factures : 10 ans) gardés même après la fermeture du compte (`RM-CLIENTS.md`, 03/12/2026).

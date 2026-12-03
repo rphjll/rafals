@@ -38,3 +38,8 @@ Jamais affichés : le nom complet, la ville, l'adresse, le téléphone, le mail,
 - Le bouton [Noter Marie D.] sur la ligne du rendez-vous passé dans « Mon agenda › Rendez-vous » (la carte de la conversation le fait déjà).
 - Pour le prestataire : modifier ou retirer son avis depuis l'écran (le serveur sait le faire).
 - (Fait le 12/10/2026 : Administration › Avis signalés montre aussi les avis sur un client signalés, avec le badge « avis sur un client, signalé » ; [Le laisser] ou [Le cacher…], le motif part au prestataire qui l'a écrit.)
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Mêmes changements que `RM-AVIS-IHM.md` : fils de réponses, plus de « Signaler », message d'injure, « Avis supprimé » (`RM-AVIS.md`, 03/12/2026).
+- Pastilles clients positives (ex. « Annule rarement ») ; le compteur public d'absences est à revoir (contradiction signalée).

@@ -1,5 +1,7 @@
 # Règle métier — Rendez-vous (sujet 08)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 ## Réservation directe (règles et MLD validés par Raphael le 26/11/2026, maquette validée le même jour) — passe avant « Sans annonces » plus bas
 Demande de Raphael, mot pour mot : « je veux que tu ajoute une pastille en fonction de si quand le client prend rdv ca accepte direct ou si le prestatairee doit accepter la demande et tu vas appeler cfa immédiat avec un petit éclaire ou sur demande », puis choix « Créer la réservation directe ». MLD : `.doc/mld/MLD-reservation-directe.html` ; `schema_v37.sql` ; maquette : `.doc/ihm/maquette-reservation-directe.html`. Code : `services/reservations.py`, `routes/reservations.py`.
 - **Deux chemins vers un rendez-vous** : la proposition acceptée (inchangée) et, de nouveau, la **réservation directe** depuis la fiche du prestataire ([📅 Réserver]). Un rendez-vous réservé directement n'a pas de proposition (`proposition_id` vide).
@@ -133,3 +135,38 @@ Le prestataire peut annuler un rendez-vous à tout moment, avec un **motif oblig
 
 ## Après l'audit du 14/11/2026 (corrections de Claude, à confirmer par Raphael)
 - [Payé] refusé si une absence est signalée sur le rendez-vous ; [Client absent] refusé si le rendez-vous est noté payé ; un rendez-vous noté payé ne s'annule plus (sa facture est faite).
+
+## Décisions de Raphael du 30/11/2026 : fin d'un rendez-vous et réclamation (pas encore construites)
+> Détail : `RM-PAIEMENTS.md` § N13.4 ; `RM-RECLAMATIONS.md`. **Rien n'est construit.**
+- **DÉCIDÉ ET VALIDÉ** : le client peut cliquer **[Prestation terminée]** pour confirmer que tout s'est bien passé. Le clic **enregistre une confirmation** ; il **ne déclenche pas** de versement anticipé. PRÉVU MAIS NON DÉVELOPPÉ.
+- **DÉCIDÉ ET VALIDÉ** : le versement (paiement par carte) part automatiquement **48 h après l'heure de fin prévue**, même sans clic. DÉJÀ DÉVELOPPÉ (`services/paiements.py`, `_que_faire`), testé avec un faux Stripe seulement.
+- **DÉCIDÉ ET VALIDÉ** : une **réclamation** faite avant le versement le **suspend** pendant le traitement. PRÉVU MAIS NON DÉVELOPPÉ (aujourd'hui seule une absence signalée suspend).
+- Ex. : coupe mardi de 10 h à 11 h, payée par carte → versement jeudi à 11 h ; si Paul fait une réclamation mercredi, rien n'est versé jeudi tant qu'elle est ouverte.
+- **À VÉRIFIER TECHNIQUEMENT** : un rendez-vous payé par carte plus de ~85 jours à l'avance dépasse la limite de garde de Stripe (90 jours ; `RM-PAIEMENTS.md` § N13.8). Aujourd'hui une proposition peut aller jusqu'à 1 an à l'avance.
+- Les absences (§ plus haut) restent inchangées.
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+### Annulations — GARDÉES (DÉJÀ DÉVELOPPÉ)
+Client : gratuit jusqu'au délai du prestataire (2 à 48 h) ; prestataire : à tout moment avec motif ; remboursement par carte selon qui annule ; annulations tardives suivies ; rendez-vous déjà marqué payé : plus annulable.
+
+### Absences — nouvelles règles (PRÉVU)
+- Le client ou le prestataire peut signaler l'absence de l'autre (DÉJÀ DÉVELOPPÉ) ; une **contestation** reste possible (DÉJÀ DÉVELOPPÉ : 7 jours).
+- **Cas simples : règles automatiques** ; **cas complexes : service humain externe spécialisé** (`RM-RECLAMATIONS.md`, 03/12/2026). **Raphael ne tranche pas** les absences.
+- **REMPLACÉ** : « Contester une absence : l'administrateur tranche » (30/09/2026). Le code fait encore trancher l'administrateur (onglet « Absences contestées », DÉJÀ DÉVELOPPÉ).
+- **REMPLACÉ (supprimé)** : « 3 absences en 6 mois → 1 mois sans réserver » (réglages `ABSENCES_AVANT_SUSPENSION = 3`, `ABSENCES_FENETRE_MOIS = 6`, toujours dans le code).
+- **À DÉCIDER (contradiction signalée)** : les compteurs publics « N absences sans prévenir » (page du prestataire, et compteur du client montré aux prestataires) sont des avertissements négatifs ; or les pastilles de comportement du 03/12/2026 doivent être **positives uniquement** (`RM-AVIS.md`).
+- Propositions de « cas simples » (Claude, **pas des décisions**) : absence signalée et **non contestée** dans le délai → elle compte, remboursement automatique si payé par carte ; absence contestée **avec** une preuve objective (ex. [Prestation terminée] cliqué par le client) → l'absence ne compte pas ; deux versions qui s'opposent sans preuve → cas complexe.
+
+### Confirmation et document — PRÉVU
+- Quand le client et le prestataire ont **tous deux cliqué « Accepter »**, le rendez-vous est confirmé et rafals **crée le document** (facture ou document adapté) dans le compte du prestataire (`RM-FACTURES.md`, 03/12/2026).
+- **À ÉTUDIER** : avec la réservation « ⚡ Immédiat », le prestataire ne clique pas (confirmé aussitôt) ; avec une proposition, c'est le prestataire qui propose et le client qui accepte. Préciser ce que veut dire « les deux cliquent Accepter » pour chaque chemin.
+
+### [Prestation terminée] et réclamation — confirmé (`RM-PAIEMENTS.md` § N14.4)
+
+### Heures en outre-mer — PRÉVU
+- Deux heures affichées : **en gras, d'abord, l'heure du lieu de la prestation** ; en dessous, « Votre heure locale » (ou « Heure locale du client / du prestataire »).
+  - Ex. **Heure du lieu de la prestation : 15 h 00** — Votre heure locale : 14 h 00.
+  - Ex. Mme Hoarau, en vacances à Paris, a un ménage à Saint-Denis de La Réunion : « **Heure du lieu de la prestation : 9 h 00** — Votre heure locale : 6 h 00 » (La Réunion a 3 h d'avance sur Paris en hiver).
+- Aujourd'hui tout est à l'heure de Paris (`reglages.FUSEAU_AFFICHAGE`, problème P2 de l'audit). Les rappels « la veille à 18 h », « à 8 h » devront suivre l'heure du lieu.
+- **À ÉTUDIER** : où ranger le fuseau (commune, compte) → changement de la base, MLD à valider. Fuseaux concernés : Réunion, Mayotte, Guadeloupe, Martinique, Guyane, Saint-Pierre-et-Miquelon, et, si couvertes, Polynésie, Nouvelle-Calédonie, Wallis-et-Futuna.

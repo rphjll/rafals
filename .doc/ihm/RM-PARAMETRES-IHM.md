@@ -37,3 +37,8 @@ Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que 
 - Le thème est posé avant l'affichage de la page (petit script dans `index.html`), pour éviter un éclair blanc au chargement en sombre.
 - « Mon agenda » passe aussi en sombre.
 - La page « Pas de connexion » (`public/hors-ligne.html`) suit toujours seulement le réglage de l'appareil.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Double authentification : activée par défaut, [Désactiver] / [Réactiver] (`RM-COMPTES.md`, 03/12/2026).
+- Agent personnel : désactivé par défaut, [Activer] ; fréquence des conseils (immédiat, quotidien, hebdomadaire) ; voir et supprimer sa mémoire (`RM-IA.md`).

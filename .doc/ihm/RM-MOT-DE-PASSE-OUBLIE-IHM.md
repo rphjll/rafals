@@ -12,3 +12,7 @@ Carte centrée (460 px au maximum).
 4. (envoyé) bandeau vert « Si un compte existe avec cette adresse, un lien vient d'être envoyé (valable 1 heure). » — toujours le même texte, que l'adresse existe ou non.
 5. Bouton principal [Recevoir un lien].
 6. Bouton secondaire [Retour à la connexion] → `/connexion`.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- 30 secondes entre deux demandes ; un nouveau lien rend l'ancien invalide (`RM-COMPTES.md`, 03/12/2026).

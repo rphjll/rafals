@@ -1,6 +1,10 @@
 # Paiements et commission — Règles métier (sujet 12)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé au lot 5.0, à partir des réponses de Raphael. En cours d'écriture.
+>
+> ⚠️ **30/11/2026 : nouvelles règles souhaitées par Raphael, pas encore construites** → voir la dernière partie, « Paiement par carte sûr (niveau 17) ». Les règles ci-dessous décrivent ce que fait le code aujourd'hui ; elles sont gardées comme historique. Là où elles diffèrent, la dernière partie dit ce qui changera.
 
 ## Service de paiement (choix de Raphael le 02/10/2026)
 - **Stripe Connect**, formule « Stripe gère la tarification » : chaque prestataire a son propre compte Stripe, relié à rafals. Stripe vérifie son identité.
@@ -79,4 +83,348 @@ Le client choisit le nombre d'heures en réservant et voit le total (`archives/R
   - Exemple : « 45,50 € versés vers votre compte en banque (1,00 € de frais de remboursement retenus) ».
 - **Panne de Stripe** : les remboursements et les versements sont réessayés toutes les 5 minutes, sans jamais être faits deux fois.
 - **Sans clés Stripe** dans le fichier `.env`, le paiement par carte est simplement fermé : « Le paiement par carte n'est pas encore ouvert sur rafals. »
-- **Devis (lot 5.3)** : les arrhes et le solde payés par carte sont versés sans attendre (voir `RM-DEVIS.md`). Un paiement remboursé après avoir été versé garde sa date de versement (`schema_v14.sql`, décision de Raphael du 03/10/2026).
+- **Devis (lot 5.3)** : les arrhes et le solde payés par carte sont versés sans attendre (voir `RM-DEVIS.md`). Un paiement remboursé après avoir été versé garde sa date de versement (`schema_v14.sql`, décision de Raphael du 03/10/2026). **→ Remplacé par la règle souhaitée du 30/11/2026 (partie suivante, § N4), pas encore construite.**
+
+---
+
+## Paiement par carte sûr (niveau 17) — analyse et règles souhaitées du 30/11/2026
+
+> Écrit par Claude le 30/11/2026, à la demande de Raphael. **Rien n'est construit** : ni code, ni base, ni configuration n'ont changé. Sources : code relu (`backend/app/services/paiements.py`, `stripe_api.py`, `routes/paiements.py`, `services/factures.py`, `services/devis.py`, table `paiement`) et documentation officielle de Stripe (liens en fin de partie). Les chiffres de tarifs sont à revérifier sur stripe.com le jour de la mise en ligne.
+
+### N1. Le principe, inchangé (décision de Raphael)
+- Le client paie **directement sur le compte Stripe du prestataire** (« paiement direct », *direct charge*) ; chaque prestataire a son propre compte Stripe relié à rafals.
+- rafals prélève **automatiquement** sa commission (aujourd'hui 5 %, `application_fee_amount`).
+- L'argent **ne passe jamais** par le compte bancaire de rafals.
+- Le prestataire reçoit son argent **après** la prestation.
+- Le plus possible est **automatique** ; Raphael ne veut pas trancher lui-même les litiges complexes.
+- Écarté par Raphael : tout système où l'argent transite d'abord par le compte de rafals (« paiement destination »).
+
+### N2. Direction retenue : A + C
+- **A** : essayer le système actuel avec Stripe en **mode test**, corriger ce qui ne va pas, ajouter contestations bancaires, versements échoués et outils d'administration.
+- **C** : comparer Express, le tableau de bord complet et les « contrôles de plateforme » (résultat en N6).
+
+### N3. Fin d'une prestation (règle définitive voulue par Raphael)
+1. Le rendez-vous a lieu.
+2. Le client a un bouton **[Prestation terminée]** pour confirmer que tout s'est bien passé.
+3. Le versement au prestataire part **automatiquement 48 h après la fin prévue** du rendez-vous.
+4. Il part **même si le client n'a jamais cliqué**.
+5. Si un **problème ou une réclamation** est signalé **avant** le versement, celui-ci est **suspendu** le temps du traitement.
+- Ex. 1 : coupe de cheveux mardi de 10 h à 11 h, 50 € → versement jeudi à 11 h, que Paul ait cliqué ou non.
+- Ex. 2 : ménage samedi de 9 h à 12 h ; dimanche, Julie signale « la cuisine n'a pas été faite » → le versement de lundi 12 h n'a pas lieu tant que la réclamation est ouverte.
+- Différence avec aujourd'hui : le code verse déjà 48 h après la fin s'il n'y a pas d'absence (`_que_faire`), mais il n'existe ni bouton [Prestation terminée], ni réclamation qui suspende (seule l'absence signalée suspend).
+- Ce que le clic change, si le versement part de toute façon : **à décider** (question ouverte Q5 : verser plus tôt après le clic ? simple preuve en cas de contestation bancaire ?).
+
+### N4. Arrhes et solde des devis (règle voulue par Raphael)
+- Les arrhes **ne sont plus versées tout de suite** : elles restent sur le compte Stripe du prestataire jusqu'à la fin des travaux.
+- Le solde reste aussi en attente.
+- Arrhes et solde sont versés **ensemble, 48 h après la fin des travaux**, selon la même règle que N3 (bouton facultatif, versement automatique, suspension en cas de réclamation).
+- Ex. : muret à 1 200 €, 30 % d'arrhes. Mme Dupont paie 360 € en acceptant le 02/10 ; Paul termine le 20/10 ; elle paie 840 € le 21/10 ; 1 200 € moins la commission sont versés le 22/10 à l'heure de fin.
+- **Limite imposée par Stripe** (N7) : l'argent ne peut pas rester plus de **90 jours** sur le compte en versement manuel. Aujourd'hui un devis peut prévoir des travaux jusqu'à **2 ans** plus tard (borne de l'audit du 14/11/2026) : il faut donc une règle pour les travaux lointains (question ouverte Q4).
+- À préciser (question ouverte Q6) : ce qu'est « la fin des travaux » (le clic [Travail terminé] du prestataire, ou la date de fin écrite dans le devis), et ce qui se passe si le client ne paie pas le solde.
+
+### N5. État réel du code au 30/11/2026
+
+| Partie | Existe dans le code | Testé automatiquement (faux Stripe, `tests/test_paiements.py`, 22 tests) | Jamais essayé avec le vrai Stripe | À développer |
+|---|---|---|---|---|
+| Relier son compte Stripe (`activer`) | Oui (tableau de bord complet) | Oui | **Oui** | Passage à Express (N6) |
+| Paiement direct + 5 % (`_page_de_paiement`) | Oui | Oui | **Oui** | Ajustement selon Q1 |
+| 30 min pour payer, annulation (`_abandonner`) | Oui | Oui | **Oui** | Demander à Stripe l'état du paiement avant d'annuler |
+| Paiement arrivé après l'annulation → remboursé en entier (`marquer_paye`) | Oui | Oui (`test_paye_apres_l_annulation_rembourse_en_entier`) | **Oui** | — |
+| Versement 48 h après la fin (`_verser`) | Oui | Oui | **Oui** | État « versement en cours » puis « versé » sur confirmation |
+| Remboursements automatiques (`_rembourser`) | Oui (refus, expiration, annulations, absences, arrhes d'un devis annulé) | Oui | **Oui** | Suivre les remboursements refusés |
+| Commission rendue au remboursement | Oui | Oui | **Oui** | — |
+| Protection contre les doubles (clés uniques « Idempotency-Key », vérification de l'état) | Oui | Oui (panne réessayée) | **Oui** | Garder la trace des messages de Stripe déjà traités |
+| Messages de Stripe vérifiés (signature, 5 min) | Oui : 3 sortes (`checkout.session.completed`, `checkout.session.expired`, `account.updated`) | Oui | **Oui** | Point de réception « Connect » ; nouvelles sortes (N8) |
+| Bouton [Prestation terminée] | Non | — | — | Oui |
+| Réclamation qui suspend le versement | Non (seule l'absence suspend ; « Signaler un problème » d'un devis ne bloque rien) | — | — | Oui |
+| Arrhes gardées jusqu'à la fin | Non (versées tout de suite, `_regler_devis`) | — | — | Oui |
+| Contestations bancaires | Non | — | — | Oui |
+| Versements échoués | Non (marqué « versé » à la demande, jamais vérifié) | — | — | Oui |
+| Remboursement manuel par l'administrateur | Non | — | — | Oui |
+| Historique de chaque paiement | Partiel (`journal_action` : payé, remboursé, versé) | — | — | Écran + trace des messages de Stripe |
+
+### N6. Express, tableau de bord complet ou contrôles de plateforme (démontré par la documentation de Stripe)
+
+| | Tableau de bord **complet** (code actuel) | Complet + **contrôles de plateforme** | **Express** (réglages du compte : tableau de bord « express ») |
+|---|---|---|---|
+| Paiement direct possible | Oui | Oui | **Oui** (Stripe le permet ; il conseille « destination », écarté par Raphael) |
+| rafals peut déclencher les versements | Non sans contrôles | Oui | **Oui** |
+| **Le prestataire peut se verser lui-même** | Oui | **Oui** : « les comptes connectés peuvent toujours effectuer des versements manuels » | **Non** : le prestataire gère son RIB, la plateforme décide des versements |
+| Frais de carte | Payés par le prestataire | Payés par le prestataire | **Payés par rafals** (réglage Express documenté : frais à la charge de la plateforme) ; récupérables en augmentant la commission prélevée |
+| Frais de contestation (20 € en France) | Prestataire | Prestataire | **rafals** (récupérables) |
+| Compte du prestataire en négatif (non remboursé) | Stripe | Stripe | **rafals** |
+| Frais Connect payés par rafals | Aucun | Aucun (à confirmer) | ~**2 € par prestataire payé dans le mois** + **0,25 % + 0,10 € par versement** (tarif France, à revérifier) |
+| Changer de type ensuite | — | — | **Impossible** pour un compte existant (0 compte au 30/11/2026 : aucun à migrer) |
+
+**Conclusion** : seul Express garantit la règle N3 (« le prestataire reçoit son argent après la prestation »). Les contrôles de plateforme laissent le prestataire vider son compte Stripe avant la fin de la prestation. En contrepartie, avec Express, **rafals paie les frais et répond des pertes** : les contestations, les versements échoués et un niveau de garde raisonnable deviennent indispensables. À confirmer en mode test : Stripe accepte-t-il un compte Express avec les frais payés par le prestataire (combinaison non documentée ; Stripe refuse les combinaisons interdites à la création du compte).
+
+### N7. Garder l'argent avant le versement : ce que permet Stripe
+- Versement **manuel** (déjà le réglage du code) : Stripe garde l'argent sur le compte du prestataire jusqu'à ce que rafals le verse, **au plus 90 jours en France** (« tous les autres pays : 90 jours » ; Thaïlande 10 jours, États-Unis 2 ans).
+- Stripe décrit exactement le cas de rafals comme l'usage normal : « attendre que le service soit terminé et confirmé avant de verser au prestataire ». Il déconseille de garder l'argent sans raison claire.
+- Rendez-vous : versement 48 h après la fin → bien en dessous de 90 jours, **sauf** rendez-vous pris plus de ~85 jours à l'avance (une proposition peut aller jusqu'à 1 an : borne de l'audit du 14/11/2026).
+- Arrhes de devis : dépassent 90 jours dès que les travaux finissent plus de ~85 jours après l'acceptation.
+- Ce qui se passe au-delà de 90 jours : non précisé dans la documentation lue → **à vérifier en mode test** ; l'hypothèse prudente est un versement imposé par Stripe.
+- Point juridique à garder en tête : l'argent reste sur le compte du prestataire, jamais chez rafals ; c'est ce qui permet à rafals de ne pas être un établissement de paiement.
+
+### N8. Améliorations à construire (détail)
+1. **Contestations bancaires** : écouter `charge.dispute.created`, `…updated`, `…closed` (sur les comptes des prestataires). Paiement passé « contesté », versement bloqué s'il n'est pas parti, prestataire et administrateur prévenus, **preuves envoyées à Stripe automatiquement** (proposition acceptée, rendez-vous confirmé, messages, absence ou non de réclamation, clic [Prestation terminée]). La banque tranche, pas rafals. Stripe ne rend pas tout seul la commission de rafals : à décider (Q2).
+2. **Remboursements refusés ou échoués** : écouter `refund.failed` / `refund.updated` ; paiement « remboursement échoué », administrateur prévenu, nouvel essai ou autre moyen.
+3. **Versements échoués** : écouter `payout.paid` et `payout.failed` (avec la raison). Un versement échoué désactive le RIB chez Stripe ; le prestataire est prévenu (mail + notification) de corriger son RIB, nouvel essai automatique ensuite. Aujourd'hui le paiement est noté « versé » dès la demande.
+4. **Remboursement manuel** par l'administrateur : total ou partiel, motif obligatoire, au journal, client et prestataire prévenus ; protégé contre le double clic (clé unique).
+5. **Suspension** d'un versement quand une réclamation est ouverte (N3, N4), levée quand elle est close.
+6. **Notifications** : client, prestataire et administrateur, par mail et sur l'appareil, à chaque étape (payé, versé, suspendu, remboursé, contesté, versement échoué).
+7. **Historique** complet par paiement : chaque étape, montant, numéro Stripe, auteur ; visible par l'administrateur (et en partie par le prestataire et le client).
+8. **Doubles** : garder déjà les clés uniques ; en plus, noter le numéro de chaque message de Stripe traité pour ne jamais le traiter deux fois.
+9. **Messages de Stripe** : déclarer le point de réception en **« Connect »** (sinon les paiements faits sur les comptes des prestataires ne sont jamais signalés) ; avant d'annuler une réservation non payée, **demander à Stripe** si le paiement a eu lieu (aujourd'hui, un message perdu = client débité, réservation annulée, jamais remboursé).
+10. **Paiements arrivés après l'annulation** : déjà gérés (remboursement complet), à vérifier en mode test.
+
+### N9. Changements nécessaires, fichier par fichier (rien n'est fait)
+| Fichier | Changement |
+|---|---|
+| `backend/app/services/paiements.py` | `activer` : compte Express (réglages `controller`) ; `_page_de_paiement` : commission selon Q1 ; `_frais`, `net` : frais payés par rafals ; `_que_faire` : [Prestation terminée], réclamation qui suspend, garde des arrhes ; `_regler_devis` : plus de versement immédiat ; `_verser` : état « versement en cours » ; `recevoir` : contestations, versements, remboursements ; `_regler` : demander l'état à Stripe avant d'annuler ; nouvelle fonction de remboursement manuel ; limite des 90 jours. |
+| `backend/app/services/stripe_api.py` | Inchangé pour l'essentiel ; éventuel secret du point de réception « Connect ». |
+| `backend/app/routes/paiements.py` | Nouvelles adresses : [Prestation terminée], réclamation, remboursement manuel (administrateur), historique. |
+| `backend/app/services/rendez_vous.py`, `services/devis.py`, `services/factures.py` | Bouton de fin, réclamation, avoir d'un remboursement manuel ou partiel. |
+| `backend/app/reglages.py` | Délai de garde maximal (ex. 85 jours), réglages des contestations. |
+| `backend/app/config.py`, `.env` | Clé de test Stripe ; secret du point de réception « Connect ». `docker-compose.yml` ne change pas. |
+| Écrans (`frontend/src/…`) | Bouton [Prestation terminée], [Signaler un problème] sur un rendez-vous, onglets d'administration « Contestations », « Versements échoués », bouton « Rembourser », historique d'un paiement. |
+| `backend/tests/test_paiements.py` + `tests/fiches/test_fiche_paiement.py` | Nouveaux cas (contestation, versement échoué, remboursement manuel, suspension, garde des arrhes). |
+| Règles | Ce fichier, `RM-DEVIS.md` (arrhes), `RM-RENDEZ-VOUS.md` (fin et réclamation), `RM-ADMINISTRATION.md`. |
+
+### N10. Conséquences sur la base (MLD à valider par Raphael avant tout SQL, puis `schema_v39.sql`)
+- `paiement` : nouveaux états (ex. « suspendu », « versement en cours », « versement échoué », « contesté », « remboursement échoué ») → la règle `paiement_statut_connu` et `paiement_verse_coherent` changent ; rubriques possibles : numéro de la page de paiement Stripe (pour demander son état), numéro et dates de la contestation, raison d'un versement échoué.
+- `rendez_vous` (et devis) : date du clic [Prestation terminée].
+- **Réclamation** : sans doute une table à part (qui, quoi, quand, état, décision), car elle sert aux rendez-vous et aux devis.
+- **Historique / messages de Stripe** : une table des messages reçus (numéro unique) ou l'usage du journal des actions existant.
+- `prestataire` : type de compte Stripe (complet ou Express), pour les comptes déjà créés si un jour il y en a des deux sortes.
+- Aucune donnée existante à transformer : 0 paiement, 0 compte Stripe au 30/11/2026.
+
+### N11. Risques
+- **Financiers** : avec Express, rafals paie les frais de carte, les frais Connect (~2 € par prestataire payé dans le mois) et les contestations non récupérables ; sur un petit paiement (15 €), les 5 % ne couvrent pas les frais (Q1). Contestations : 20 € chacune en France, possibles longtemps après le paiement (en général jusqu'à environ 120 jours selon la carte).
+- **Techniques** : tout le code Stripe n'a tourné qu'avec un faux Stripe ; un point de réception mal déclaré fait perdre des paiements ; versements échoués aujourd'hui invisibles.
+- **Juridiques** : arrhes (la loi peut obliger un professionnel qui annule à rendre le double) ; obligations d'une place de marché (information des clients, déclaration des revenus des prestataires) ; médiation de la consommation pour les litiges ; rafals doit être une entreprise pour passer Stripe en réel.
+
+### N12. Décisions prises et questions ouvertes
+**Prises par Raphael (30/11/2026)** : N1 (principe), N2 (A + C), N3 (fin d'une prestation), N4 (arrhes et solde gardés jusqu'à la fin).
+**Ouvertes** :
+- **Q1** Qui paie les frais de carte et Connect avec Express.
+- **Q2** Qui supporte une contestation perdue (montant, 20 € de frais, commission).
+- **Q3** Express ou contrôles de plateforme → la documentation montre que seul Express garantit N3 (N6) ; à confirmer par Raphael.
+- **Q4** Rendez-vous et travaux au-delà de ~85 jours (limite de 90 jours).
+- **Q5** Ce que change le clic [Prestation terminée] (versement plus tôt, ou simple preuve).
+- **Q6** « Fin des travaux » d'un devis, et solde jamais payé.
+- **Q7** Qui traite une réclamation (Raphael ne veut pas trancher les litiges complexes : délai, médiateur extérieur, remboursement automatique au-delà d'un délai…).
+
+Sources (lues le 30/11/2026) : https://docs.stripe.com/connect/accounts · https://docs.stripe.com/connect/migrate-to-controller-properties · https://docs.stripe.com/connect/direct-charges-fee-payer-behavior · https://docs.stripe.com/connect/platform-controls-for-stripe-dashboard-accounts · https://docs.stripe.com/connect/manage-connected-account-payouts · https://docs.stripe.com/connect/manual-payouts · https://docs.stripe.com/connect/account-balances · https://docs.stripe.com/connect/disputes · https://docs.stripe.com/api/refunds · https://docs.stripe.com/api/webhook_endpoints/create · https://stripe.com/connect/pricing · https://stripe.com/fr/pricing · https://docs.stripe.com/disputes/how-disputes-work?locale=fr-FR
+
+---
+
+## N13. Décisions de Raphael du 30/11/2026 (2e série) — elles remplacent N3 à N12 là où elles diffèrent
+
+> Écrit le 30/11/2026. **Rien n'est construit.** Légende : **DÉCIDÉ ET VALIDÉ** (par Raphael) · **À VÉRIFIER TECHNIQUEMENT** · **À VÉRIFIER JURIDIQUEMENT** · **À DÉCIDER PLUS TARD** · **DÉJÀ DÉVELOPPÉ** · **PRÉVU MAIS NON DÉVELOPPÉ**. Une recommandation de Claude est toujours écrite comme telle, jamais comme une décision.
+
+### N13.1 Principe général — DÉCIDÉ ET VALIDÉ
+- Stripe Connect est gardé ; le paiement est lié au **compte Stripe du prestataire** (paiement direct).
+- rafals ne reçoit **jamais** les fonds sur son propre compte bancaire.
+- Le prestataire reçoit son argent **après** la prestation, jamais au moment du paiement.
+- La part de rafals est prélevée **automatiquement**. Le plus possible est automatique.
+- **Aucune configuration Stripe Connect n'est encore choisie** (N13.9) : À DÉCIDER PLUS TARD, après les essais en mode test.
+
+### N13.2 5 % de frais au total, payés par le client, frais Stripe compris — DÉCIDÉ ET VALIDÉ
+- Le client paie le prix de la prestation **plus 5 %**. Ex. prestation à 100 € → le client paie **105 €**.
+- Les frais de Stripe sont **dans** ces 5 €. rafals garde **ce qui reste** de l'enveloppe : sa part **varie** selon les frais réels de chaque paiement.
+- rafals ne paie pas les frais de Stripe **en plus** ; on n'ajoute **jamais** les frais de Stripe par-dessus les 5 %.
+- Calcul exact et transparent pour le client et le prestataire.
+- Si les frais réels dépassent l'enveloppe : le signaler à Raphael et proposer des solutions **avant** de changer la règle.
+
+**Contradiction avec les anciennes règles (signalée)** : jusqu'ici, « rafals garde 5 % du prix » était pris **chez le prestataire** (ex. 50 € payés, le prestataire reçoit environ 46,50 €), et le code fait cela (`commission()` dans `services/paiements.py`, `application_fee_amount`). **Règle retenue désormais : N13.2** (le prestataire reçoit le prix entier, le client paie 5 % en plus). Les formules A, B, C de la question Q1 (N12) sont **remplacées**. Le code n'est pas encore changé : PRÉVU MAIS NON DÉVELOPPÉ.
+
+**Les frais officiels de Stripe** (lus le 30/11/2026 sur https://stripe.com/fr/pricing et https://stripe.com/fr/connect/pricing ; non contractuels, à relire avant la mise en ligne) :
+
+| Ligne | Tarif affiché |
+|---|---|
+| Carte EEE standard | 1,5 % + 0,25 € |
+| Carte EEE premium | 2,8 % + 0,25 € |
+| Carte du Royaume-Uni | 2,5 % + 0,25 € |
+| Carte internationale | 3,15 % + 0,25 € |
+| Conversion de devise (cartes britanniques et internationales) | + 2 % |
+| Litige reçu | 20,00 € |
+| Réponse à un litige | 20,00 € (rendus si gagné) |
+| Connect, « Stripe gère les tarifs » | aucun frais pour la plateforme |
+| Connect, « Vous gérez les tarifs » | 2 € par compte actif par mois + 0,25 % + 0,10 € par versement |
+| Versement instantané (les deux formules) | 1 % du montant |
+
+**Ce qui reste à rafals sur l'enveloppe de 5 %** (calcul de Claude ; frais de carte sur le total payé ; un versement par paiement ; hors 2 € par mois et hors litiges) :
+
+| Prestation | Total payé | Enveloppe | Carte EEE standard seule | Carte EEE standard + versement | Carte EEE premium + versement | Carte internationale + conversion + versement |
+|---|---|---|---|---|---|---|
+| 15 € | 15,75 € | 0,75 € | reste 0,26 € | reste **0,12 €** | reste **−0,08 €** | reste **−0,40 €** |
+| 50 € | 52,50 € | 2,50 € | reste 1,46 € | reste **1,23 €** | reste **0,55 €** | reste **−0,68 €** |
+| 100 € | 105,00 € | 5,00 € | reste 3,17 € | reste **2,82 €** | reste **1,46 €** | reste **−1,01 €** |
+
+**L'enveloppe est dépassée** dans 3 cas : (1) cartes internationales avec conversion de devise ; (2) cartes premium sur les petits montants ; (3) les **2 € par prestataire et par mois** de la formule « vous gérez » (ex. un prestataire avec un seul paiement de 50 € dans le mois : 1,23 − 2 = **−0,77 €** pour rafals), et chaque litige (20 €). **Signalé à Raphael le 30/11/2026 ; règle non modifiée.** Solutions possibles (À DÉCIDER PLUS TARD, aucune choisie) :
+- un minimum de frais pour les petits montants (ex. 5 % avec au moins 0,99 €) ;
+- accepter une perte sur les cas rares (cartes hors Europe) ;
+- refuser ou limiter les cartes hors Europe (à vérifier : possible avec les règles de Stripe Radar) ;
+- regrouper les versements d'un même jour pour un prestataire (moins de frais de versement), sans retarder la règle des 48 h ;
+- une configuration sans frais Connect, si elle garde la maîtrise des versements (N13.9).
+
+**Comment faire un calcul exact** (À VÉRIFIER TECHNIQUEMENT en mode test) :
+- si la plateforme paie les frais de Stripe (configuration de type Express) : commission prélevée = 5 €, Stripe facture ses frais à rafals → rafals garde exactement 5 € moins les frais réels ;
+- si le prestataire paie les frais (tableau de bord complet) : les frais ne sont connus qu'après le paiement (type de carte) ; il faudrait prélever 5 € puis rendre au prestataire la part de commission égale aux frais réels (remboursement partiel de commission, possible dans l'API de Stripe : à essayer).
+
+**À VÉRIFIER JURIDIQUEMENT — point important** : l'article L112-12 du Code monétaire et financier interdit au bénéficiaire d'un paiement de demander des frais **pour l'utilisation d'un moyen de paiement donné** (interdiction du « surcoût carte »). Si les 5 % ne sont demandés **que** quand le client paie par carte (rien en espèces), ils risquent d'être vus comme un surcoût carte interdit. Options possibles, sans choix : (a) des frais de service de rafals identiques **quel que soit** le moyen de paiement (espèces comprises : À PRÉCISER comment les percevoir) ; (b) des frais présentés comme le prix du service de mise en relation et de garantie de paiement, à faire valider ; (c) revenir à une commission prélevée chez le prestataire. Le client doit connaître le montant total **avant** de payer (article L112-13). À montrer à un juriste.
+
+**À PRÉCISER** : les 5 % s'appliquent-ils aussi aux arrhes et au solde des devis (proposition de Claude : oui, à confirmer) ; sont-ils rendus au client en cas de remboursement total, et en cas de remboursement partiel ; que se passe-t-il pour les espèces (voir le point juridique).
+
+### N13.3 Contestation bancaire perdue — DÉCIDÉ SUR LE PRINCIPE
+- Le **prestataire** supporte le montant du paiement contesté (sous réserve de faisabilité technique et juridique).
+- rafals **rend sa part** de commission sur ce paiement (Stripe ne la rend pas tout seul : remboursement de commission à faire par rafals).
+- Les **frais de contestation** (20 € par litige reçu selon la page de tarifs française, plus 20 € si l'on répond, rendus si gagné) : **À DÉCIDER PLUS TARD**, après vérification auprès de Stripe de qui les paie dans la configuration retenue (la documentation de Stripe indique : frais payés par la plateforme si elle paie les frais de Stripe, sinon par le compte du prestataire).
+- Contestations répétées : le compte du prestataire **peut être suspendu après examen** (seuil À DÉCIDER PLUS TARD).
+- À VÉRIFIER TECHNIQUEMENT : en paiement direct, Stripe reprend **d'abord** le montant sur le solde du prestataire ; si le solde ne suffit pas, la responsabilité finale dépend de qui « répond des comptes négatifs » (Stripe ou la plateforme) selon la configuration. Avec une configuration de type Express, c'est la plateforme. Rien n'est certain tant que la configuration n'est pas choisie et essayée.
+- À VÉRIFIER JURIDIQUEMENT : la possibilité de reprendre la somme sur les paiements suivants du prestataire (conditions à écrire dans les conditions générales des prestataires).
+
+### N13.4 Versement après un rendez-vous — DÉCIDÉ ET VALIDÉ (remplace N3 et la question Q5)
+- Le client peut cliquer **[Prestation terminée]** : le clic **enregistre une confirmation** (preuve), il **ne déclenche pas** de versement anticipé.
+- Versement automatique **48 h après l'heure de fin prévue** du rendez-vous (DÉJÀ DÉVELOPPÉ pour cette partie : `_que_faire`, `VERSEMENT_APRES_FIN`).
+- Une **réclamation** signalée avant le versement le **suspend** pendant le traitement (PRÉVU MAIS NON DÉVELOPPÉ ; voir `RM-RECLAMATIONS.md`).
+- L'absence de clic ne bloque jamais le versement.
+- À VÉRIFIER TECHNIQUEMENT : rendez-vous payé plus de ~85 jours à l'avance (limite de garde, N13.8).
+
+### N13.5 Fin des travaux d'un devis — DÉCIDÉ ET VALIDÉ (remplace N4 sur ce point et la question Q6)
+1. Le prestataire clique **[Travaux terminés]** (aujourd'hui « [Travail terminé] », DÉJÀ DÉVELOPPÉ).
+2. Le client reçoit une notification (DÉJÀ DÉVELOPPÉ par mail ; notification sur l'appareil à vérifier).
+3. Le client peut confirmer **[Prestation terminée]** (trace seulement, pas de versement anticipé) — PRÉVU MAIS NON DÉVELOPPÉ.
+4. Ou **signaler un problème** (DÉJÀ DÉVELOPPÉ : « Signaler un problème » d'un devis ; il ne suspend aucun versement aujourd'hui) → devient une réclamation qui suspend — PRÉVU MAIS NON DÉVELOPPÉ.
+5. Sans action du client : versement automatique **48 h après la date de fin prévue dans le devis**, sauf réclamation — PRÉVU MAIS NON DÉVELOPPÉ.
+- **À PRÉCISER** (contradiction possible) : le versement part 48 h après la **date de fin prévue**, alors que l'étape 1 est le clic du prestataire. Que faire si les travaux prennent du retard et que le prestataire n'a pas cliqué à la date prévue (verser quand même, ou attendre le clic) ? Et s'il clique **avant** la date prévue ?
+
+### N13.6 Arrhes et solde — DÉCIDÉ SUR LE PRINCIPE (remplace « versés sans attendre », lot 5.3)
+- Arrhes et solde restent sur le compte Stripe du prestataire jusqu'à la fin des travaux, puis sont versés **ensemble** selon la règle des 48 h (N13.5) ; réclamation = suspension.
+- **Confronté aux limites de Stripe (N13.8)** : impossible tel quel pour des arrhes payées plus de ~85 jours avant la fin des travaux.
+- Contradiction avec `RM-DEVIS.md` (« arrhes versées sans attendre, pour acheter les matériaux ») : **règle retenue désormais : N13.6.** Conséquence pour le prestataire : il avance l'achat des matériaux.
+
+### N13.7 Client qui ne paie jamais le solde — DÉCIDÉ ET VALIDÉ
+- Rappels automatiques (DÉJÀ DÉVELOPPÉ : 3 et 10 jours après, `DEVIS_RELANCES_SOLDE`) ; délais définitifs À DÉCIDER PLUS TARD.
+- Le solde reste dû ; le prestataire ne reçoit pas le solde tant qu'il n'est pas payé.
+- Les arrhes ne sont **pas versées** tant que le problème n'est pas résolu.
+- Problème complexe → dossier transmis à un **professionnel externe** (`RM-RECLAMATIONS.md`) ; Raphael n'intervient pas.
+- À VÉRIFIER JURIDIQUEMENT : conséquences contractuelles du non-paiement, sort définitif des arrhes.
+- À VÉRIFIER TECHNIQUEMENT : arrhes bloquées plus de 90 jours si le litige dure (N13.8).
+
+### N13.8 Garder l'argent avant le versement — À VÉRIFIER / DÉCISION TECHNIQUE À PRENDRE
+- **Source officielle trouvée** (consultée le 30/11/2026) : en versement **manuel**, Stripe garde l'argent sur le compte du prestataire jusqu'à ce que la plateforme le verse, et il faut le verser dans un délai qui dépend du pays : **Thaïlande 10 jours, États-Unis 2 ans, tous les autres pays 90 jours** (https://docs.stripe.com/connect/manual-payouts ; même tableau dans https://docs.stripe.com/connect/account-balances). La France entre dans « tous les autres pays ».
+- Stripe y décrit le cas de rafals comme l'usage normal (attendre que le service soit terminé et confirmé) et déconseille de garder l'argent sans raison claire.
+- **Non trouvé** : ce qui se passe au-delà de 90 jours (versement imposé ? blocage ?) ; si le délai diffère selon le type de compte ; si l'outre-mer suit la même règle que la métropole. **À VÉRIFIER** (mode test, support Stripe).
+- Aujourd'hui : une proposition peut aller jusqu'à **1 an** à l'avance, un devis prévoir des travaux jusqu'à **2 ans** (bornes de l'audit du 14/11/2026). Ces cas dépassent 90 jours.
+
+Solutions possibles (aucune choisie) :
+
+| Solution | Avantage | Limite | Pour le client | Pour le prestataire |
+|---|---|---|---|---|
+| 1. Payer les arrhes par carte **plus tard** (ex. 30 jours avant le début des travaux) | Reste sous 90 jours | Le client peut ne pas payer à ce moment-là | Paie plus tard | Pas d'argent garanti avant |
+| 2. Paiement **par étapes** (une partie à chaque étape terminée) | Chaque partie reste peu de temps en attente | Plus de paiements, plus de frais fixes (0,25 €) | Paie plusieurs fois | Reçoit au fil des étapes |
+| 3. **Carte enregistrée**, prélevée plus tard automatiquement | Une seule action du client | Carte expirée ou refusée ; authentification forte possible ; à vérifier en paiement direct | Rien à refaire | Risque de prélèvement refusé |
+| 4. **Plafond** : carte seulement si la fin est dans les 85 jours, sinon paiement « en direct » | Simple | Pas de garantie rafals pour les longs travaux | Moins de choix | Encaisse lui-même |
+| 5. **Versement forcé** à 85 jours, client prévenu | Respecte Stripe | Le prestataire est payé avant la fin | Perd la garantie au-delà | Payé plus tôt |
+
+### N13.9 Configuration Stripe Connect — AUCUNE CHOISIE (À DÉCIDER PLUS TARD)
+D'après la documentation officielle (consultée le 30/11/2026 ; sources en fin de partie) :
+
+| | Tableau de bord **complet** (code actuel) | Complet + **contrôles de plateforme** | **Express** | **Aucun tableau de bord** (ancien « Custom ») |
+|---|---|---|---|---|
+| Paiement direct | Oui | Oui | Oui (Stripe conseille plutôt « destination », écarté par Raphael) | Oui |
+| rafals déclenche les versements | Non | Oui | Oui | Oui |
+| Le prestataire peut se verser lui-même | Oui | **Oui** (« les comptes connectés peuvent toujours effectuer des versements manuels ») | Non (il gère son RIB) | Non |
+| Suspendre un versement en cas de réclamation | Non garanti | Non garanti (il peut se verser) | Oui | Oui |
+| Rembourser depuis rafals | Oui | Oui | Oui | Oui |
+| Frais de carte payés par | Prestataire | Prestataire | rafals (réglage Express documenté) | rafals |
+| Comptes négatifs non récupérés | Stripe | Stripe | rafals | rafals |
+| Frais Connect | Aucun | Aucun (à confirmer) | 2 €/compte actif/mois + 0,25 % + 0,10 € par versement | Idem, et rafals construit tout l'espace du prestataire |
+| Changer ensuite | — | — | Impossible pour un compte existant (0 compte au 30/11/2026) | Idem |
+
+**Recommandation de Claude (pas une décision)** : seule une configuration où le prestataire n'a pas la main sur ses versements (Express, ou aucun tableau de bord) garantit « argent après la prestation » et la suspension en cas de réclamation ; Express demande beaucoup moins de travail que « aucun tableau de bord ». Mais Express n'est **pas prouvé obligatoire** : à confirmer en mode test (combinaisons de réglages acceptées par Stripe, frais réels, comportement des versements manuels).
+
+### N13.10 Ce que deviennent les questions de N12
+
+| Question | État au 30/11/2026 |
+|---|---|
+| Q1 Frais de carte et Connect | **Remplacée** par N13.2 (5 % au total, payés par le client) ; dépassements signalés |
+| Q2 Contestation perdue | **Décidée sur le principe** (N13.3) ; frais de 20 € à décider |
+| Q3 Express ou contrôles de plateforme | **Ouverte** (N13.9) |
+| Q4 Rendez-vous et travaux au-delà de ~85 jours | **Ouverte** (N13.8) |
+| Q5 Effet du clic [Prestation terminée] | **Décidée** : trace seulement (N13.4) |
+| Q6 Fin des travaux, solde impayé | **Décidée** (N13.5, N13.7), avec 2 points À PRÉCISER |
+| Q7 Qui traite une réclamation | **Décidée** : règles automatiques simples, puis professionnel externe (`RM-RECLAMATIONS.md`) |
+
+### N13.11 Déjà développé / prévu
+- **DÉJÀ DÉVELOPPÉ** (testé avec un faux Stripe seulement, jamais avec le vrai) : paiement direct + commission prélevée chez le prestataire, 30 min pour payer, versement 48 h après la fin, remboursements automatiques, paiement arrivé après annulation remboursé, clés uniques contre les doubles, relances du solde, [Travail terminé], « Signaler un problème » d'un devis.
+- **PRÉVU MAIS NON DÉVELOPPÉ** : 5 % payés par le client (N13.2), [Prestation terminée], réclamations et suspension, arrhes et solde gardés, contestations bancaires, remboursements et versements échoués, remboursement manuel, historique visible, configuration Stripe choisie.
+
+Sources ajoutées le 30/11/2026 : https://stripe.com/fr/pricing · https://stripe.com/fr/connect/pricing · https://docs.stripe.com/connect/disputes · https://docs.stripe.com/connect/account-balances · https://www.legifrance.gouv.fr/codes/id/LEGIARTI000035405951/2018-01-13 (article L112-12 du Code monétaire et financier) · https://www.inc-conso.fr/content/comment-payer-avec-sa-carte-bancaire-0
+
+---
+
+## N14. Décisions de Raphael du 03/12/2026 — nouveau modèle économique (remplace N13.2 et la commission prise à chaque paiement)
+
+> Écrit le 03/12/2026. **Documentation seulement : rien n'est construit.** Légende : **DÉCIDÉ** · **DÉJÀ DÉVELOPPÉ** · **PRÉVU** · **À VÉRIFIER (technique / juridique)** · **À DÉCIDER** · **REMPLACÉ**.
+
+### N14.1 Ce qui est remplacé
+| Ancienne règle | Où | Remplacée par |
+|---|---|---|
+| Commission de 5 % prélevée à chaque paiement par carte (`application_fee_amount`) | § « Commission de rafals » (02/10/2026), code `COMMISSION_POURCENT = 5` | Commission **facturée au prestataire une fois par mois** (N14.2) |
+| « Aucune commission sur les espèces » | idem | Commission aussi sur les paiements **hors Stripe**, avec justificatif (N14.3) |
+| **5 % de frais payés par le client**, frais Stripe compris (ex. 100 € → 105 €) | N13.2 (30/11/2026) | **ABANDONNÉ** : le client ne paie **aucun supplément** à rafals |
+| Arrhes « versées sans attendre » | § Mise en œuvre, `RM-DEVIS.md` | Déjà remplacé le 30/11/2026 (N13.6), confirmé le 03/12/2026 |
+- Conséquence heureuse : le risque juridique du « surcoût carte » (N13.2, article L112-12) **disparaît**, puisque le client ne paie plus rien en plus selon le moyen de paiement.
+
+### N14.2 Commission — DÉCIDÉ sur le principe
+- Le client **choisit son moyen de paiement** (carte, espèces, chèque, virement…).
+- Pour recevoir un paiement par carte, le prestataire doit avoir un **compte Stripe** relié (DÉJÀ DÉVELOPPÉ).
+- rafals **facture sa commission au prestataire une fois par mois**.
+- **Taux : À DÉCIDER.**
+- **Mode de règlement : À DÉCIDER** — prélèvement automatique ou facture à payer.
+- La facture mensuelle de commission existe déjà dans le code (R-2026-0001…, le 1er du mois, seulement sur les paiements par carte, et seulement si l'identité de rafals est remplie dans `.env`) : PARTIELLEMENT DÉVELOPPÉ.
+- Exemple 1 (taux fictif de 5 %, pour l'illustration seulement) : en novembre, Léa encaisse 800 € par carte et 200 € en espèces → facture du 01/12 : commission sur 1 000 €.
+- Exemple 2 : Karim n'a rien encaissé en novembre → pas de facture.
+- **Contradiction signalée (À DÉCIDER)** : N13.1 (30/11/2026) disait « la part de rafals est prélevée automatiquement » sur chaque paiement. Facturer une fois par mois veut dire que, sur un paiement par carte, rafals **ne prend plus rien au moment du paiement** (ou prend une avance ?). Deux possibilités : (a) aucune commission au paiement, tout est facturé le mois suivant ; (b) prélèvement automatique au paiement par carte + facture mensuelle récapitulative (ce que fait le code aujourd'hui), et facture à payer seulement pour les paiements hors Stripe.
+
+### N14.3 Paiements hors Stripe (espèces, chèque, virement) — DÉCIDÉ sur le principe
+- Le prestataire **fournit un justificatif** pour déclarer le paiement ; il sert à calculer la commission mensuelle.
+- Ce qui existe : le bouton [Payé…] (espèces, chèque, virement) crée une facture pour un prestataire avec SIRET (DÉJÀ DÉVELOPPÉ) ; aucun justificatif n'est demandé.
+- **À DÉCIDER** : forme du justificatif (photo du chèque ? reçu signé ? simple déclaration ?) ; que faire si le prestataire ne déclare rien (rafals ne peut pas vérifier un paiement en espèces).
+- **À VÉRIFIER JURIDIQUEMENT** : règles des paiements hors Stripe (plafond légal des espèces entre un professionnel et un particulier, preuve, commission sur une somme que rafals n'a pas vue).
+
+### N14.4 Versements — DÉCIDÉ (confirme N13.4 et N13.5)
+- **Rendez-vous** : [Prestation terminée] du client = confirmation, **pas de versement anticipé** ; versement automatique **48 h après la fin prévue**, sauf réclamation signalée avant le versement. Versement 48 h : DÉJÀ DÉVELOPPÉ (faux Stripe seulement) ; bouton et suspension : PRÉVU.
+- **Devis** : arrhes et solde restent sur le compte Stripe du prestataire jusqu'à la fin des travaux ; versés **ensemble 48 h après la fin**, sauf réclamation ; le prestataire clique [Travaux terminés] ; le client est averti et confirme ou signale un problème ; sans action du client, versement 48 h après la **date de fin prévue**, sauf réclamation. PRÉVU.
+- **Solde jamais payé** : rappels automatiques ; solde dû ; pas de versement tant qu'il n'est pas payé ; arrhes non versées tant que ce n'est pas résolu ; cas complexe → service humain externe. PRÉVU (rappels DÉJÀ DÉVELOPPÉS).
+- **Retards de travaux** : réglés entre client et prestataire ; rafals ne s'en mêle pas, **sous réserve de validation juridique**.
+- Toujours **À PRÉCISER** (N13.5) : travaux en retard sans clic à la date prévue ; clic avant la date prévue.
+
+### N14.5 Contestations bancaires (opposition du client à sa banque) — DÉCIDÉ sur le principe
+- Contestation perdue : le prestataire supporte le montant (**sous réserve de faisabilité juridique et technique**) ; rafals **restitue sa part de commission** ; frais de contestation **À VÉRIFIER auprès de Stripe** ; contestations répétées → suspension possible **après examen**.
+- Vérifié le 03/12/2026 sur https://docs.stripe.com/connect/disputes : en paiement direct, « Stripe tente toujours de débiter les montants contestés du solde du compte connecté » ; si ce n'est pas possible, « la responsabilité finale dépend de qui, de Stripe ou de la plateforme, est responsable des soldes négatifs ». Les frais de litige sont payés par la plateforme seulement si elle est désignée comme payeuse des frais (`controller.fees.payer = application`), sinon par le compte du prestataire. « Stripe ne rembourse pas automatiquement la commission de la plateforme » : la restitution est à faire par rafals.
+- Avec une commission **facturée chaque mois**, « restituer sa part » veut dire : un avoir sur la facture de commission (proposition de Claude, À DÉCIDER).
+
+### N14.6 Stripe Connect — AUCUNE FORMULE CHOISIE (comparaison mise à jour le 03/12/2026)
+Vérifié sur https://docs.stripe.com/connect/accounts et https://docs.stripe.com/connect/manual-payouts (03/12/2026). La page « accounts » précise qu'elle décrit les types **hérités** et renvoie vers un « guide de plateforme interactive » pour les nouvelles plateformes (Accounts v2) : à relire avant de construire.
+
+| Point demandé par Raphael | Tableau de bord complet (« Standard », code actuel) | Express | Aucun tableau de bord (« Custom ») |
+|---|---|---|---|
+| Contrôle des versements par rafals | Avec les « contrôles de plateforme » seulement ; le prestataire peut encore se verser lui-même (lu le 30/11/2026) | Oui : la plateforme fixe le calendrier | Oui : la plateforme gère calendrier et compte bancaire |
+| Suspendre un versement (réclamation) | Non garanti | Oui | Oui |
+| Remboursements | Possibles depuis rafals | Possibles ; la plateforme « gère les litiges et les remboursements » | Possibles |
+| Contestations (paiement direct) | Compte du prestataire | « Plateforme » (tableau Stripe) | « Plateforme » |
+| Soldes négatifs | Dépend du réglage ; la page ne tranche pas par type | idem | idem |
+| Frais | Pas de frais Connect pour rafals | Frais supplémentaires (2 €/compte actif/mois + 0,25 % + 0,10 € par versement, tarif lu le 30/11/2026) | Idem + tout l'espace du prestataire à construire |
+| Garde des fonds (travaux longs) | 90 jours au plus | 90 jours au plus | 90 jours au plus |
+
+- **Nouveau point lié au modèle du 03/12/2026** : si rafals ne prélève plus de commission au moment du paiement (N14.2 a), une formule où **la plateforme paie les frais de carte** (cas documenté d'Express) ferait payer à rafals les frais de chaque paiement **sans rien encaisser avant la facture du mois suivant**, et avec le risque que le prestataire ne paie pas sa facture. À peser dans le choix.
+- **Garde des fonds** : confirmé le 03/12/2026 sur la page officielle : « Vous devez verser les fonds dans le délai indiqué » : Thaïlande 10 jours, États-Unis 2 ans, **tous les autres pays 90 jours** (la France n'est pas citée, elle relève de « tous les autres pays » : déduction). **Ce qui se passe à 90 jours n'est pas décrit** sur cette page ; aucune différence par type de compte n'y figure. **À VÉRIFIER** auprès du support Stripe ou en mode test. Solutions pour les travaux longs : N13.8 (aucune choisie).
+- **Responsabilités de rafals** (à confirmer par un juriste) : avec Express ou Custom, rafals répond des litiges et des pertes ; avec le tableau de bord complet, c'est surtout le prestataire, mais rafals ne contrôle pas les versements.
+- **Recommandation de Claude (pas une décision)** : décider d'abord N14.2 (commission au paiement ou seulement en fin de mois), puis essayer Express et le tableau de bord complet avec contrôles en **mode test** avant de choisir.
+
+### N14.7 Questions ouvertes (paiements)
+1. Formule Stripe Connect. 2. Taux de commission. 3. Règlement de la commission (prélèvement ou facture). 4. Commission au paiement ou seulement en fin de mois (contradiction N14.2). 5. Justificatif hors Stripe et prestataire qui ne déclare pas. 6. Garde au-delà de 90 jours. 7. Frais de contestation. 8. Seuil de suspension après contestations répétées. 9. Règles juridiques des paiements hors Stripe et des contestations.

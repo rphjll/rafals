@@ -1,5 +1,7 @@
 # Administration de la plateforme — Règles métier (sujet 16)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Rédigé au lot 6.0 le 03/10/2026, **pendant l'absence de Raphael**. Tout ce qui est marqué 🟡 est un choix **proposé par Claude, à valider**. Ce qui existe déjà est rappelé avec son lot.
 
 ## Sans annonces (décision de Raphael du 04/10/2026 ; construit le 09/10/2026, lot 9.2)
@@ -65,3 +67,46 @@ Chaque décision de l'administrateur est déjà inscrite au journal des actions 
 - Une annonce retirée par l'administrateur n'est plus visible ; rien n'est effacé. **Le prestataire ne peut pas la remettre en ligne** (correction demandée par Raphael le 04/10/2026 : « j'ai suprimé l'annonce de paul mais il peut la remettre en ligne »).
   - Exemple : Paul clique [Republier] sur « Plomberie — 5 € » retirée par l'administrateur → bouton 🔒 : « Cette annonce a été retirée par l'administrateur de rafals : vous ne pouvez pas la remettre en ligne. »
   - Exemple : une annonce que Paul a retirée lui-même reste republiable comme avant.
+
+
+## Décisions de Raphael du 30/11/2026 (pas encore construites)
+- **Litiges — contradiction signalée** : le § « Litiges » plus haut dit « rafals met en relation mais ne décide pas d'un remboursement ». **Règle retenue désormais : `RM-RECLAMATIONS.md`** (réclamations simples traitées par des règles automatiques écrites ; litiges complexes transmis à un professionnel externe ; Raphael n'intervient pas personnellement ; l'IA ne décide jamais seule). PRÉVU MAIS NON DÉVELOPPÉ.
+- **Bloquer ou suspendre un client — DÉCIDÉ ET VALIDÉ** : l'administrateur pourra bloquer ou suspendre un compte client, notamment après plusieurs signalements (mêmes règles de respect pour tous). PRÉVU MAIS NON DÉVELOPPÉ : aujourd'hui seul un prestataire peut être bloqué ; demande un changement de la base (MLD à valider). **À DÉCIDER PLUS TARD** : seuil de signalements, durée, effet sur ses demandes et rendez-vous en cours.
+- **Outils d'administration des paiements — DÉCIDÉ (direction A, `RM-PAIEMENTS.md` § N2 et N8)** : contestations bancaires, versements échoués, remboursements échoués, **remboursement manuel** (total ou partiel, motif, journal), suspension d'un versement, historique de chaque paiement. PRÉVU MAIS NON DÉVELOPPÉ. L'onglet « Paiements » actuel ne fait que lister (DÉJÀ DÉVELOPPÉ).
+- **Écrans encore absents** (constat de l'audit du 30/11/2026) : lire une conversation signalée (le serveur sait le faire), lire les retours « Un problème ? Une idée ? », lire le journal des actions.
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+> Légende : **DÉJÀ DÉVELOPPÉ** · **PARTIELLEMENT DÉVELOPPÉ** · **PRÉVU** · **À ÉTUDIER**. Règle de travail : ne pas recréer une fonction qui existe déjà.
+
+### Principes
+- L'administrateur **ne prend pas lui-même les décisions de remboursement** dans les litiges complexes (`RM-RECLAMATIONS.md`) ; il ne tranche plus les absences.
+- **REMPLACÉ** : « Litiges 🟡 » (03/10/2026) et l'onglet « Absences contestées » comme lieu de décision.
+
+### Signalements de clients — DÉCIDÉ
+- 5 signalements **ne suspendent pas** automatiquement.
+- À partir de **5 signalements venant de 5 comptes différents**, l'administrateur reçoit une notification ; il examine et décide.
+- Plusieurs signalements d'**une même personne** comptent pour un seul.
+- L'IA peut toutefois suspendre ou bannir si le problème est assez grave (`RM-IA.md` § 2.1).
+- Ex. Marie D. est signalée 3 fois par Karim et 2 fois par Léa → 2 comptes différents → pas encore de notification.
+- **À ÉTUDIER** : comment on signale un client aujourd'hui (seulement via une conversation signalée ; il n'y a pas de bouton « Signaler ce client ») ; « Bloquer un client » n'existe pas (PRÉVU, MLD).
+- **REMPLACE** la décision du 30/11/2026 « bloquer un client après plusieurs signalements » sur le seuil : notification à 5 comptes différents, décision humaine.
+
+### Espaces de l'administrateur : ce qui existe et ce qui manque
+| Espace | Existe (vérifié le 30/11/2026) | Manque | État |
+|---|---|---|---|
+| Comptes : fiches détaillées, suspension, blocage | Liste des comptes + rôle administrateur ; blocage d'un **prestataire** | Fiche détaillée, suspension / blocage d'un client, « en attente de vérification » | PARTIELLEMENT DÉVELOPPÉ |
+| Demandes et réservations | « Cacher une demande » (signalement) ; absences contestées | Onglet dédié (liste, recherche, détail) | PARTIELLEMENT DÉVELOPPÉ |
+| Statistiques détaillées | Tableau de bord (chiffres du mois) | Statistiques plus détaillées (lesquelles : À ÉTUDIER) | PARTIELLEMENT DÉVELOPPÉ |
+| Promotions et réductions | Rien | Liste des réductions, retrait (`RM-PROMOTIONS.md`) | PRÉVU |
+| Litiges | « Problèmes de devis » (marquer traité) | Suivi des dossiers : état, échanges avec le service humain externe | PRÉVU |
+| Conversations signalées | Serveur seulement (`GET /api/admin/conversations/{id}`) | Écran de lecture | PARTIELLEMENT DÉVELOPPÉ |
+| Retours « Un problème ? Une idée ? » | Stockés en base | Écran de lecture | PRÉVU |
+| Alertes IA et textes marqués injurieux | Rien (aucune trace des refus ; seuls les retours gardent « injurieux ») | Écran + garder une trace des refus et suspensions de l'IA | PRÉVU |
+| Journal des actions | Tout est écrit (`journal_action`, 1 101 lignes au 30/11) | Écran de consultation | PARTIELLEMENT DÉVELOPPÉ |
+| Communications aux utilisateurs | Rien | Envoi, historique (`RM-NOTIFICATIONS.md`) | PRÉVU |
+| Avis signalés | Onglet existant | **À retirer** : plus de signalement des avis (`RM-AVIS.md`, 03/12/2026) | REMPLACÉ |
+| Paiements | Liste en lecture seule | Contestations, versements échoués, outil pour **appliquer** un remboursement décidé | PARTIELLEMENT DÉVELOPPÉ |
+
+### Notifications des clients d'un prestataire suspendu
+Dans l'onglet Notifications (`RM-NOTIFICATIONS.md` § 3).

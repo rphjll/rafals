@@ -1,5 +1,7 @@
 # Règle métier — Avis (sujet 09)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Validé et formalisé le 30/09/2026 (lot 4.0).
 
 ## Objectif
@@ -109,3 +111,44 @@ Construit : noter un client, modifier et retirer son avis (serveur), page publiq
 - **Compte fermé** : la page publique répond « Cette personne n'est pas (ou plus) sur rafals. » ; on ne peut plus la noter.
 - **La carte « noter »** apparaît pour chaque rendez-vous tenu des 30 derniers jours entre les deux personnes ; elle reste, grisée (« avis laissé »), jusqu'à la fin des 30 jours.
 - **Pas encore fait** : écran d'administration des avis sur un client signalés ; modifier ou retirer son avis à l'écran ; ces avis dans « Télécharger mes données ».
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+> Légende : **DÉJÀ DÉVELOPPÉ** · **PRÉVU** · **À DÉCIDER** · **REMPLACÉ**. Ce qui suit l'emporte sur les parties plus haut quand c'est différent.
+
+### Gardé (DÉJÀ DÉVELOPPÉ)
+Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le rendez-vous ; rappel le lendemain ; modifier dans les 30 jours ; réponse publique du prestataire ; nom affiché « Thomas B. ».
+
+### Réponses façon réseaux sociaux — PRÉVU
+- **Tout le monde peut répondre** ; réponses **imbriquées** en fils ; **pas de limite** de nombre.
+- Une partie des réponses, puis **[Afficher plus]** pour charger la suite.
+- Chacun **modifie ou supprime ses propres réponses**.
+- **REMPLACÉ** : « une seule réponse par avis » (prestataire et client).
+- **À DÉCIDER** : « tout le monde » = toute personne **connectée** (proposition de Claude : oui, il faut un compte pour écrire) ; profondeur des fils (réponse à une réponse : sans limite ?).
+
+### Supprimer un avis — PRÉVU
+- Le client peut **modifier ou supprimer** son avis **dans les 30 jours**, même s'il a des réponses.
+- Avis supprimé : il disparaît, **les réponses restent visibles**, « **Avis supprimé** » s'affiche à sa place.
+- **À DÉCIDER (contradiction signalée)** : la règle du 30/09/2026 permettait de **retirer** un avis **à tout moment** ; la décision du 03/12/2026 parle de « dans les 30 jours ». Après 30 jours, peut-on encore le supprimer ?
+- Ex. Thomas B. supprime le 10/10 son avis du 02/10 ; la réponse de Karim reste sous « Avis supprimé ».
+
+### Plus de signalement des avis — PRÉVU (suppression d'une fonction)
+- **REMPLACÉ** : « Signaler un avis : l'administrateur décide » (30/09/2026), et le signalement des avis reçus par un client (04/10/2026). Plus de bouton « Signaler » sur les avis ni sur les réponses ; plus de modération d'avis déclenchée par un signalement.
+- **DÉJÀ DÉVELOPPÉ aujourd'hui** (à retirer par un futur lot) : boutons de signalement, onglet « Avis signalés » de l'administration.
+- Les avis négatifs restent autorisés.
+
+### Filtre des insultes — PRÉVU (nouveau message)
+- ⚠️ « **Votre avis contient des mots injurieux. Veuillez modifier votre texte avant de le publier.** » ; publication bloquée jusqu'à correction ; même règle pour les réponses ; l'IA ne supprime rien et ne sanctionne pas le compte (`RM-IA.md` § 2.2). Le filtre (liste + Detoxify) est DÉJÀ DÉVELOPPÉ ; seul le texte affiché change.
+
+### Note et classement — PRÉVU
+- **REMPLACÉ** : la note pondérée avec **5 avis fictifs à 4 ★** (`RM-RECHERCHE.md`, réglages `RECHERCHE_AVIS_FICTIFS = 5`, `RECHERCHE_NOTE_FICTIVE = 4`, toujours dans le code). La moyenne se calcule **seulement sur de vrais avis**.
+- À égalité : vraie note, puis **nombre d'avis**.
+- Badge **« Nouveau »** gardé. Vérifié dans le code le 03/12/2026 (`services/recherche.py`, `nouveau`) : il signifie « **aucun avis visible** » (0 avis), pas « inscrit récemment ».
+
+### Pastilles de comportement — PRÉVU, seuils À DÉCIDER
+- Indicateurs **factuels, automatiques, positifs seulement** (comme sur Vinted) ; pas de pastille négative ni d'avertissement public. Ils évoluent selon le comportement **récent**.
+- Prestataires, ex. : « Répond rapidement », « Respecte les délais ».
+- Clients, premières idées : « Répond rapidement », « Annule rarement », « Respecte ses rendez-vous », « Confirme rapidement la fin des prestations ».
+- Propositions de calcul de Claude (**pas des décisions**) : « Répond rapidement » = réponse médiane de moins de 2 h sur les 90 derniers jours, au moins 5 occasions ; « Annule rarement » = moins de 1 annulation tardive sur 10 rendez-vous sur 6 mois ; pastille retirée sans bruit quand la condition n'est plus remplie.
+- Influence sur le classement des prestataires : **À ÉTUDIER** (piste de Claude : départager seulement à note égale, pour ne pas écraser les avis).
+- **Contradiction signalée (À DÉCIDER)** : aujourd'hui le compteur « N absences sans prévenir » est **affiché publiquement** sur la page d'un prestataire et montré aux prestataires pour un client (`RM-RENDEZ-VOUS.md`, DÉJÀ DÉVELOPPÉ). C'est un avertissement public négatif, contraire à « positives uniquement ».

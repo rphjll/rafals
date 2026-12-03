@@ -1,5 +1,7 @@
 # Règle métier — Comptes et connexion (sujet 01)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Validé et formalisé le 27/09/2026 (phase 6 du démarrage).
 
 ## Objectif
@@ -81,3 +83,58 @@ Aucune pour ce sujet.
 ## Après l'audit du 14/11/2026 (corrections de Claude, à confirmer par Raphael)
 - Inscription et « Mes informations » : adresse mail bien formée, téléphone avec au moins 9 chiffres, prénom et nom de 60 caractères au plus sans « < » ni « > », 120 ans au plus, mot de passe de 200 caractères au plus.
 - Mot de passe trop facile refusé : un ou deux caractères répétés (« aaaaaaaaaa »), une suite de chiffres (« 1234567890 »), ou un mot de passe très courant (« Motdepasse1 », « azertyuiop »).
+
+## Sécurité des comptes — décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+> Légende : **DÉJÀ DÉVELOPPÉ** · **PRÉVU** · **À ÉTUDIER / À DÉCIDER** · **REMPLACÉ**. Valeurs actuelles lues dans `backend/app/reglages.py` et `services/comptes.py` le 03/12/2026.
+
+| Sujet | Aujourd'hui dans le code | Décision du 03/12/2026 | État |
+|---|---|---|---|
+| Longueur du mot de passe | 10 à 200 caractères | **6 à 200 caractères** | REMPLACÉ, PRÉVU |
+| Mots de passe « trop simples » refusés (`trop_simple`) | Oui | **Aucune autre règle de complexité** | REMPLACÉ, PRÉVU |
+| Erreurs de connexion | 5 erreurs → 15 min de blocage | 10 premières erreurs sans blocage ; à la 10e, **1 minute** ; puis durée **croissante**, comme sur un téléphone ; **e-mail** à chaque blocage | REMPLACÉ, PRÉVU ; progression À ÉTUDIER |
+| E-mail de vérification à l'inscription | Obligatoire pour réserver ou publier | Obligatoire (gardé) | DÉJÀ DÉVELOPPÉ |
+| Double authentification | Non | **Activée par défaut pour tous**, désactivable / réactivable dans Paramètres ; 2e vérification à chaque connexion si activée | PRÉVU ; méthodes À ÉTUDIER |
+| Durée de session | 30 jours | **6 mois** | REMPLACÉ, PRÉVU |
+| Appareils connectés | Le navigateur est noté à la connexion (`session`), rien à l'écran | Petite pastille **« Appareils connectés »** en haut ; liste ; déconnecter un appareil ; pas de grande page | PRÉVU |
+| Changement de mot de passe (connecté) | **N'existe pas** (seulement « mot de passe oublié ») | Toutes les autres sessions déconnectées + **e-mail de confirmation** | PRÉVU |
+| Nouvelle connexion depuis un nouvel appareil | Rien | **E-mail seulement**, pas de notification rafals | PRÉVU |
+| Changement d'adresse e-mail | **N'existe pas** (« plus tard », 29/09/2026) | Mot de passe actuel demandé ; ancienne adresse prévenue ; e-mail de confirmation à la nouvelle | PRÉVU |
+| Lien de vérification | 7 jours, une seule fois | **24 h**, une seule fois, **30 s** entre deux demandes, **l'ancien lien devient invalide** dès qu'un nouveau part | REMPLACÉ, PRÉVU (aujourd'hui un nouveau lien n'invalide pas l'ancien, aucune attente) |
+| Lien « mot de passe oublié » | 1 h, une seule fois ; tous les appareils déconnectés après le changement | 1 h, une seule fois, **30 s** entre deux demandes, l'ancien lien invalide | PARTIELLEMENT DÉVELOPPÉ |
+| Perte d'accès à l'e-mail | Rien | Récupération « à la manière de Google », **sans SMS**, **sans codes de récupération** | À ÉTUDIER |
+| Limite par adresse IP | Aucune | **Pas pour l'instant** (risques à signaler seulement) | DÉCIDÉ |
+| Jeton anti-falsification (CSRF) | Aucun ; cookie `SameSite=Lax` + envois en JSON | Analyse d'abord, aucune modification décidée | À ÉTUDIER (ci-dessous) |
+
+Exemples :
+- `soleil` (6 caractères) devient accepté ; `azertyuiop` aussi (plus de refus des mots de passe courants).
+- Julie se trompe 10 fois : bloquée 1 minute + e-mail ; 11e erreur : bloquée plus longtemps (ex. 5 minutes : valeur à décider).
+
+### Progression du blocage — À ÉTUDIER (propositions de Claude, pas des décisions)
+- Façon des téléphones : après la 10e erreur 1 min, puis 5 min, 15 min, 1 h, plafond 1 h ou 24 h.
+- Exemple de suite : erreurs 10 → 1 min ; 11 → 5 min ; 12 → 15 min ; 13 et plus → 1 h. Le compteur revient à zéro après une connexion réussie.
+- Risque signalé : sans limite par adresse IP, un pirate peut essayer 10 mots de passe **sur chaque compte** ; avec des mots de passe de 6 caractères sans règle, c'est un vrai risque. La double authentification par défaut le réduit fortement.
+- Risque inverse : un pirate peut faire bloquer exprès le compte de quelqu'un (blocage croissant). Le plafond limite la gêne.
+
+### Méthodes de double authentification — À ÉTUDIER
+- Code à 6 chiffres par **e-mail** : simple, gratuit ; mais si la boîte mail est piratée, les deux étapes tombent.
+- **Application d'authentification** (Google Authenticator, Microsoft Authenticator…) : gratuit, plus sûr ; demande une installation et une solution en cas de téléphone perdu.
+- Clés d'accès (*passkeys*) : très sûres, plus complexes à construire.
+- Pas de SMS (cohérent avec la récupération sans SMS, et coûteux).
+- Proposition de Claude : e-mail par défaut, application d'authentification au choix.
+
+### Récupération sans accès à l'e-mail — À ÉTUDIER
+Ce que Google décrit (pages lues le 03/12/2026 : https://support.google.com/accounts/answer/7299973 et https://support.google.com/accounts/answer/183723) : répondre au plus de questions possible ; utiliser un **appareil et un lieu habituels** ; donner le **dernier mot de passe** dont on se souvient (ou un ancien) ; une **adresse e-mail de secours** liée au compte ; un **contact de récupération** (utilisable 7 jours après son acceptation) ; pendant 7 jours après un changement, des codes peuvent partir vers les anciennes informations. Google utilise aussi un téléphone de récupération, **écarté** par Raphael (pas de SMS).
+Non trouvé sur ces pages : date de création du compte, questions secrètes, délai d'attente général. **Rien n'est inventé ici.**
+Pistes pour rafals (Claude, **pas des décisions**) : adresse e-mail de secours ; reconnaissance d'un appareil déjà connecté (session de 6 mois encore valide) ; ancien mot de passe ; informations que seul le titulaire connaît (dernier rendez-vous, dernier prestataire réservé) ; délai d'attente avec e-mail à l'ancienne adresse avant de changer quoi que ce soit ; en dernier recours, vérification par l'administrateur.
+
+### Protection CSRF — analyse (aucune modification faite)
+- Constat (code relu) : cookie de session `HttpOnly`, `SameSite=Lax` ; le serveur reçoit du JSON. Avec `SameSite=Lax`, un autre site ne peut pas envoyer le cookie sur une requête `POST` faite en arrière-plan ; un formulaire HTML d'un autre site ne sait pas envoyer du JSON avec le bon type sans être bloqué par le navigateur.
+- Risques qui restent : (1) une adresse qui accepterait un envoi « formulaire » au lieu de JSON ; (2) une action déclenchée par un `GET` ; (3) un sous-domaine de rafals compromis (les sites vitrines `*.rafals.fr` prévus sont « même site » au sens de SameSite) ; (4) un vieux navigateur.
+- Ce qu'il faudrait vérifier : toutes les adresses qui modifient quelque chose sont en `POST`/`PUT`/`DELETE` et exigent du JSON ; aucune ne change rien en `GET`.
+- Options : contrôle de l'en-tête `Origin` (simple, sans changer les écrans) ; jeton CSRF (« double envoi ») ; passer à `SameSite=Strict` (gêne : un lien venu d'un e-mail arrive déconnecté).
+- **Faisable par Claude sans intervention de Raphael ?** Le contrôle d'`Origin` touche le serveur seulement, mais c'est une zone « connexion et sécurité » : il demande l'accord de Raphael (et la routine du soir n'a pas le droit d'y toucher). **Recommandation de Claude** : contrôle d'`Origin` avant les sites vitrines ; aucune modification décidée.
+
+### HTTPS et `COOKIE_SECURISE=oui`
+- Aujourd'hui `COOKIE_SECURISE` vaut « non » par défaut (`config.py`) : normal sur le PC, qui n'a pas de HTTPS. **Le mettre à « oui » sur le PC empêcherait de se connecter** (le navigateur refuserait d'envoyer le cookie en HTTP).
+- Il doit être mis à « oui » **sur le serveur en ligne**, avec HTTPS, à la mise en ligne (lot 13.4). **Non modifié** le 03/12/2026 : tâche limitée à la documentation, et pas de serveur en ligne.

@@ -95,3 +95,9 @@ Bord vert tant qu'elle attend une réponse, grisée ensuite. De haut en bas :
 
 ## Notes et carte « Rendez-vous passé » (ajoutées le 12/10/2026, lot 8.6)
 Sous le nom, en haut du fil : « 4,8 ★ · 6 avis » et le lien « Voir les avis ». Dans le fil : la carte « Rendez-vous passé · … — Comment ça s'est passé avec Marie D. ? [Noter Marie D.] · encore 25 jours ». Détail : `RM-AVIS-CLIENTS-IHM.md`.
+
+## Écrans : changements décidés le 03/12/2026 (pas construits)
+> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
+- Plus de texte libre ni de photos envoyés par les utilisateurs : la Messagerie ne contient que les étapes de la demande et de la réservation, avec des messages préprogrammés (contenu À ÉTUDIER avec Claude) (`RM-MESSAGERIE.md`, 03/12/2026).
+- Deux onglets : « Messagerie » et « Notifications » (`RM-NOTIFICATIONS.md`).
+- Le champ de saisie, l'envoi de photos et « Supprimer un message » (DÉJÀ DÉVELOPPÉS) deviennent sans objet : à retirer par un futur lot.

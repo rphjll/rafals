@@ -52,17 +52,21 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 27/11/2026. 89 lots, du niveau 0 au niveau 16, et 17 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 03/12/2026. 124 lots, du niveau 0 au niveau 19, et 18 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="53 faits, 38 à vérifier, 1 en cours, 14 à faire">
-    <span class="fait" style="width:50%"></span><span class="verifier" style="width:35.84905660377358%"></span><span class="cours" style="width:0.9433962264150944%"></span><span class="faire" style="width:13.20754716981132%"></span>
+  <div class="barre" role="img" aria-label="53 faits, 40 à vérifier, 1 en cours, 48 à faire">
+    <span class="fait" style="width:37.32394366197183%"></span><span class="verifier" style="width:28.169014084507044%"></span><span class="cours" style="width:0.7042253521126761%"></span><span class="faire" style="width:33.80281690140845%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
-    <button type="button" data-f="tout" aria-pressed="true">Tout <b>106</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>14</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>1</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>38</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
+    <button type="button" data-f="tout" aria-pressed="true">Tout <b>142</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>48</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>1</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>40</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Documentation mise à jour (décisions du 03/12)</span><span class="type">Documentation</span><p>Demande du 03/12/2026 : mettre toute la documentation à jour avec les nouvelles décisions (demandes publiques, messagerie sans texte libre, commission mensuelle, réclamations, IA, sécurité, avis, promotions, agences). Fait : audit (révision 3, § 18 et 19) et sa copie en ligne, présentation, suivis, 17 règles, 3 nouvelles règles (IA, promotions, notifications), 22 fiches d’écran, niveau 19. Aucun code, aucune configuration, aucune base modifiés. À relire par Raphael.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">—</td>
   <td><span class="titre">Supprimer un message envoyé</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 26/11/2026 : clic droit (ordinateur) ou appui long (téléphone) sur son message → Supprimer. Choix de Raphael : disparaît chez les deux (« Message supprimé »), à tout moment ; texte gardé caché pour l’administrateur si la conversation est signalée. MLD validé, schema_v38 lancé (rubrique message.supprime_le). Construit le 26/11/2026 : menu « Supprimer », fenêtre de confirmation, bulle grise « Message supprimé », pas de mail ni de compteur rouge. 24 tests de la messagerie passent (6 nouveaux). À vérifier à l’écran par Raphael.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
@@ -489,12 +493,12 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="etat"><span class="badge verifier">À vérifier</span><small>26/11/2026</small></td>
 </tr><tr data-etat="faire">
   <td class="lot">16.5</td>
-  <td><span class="titre">Connexion par lien (à décider)</span><span class="type">Serveur + Écrans</span><p><b>Connexion par lien dans un mail</b>, à côté du mot de passe</p></td>
-  <td class="etat"><span class="badge faire">À faire</span><small>à décider</small></td>
+  <td><span class="titre">Connexion par lien (abandonné)</span><span class="type">Serveur + Écrans</span><p><b>Connexion par lien dans un mail</b>, à côté du mot de passe</p></td>
+  <td class="etat"><span class="badge faire">À faire</span><small>abandonné</small></td>
 </tr><tr data-etat="faire">
   <td class="lot">16.6</td>
-  <td><span class="titre">Inscription en 2 champs (à décider)</span><span class="type">Écrans + Serveur</span><p><b>Inscription en 2 champs</b> (mail et prénom), le reste demandé au moment où il sert</p></td>
-  <td class="etat"><span class="badge faire">À faire</span><small>à décider</small></td>
+  <td><span class="titre">Inscription en 2 champs (abandonné)</span><span class="type">Écrans + Serveur</span><p><b>Inscription en 2 champs</b> (mail et prénom), le reste demandé au moment où il sert</p></td>
+  <td class="etat"><span class="badge faire">À faire</span><small>abandonné</small></td>
 </tr><tr data-etat="faire">
   <td class="lot">16.7</td>
   <td><span class="titre">Une phrase au plus sous chaque titre</span><span class="type">Écrans</span><p><b>Une phrase au plus sous chaque titre</b> : sur les pages qui ont 2 ou 3 phrases d'explication en haut, garder la plus utile. Ex. retirer « Une seule conversation par personne : tous vos échanges au même endroit. » de Messages, la liste le montre déjà</p></td>
@@ -502,6 +506,149 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 </tr><tr data-etat="faire">
   <td class="lot">16.8</td>
   <td><span class="titre">Un seul bouton principal par écran</span><span class="type">Écrans</span><p><b>Un seul bouton principal par écran</b> : le bouton principal en couleur, les autres en simples liens. Ex. sur une demande, [Faire une proposition] en vert, « Signaler » ou « Voir le profil » en petits liens gris (comme « ou un devis »)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr></tbody></table></div></section>
+  <section><header><h2><span>Niveau 17</span>Paiement par carte sûr</h2><span class="avance">0 fait sur 10</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">17.1</td>
+  <td><span class="titre">Étude des comptes Express</span><span class="type">Étude</span><p>Comptes prestataires en mode <b>Express</b> : rafals décide vraiment des versements ; en contrepartie rafals répond des pertes et des contestations, paie les frais de Stripe et 2 € par prestataire payé dans le mois + 0,25 % et 0,10 € par versement (tarif France, à revérifier) ; paiements « destination » conseillés par Stripe</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.2</td>
+  <td><span class="titre">Passage à Express</span><span class="type">Serveur</span><p>Passage à Express : création du compte, page de paiement « destination », remboursements avec reprise de l'argent chez le prestataire, versements</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.3</td>
+  <td><span class="titre">Essai Stripe en mode test</span><span class="type">Essai</span><p>Parcours complet avec les clés de <b>test</b> de Stripe : relier un compte, payer, rembourser, verser, messages de Stripe (déclarés « Connect »), via Stripe CLI</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.4</td>
+  <td><span class="titre">Contestations bancaires</span><span class="type">Base + Serveur + Écrans</span><p><b>Contestations bancaires</b> (opposition du client à sa banque) : rafals prévenu, paiement marqué, administrateur informé</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.5</td>
+  <td><span class="titre">Versements échoués</span><span class="type">Serveur + Écrans</span><p><b>Versements échoués</b> (RIB faux, compte fermé) : rafals prévenu, prestataire averti, nouvel essai</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.6</td>
+  <td><span class="titre">Remboursement manuel</span><span class="type">Serveur + Écrans</span><p><b>Remboursement manuel</b> par l'administrateur (total ou partiel, avec motif, au journal)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.7</td>
+  <td><span class="titre">Prestation terminée et réclamation</span><span class="type">Base + Serveur + Écrans</span><p><b>[Prestation terminée]</b> pour le client (facultatif, <b>trace seulement, aucun versement anticipé</b>) ; versement automatique 48 h après la fin prévue ; <b>réclamation</b> avant le versement = versement suspendu (décision de Raphael du 30/11/2026, <code>RM-PAIEMENTS.md</code> § N13.4)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.8</td>
+  <td><span class="titre">Arrhes gardées jusqu’à la fin</span><span class="type">Serveur + Écrans</span><p><b>Devis</b> : [Travaux terminés] → client prévenu → [Prestation terminée] ou réclamation → versement automatique 48 h après la <b>date de fin prévue</b> ; <b>arrhes et solde gardés</b> et versés ensemble ; solde jamais payé : rappels, arrhes non versées, professionnel externe (<code>RM-PAIEMENTS.md</code> § N13.5 à N13.7)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.9</td>
+  <td><span class="titre">Réclamations et litiges</span><span class="type">Base + Serveur + Écrans</span><p><b>Réclamations</b> : [Faire une réclamation] sur un rendez-vous ou un devis, version du prestataire, cas simples automatiques, litiges complexes transmis à un professionnel externe (aucun partenaire choisi), l'IA ne décide jamais seule (décision de Raphael du 30/11/2026, <code>RM-RECLAMATIONS.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">17.10</td>
+  <td><span class="titre">5 % payés par le client (abandonné)</span><span class="type">Serveur + Écrans</span><p><b>5 % de frais au total payés par le client</b>, frais Stripe compris (ex. 100 € → 105 €) ; remplace la commission prise chez le prestataire (décision de Raphael du 30/11/2026, <code>RM-PAIEMENTS.md</code> § N13.2)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span><small>abandonné</small></td>
+</tr></tbody></table></div></section>
+  <section><header><h2><span>Niveau 18</span>Autres décisions de l'audit du 30/11/2026</h2><span class="avance">0 fait sur 6</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="faire">
+  <td class="lot">18.1</td>
+  <td><span class="titre">Plusieurs établissements</span><span class="type">Base + Serveur + Écrans</span><p><b>Plusieurs établissements</b> : une fiche par établissement (profil public, avis, horaires, disponibilités, statistiques), toutes gérées depuis un même compte (<code>RM-PRESTATAIRES.md</code>, fin)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">18.2</td>
+  <td><span class="titre">Bloquer ou suspendre un client</span><span class="type">Base + Serveur + Écrans</span><p><b>Bloquer ou suspendre un client</b> dans l'administration, notamment après plusieurs signalements (<code>RM-ADMINISTRATION.md</code>, fin)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">18.3</td>
+  <td><span class="titre">Retirer « Location de matériel de fête »</span><span class="type">Base</span><p><b>Retirer « Location de matériel de fête »</b> du catalogue (erreur : pas de location de matériel) (<code>RM-METIERS.md</code>, fin)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">18.4</td>
+  <td><span class="titre">Réductions des prestataires</span><span class="type">Règles + Serveur + Écrans</span><p><b>Promotions</b> : réductions offertes par les prestataires aux clients (la mise en avant payante est déjà le lot 10.5)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">18.5</td>
+  <td><span class="titre">Heures en outre-mer</span><span class="type">Serveur + Écrans</span><p><b>Heures locales en outre-mer</b> (aujourd'hui tout est à l'heure de Paris) et couverture réelle des services</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">18.6</td>
+  <td><span class="titre">IA : recommandations et analyses</span><span class="type">Règles</span><p><b>IA</b> : recommandations et analyses (la détection des textes injurieux existe ; le métier deviné par l'IA est le niveau 12) ; plusieurs IA possibles</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr></tbody></table></div></section>
+  <section><header><h2><span>Niveau 19</span>Décisions de Raphael du 03/12/2026</h2><span class="avance">0 fait sur 19</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="faire">
+  <td class="lot">19.1</td>
+  <td><span class="titre">Page publique « Demandes » classée</span><span class="type">Serveur + Écrans</span><p><b>Page publique « Demandes »</b> classée pour chaque prestataire (métier, zone, date, récence) ; plus de limite de 10 réponses (<code>RM-DEMANDES.md</code>, 03/12/2026)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.2</td>
+  <td><span class="titre">Messagerie sans texte libre</span><span class="type">Base + Serveur + Écrans</span><p><b>Messagerie sans texte libre</b> : étapes et messages préprogrammés (<code>RM-MESSAGERIE.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.3</td>
+  <td><span class="titre">Onglet Notifications</span><span class="type">Base + Serveur + Écrans</span><p><b>Onglet « Notifications »</b> : non lues en gras, pastille, tout marquer comme lu, supprimer (<code>RM-NOTIFICATIONS.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.4</td>
+  <td><span class="titre">Communications de l’administrateur</span><span class="type">Base + Serveur + Écrans</span><p><b>Communications de l'administrateur</b> (un, plusieurs, tous les clients, tous les prestataires ; notification et / ou e-mail ; historique)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.5</td>
+  <td><span class="titre">Commission mensuelle du prestataire</span><span class="type">Base + Serveur + Écrans</span><p><b>Commission facturée au prestataire chaque mois</b>, aussi sur les paiements hors Stripe avec justificatif (<code>RM-PAIEMENTS.md</code> § N14)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.6</td>
+  <td><span class="titre">Document créé à l’accord</span><span class="type">Serveur + Écrans</span><p><b>Document créé quand les deux ont accepté</b> : facture (pro) ou reçu adapté (non pro), jamais « payé » avant paiement (<code>RM-FACTURES.md</code>) ; remplace en partie 15.1</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.7</td>
+  <td><span class="titre">Sécurité des comptes</span><span class="type">Serveur + Écrans</span><p><b>Sécurité</b> : mot de passe 6 à 200, blocage à la 10e erreur (1 min puis croissant) + e-mail, session 6 mois, « Appareils connectés », liens 24 h / 1 h avec 30 s d'attente et ancien lien invalide (<code>RM-COMPTES.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.8</td>
+  <td><span class="titre">Double authentification, mot de passe et e-mail</span><span class="type">Base + Serveur + Écrans</span><p><b>Double authentification</b> par défaut ; changer son mot de passe et son e-mail une fois connecté ; e-mail à chaque nouvel appareil</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.9</td>
+  <td><span class="titre">Récupérer son compte sans e-mail</span><span class="type">Règles</span><p><b>Récupérer son compte sans accès à l'e-mail</b> (à la manière de Google, sans SMS ni codes)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.10</td>
+  <td><span class="titre">Avis : fils de réponses, vraie moyenne</span><span class="type">Base + Serveur + Écrans</span><p><b>Avis</b> : réponses en fils, « Avis supprimé », plus de signalement, vraie moyenne sans avis fictifs, nouveau message d'injure (<code>RM-AVIS.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.11</td>
+  <td><span class="titre">Pastilles de comportement</span><span class="type">Serveur + Écrans</span><p><b>Pastilles de comportement</b> positives (prestataires et clients)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.12</td>
+  <td><span class="titre">Absences sans sanction automatique</span><span class="type">Serveur + Écrans</span><p><b>Absences</b> : plus de sanction après 3 absences, cas simples automatiques, cas complexes au service externe (<code>RM-RENDEZ-VOUS.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.13</td>
+  <td><span class="titre">Modération IA et suspension</span><span class="type">Base + Serveur + Écrans</span><p><b>Modération IA</b> qui peut suspendre : « En attente de vérification », e-mail + notification, vérification humaine ; clients d'un prestataire suspendu prévenus (<code>RM-IA.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.14</td>
+  <td><span class="titre">Agent personnel IA</span><span class="type">Règles + Serveur + Écrans</span><p><b>Agent personnel IA</b> facultatif (désactivé par défaut, mémoire effaçable, n'agit jamais à la place de l'utilisateur)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.15</td>
+  <td><span class="titre">Téléphone et e-mail publics au choix</span><span class="type">Base + Serveur + Écrans</span><p><b>Coordonnées publiques au choix du prestataire</b> (téléphone, e-mail)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.16</td>
+  <td><span class="titre">Fermeture des comptes</span><span class="type">Serveur + Écrans</span><p><b>Fermeture des comptes</b> : jamais automatique pour un prestataire ; bloquée tant que quelque chose reste à régler (<code>RM-CLIENTS.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.17</td>
+  <td><span class="titre">Écrans d’administration manquants</span><span class="type">Écrans</span><p><b>Écrans d'administration</b> manquants : journal, conversations signalées, retours, alertes IA, fiches de comptes, demandes et réservations, statistiques (<code>RM-ADMINISTRATION.md</code>)</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.18</td>
+  <td><span class="titre">Entreprises à plusieurs agences</span><span class="type">Base + Serveur + Écrans</span><p><b>Entreprises à plusieurs agences</b> (complète 18.1) : un SIRET et une facture par agence, employés, Stripe commun ou séparé</p></td>
+  <td class="etat"><span class="badge faire">À faire</span></td>
+</tr><tr data-etat="faire">
+  <td class="lot">19.19</td>
+  <td><span class="titre">Routine du soir</span><span class="type">Serveur + Écrans</span><p><b>Routine du soir</b> (complète 13.2-13.3) : 5 zones interdites, arrêt et e-mail après plusieurs échecs, idées en branche séparée, rapport quotidien (<code>RM-RETOURS.md</code>)</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
 </tr></tbody></table></div></section>
 </div>

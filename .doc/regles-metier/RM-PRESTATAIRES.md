@@ -1,5 +1,7 @@
 # Règle métier — Prestataires (sujet 02)
 
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+
 > Validé et formalisé le 28/09/2026 (phase 6 du démarrage).
 
 ## Objectif
@@ -246,3 +248,41 @@ Réponse de Raphael, mot pour mot : « au lieux d'un bouton suprimer ce metier j
 - Un métier désactivé par l'administrateur reste permis dans les profils qui l'ont déjà : le prestataire peut toujours modifier son profil.
 - Sans SIRET vérifié, le prix de l'heure affiché est de 100 € au plus (la même limite que les propositions).
 - [S'abonner] à un prestataire et « Proposer un métier » demandent une adresse mail vérifiée.
+
+
+## Plusieurs établissements (décision de Raphael du 30/11/2026, pas encore construite)
+- **DÉCIDÉ ET VALIDÉ** : une entreprise peut avoir **une fiche par établissement**, toutes gérées depuis **un même compte**. Chaque établissement a son propre **profil public, ses avis, ses horaires, ses disponibilités et ses statistiques**.
+  - Ex. : « Coiffure Léa Pessac » et « Coiffure Léa Talence », chacune avec sa page, ses avis et son agenda, gérées par le compte de Léa.
+- **PRÉVU MAIS NON DÉVELOPPÉ** : aujourd'hui la base n'autorise **qu'un profil de prestataire par compte** (index unique `prestataire_un_par_compte`) et une seule adresse. Changement de la base : **MLD à valider** par Raphael.
+- **À DÉCIDER PLUS TARD** : un SIRET par établissement ou un seul ; un compte Stripe par établissement ou un seul ; employés ; facturation ; limites sans SIRET.
+
+## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
+
+### Entreprises à plusieurs établissements — DÉCIDÉ, détails À ÉTUDIER (complète la décision du 30/11/2026 ci-dessus)
+- Un **compte principal** (le responsable de l'entreprise) gère plusieurs établissements (agences).
+- **Une fiche publique par établissement**, avec ses propres avis, horaires, disponibilités et statistiques.
+- **Chaque agence a son propre SIRET** ; **une facture par agence**.
+- Le responsable garde le contrôle de toutes les agences et peut modifier les informations de toutes depuis son compte.
+- **Chaque employé peut gérer son agence au quotidien.**
+- Stripe : l'entreprise choisit librement **un compte Stripe commun** ou **plusieurs**.
+- Exemple 1 : « Coiffure Léa » a 2 agences, Pessac (SIRET …00014) et Talence (SIRET …00022) ; Léa voit tout ; Sarah, employée à Talence, gère l'agenda de Talence.
+- Exemple 2 : un plombier avec 3 agences et un seul compte Stripe : les 3 agences encaissent sur le même compte.
+- **À ÉTUDIER** : droits exacts des employés (agenda ? devis ? réductions ? factures ? paiements ?) ; un employé a-t-il son propre compte rafals ; conséquences sur les profils, les agendas, les avis, les paiements, les factures, la recherche et les limites. Aujourd'hui la base n'autorise qu'**un profil prestataire par compte** (index unique `prestataire_un_par_compte`) : **changement de la base, MLD à valider par Raphael**.
+- **Contradiction relevée** : « une entreprise = un SIRET » n'est vrai que par établissement (SIRET = numéro d'un établissement ; le SIREN est celui de l'entreprise). Cohérent avec « chaque agence a son SIRET » ; la règle « SIRET unique » (audit du 14/11/2026) devra devenir « un SIRET par établissement ».
+
+### Coordonnées publiques du prestataire — DÉCIDÉ
+- Le prestataire **choisit** d'afficher publiquement son **téléphone** et/ou son **e-mail** ; **rien sans son accord**.
+- Vérifié dans le code le 03/12/2026 : la page publique n'affiche **ni téléphone ni e-mail** ; le téléphone n'apparaît qu'en option sur la **carte de visite PDF** (« téléphone au choix », DÉJÀ DÉVELOPPÉ). Le choix d'affichage sur la fiche : PRÉVU (case à cocher par coordonnée ; changement de la base probable, MLD à valider).
+- Exemple : Karim coche « Afficher mon téléphone » et laisse « Afficher mon e-mail » décoché → sa fiche montre « 06 12 34 56 78 », pas son e-mail.
+
+### Fermeture du compte — DÉCIDÉ
+Jamais automatique pour un prestataire ; seulement à sa demande ; bloquée tant que quelque chose reste à régler (liste dans `RM-CLIENTS.md`, 03/12/2026).
+
+### Réductions, abonnements payants, mise en avant
+Voir `RM-PROMOTIONS.md` (aucun abonnement payant au lancement ; réductions ouvertes à tous ; mise en avant plus tard).
+
+### Statistiques
+Restent simples (« Mon activité ») ; pas d'analyses avancées pour l'instant.
+
+### Sites vitrines
+Toujours prévus **plus tard**, pas au lancement (lots 6.5-6.6).
