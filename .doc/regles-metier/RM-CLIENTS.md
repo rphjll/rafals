@@ -93,6 +93,7 @@ Le nom et l'adresse du client sont recopiés sur la facture au moment où elle e
 - **Un compte prestataire n'est jamais fermé automatiquement** après 3 ans d'inactivité ; seulement à sa demande.
   - Aujourd'hui (DÉJÀ DÉVELOPPÉ) : la tâche quotidienne ne ferme pas un prestataire **en activité** ; elle pourrait fermer un compte dont l'activité est en pause ou arrêtée. **À corriger** par un futur lot.
   - **À DÉCIDER** : la fermeture automatique après 3 ans **des comptes seulement clients** est-elle gardée ? (La décision du 03/12/2026 ne parle que des prestataires ; la règle des 3 ans venait de la CNIL.)
+    - **TRANCHÉ par Raphael le 03/12/2026 : « Fermer après 3 ans »** pour les comptes **seulement clients** (règle actuelle gardée : mail à 3 ans, fermeture 30 jours après). Tout compte qui a un profil prestataire, même en pause ou arrêté, n'est **jamais** fermé automatiquement. Ex. M. Petit, client, sans connexion depuis janvier 2027 → mail en janvier 2030, fermé en février 2030 ; Karim, prestataire en pause depuis 2027 → jamais fermé automatiquement.
 - La fermeture est **bloquée tant que quelque chose reste à régler**. Liste examinée par Claude :
 
 | Cas bloquant | Existe déjà comme blocage ? | Vérification à faire |

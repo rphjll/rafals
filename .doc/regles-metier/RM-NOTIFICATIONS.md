@@ -28,6 +28,7 @@
 - Si un prestataire est suspendu ou banni (par l'administrateur **ou** par l'IA), **tous les clients ayant un rendez-vous confirmé avec lui** sont prévenus **dans l'onglet Notifications** (pas dans une conversation).
 - La personne suspendue voit **« En attente de vérification »** et reçoit e-mail + notification (`RM-IA.md` § 2.1).
 - **Aujourd'hui** : bloquer un prestataire **annule** ses rendez-vous à venir et envoie un e-mail à chaque client (DÉJÀ DÉVELOPPÉ). **À DÉCIDER** : une suspension « en attente de vérification » annule-t-elle aussi les rendez-vous, ou les met-elle en attente ?
+- **TRANCHÉ par Raphael le 03/12/2026 : « Annulés tout de suite »**. Dès la suspension (par l'IA ou l'administrateur), tous les rendez-vous à venir du prestataire sont annulés, comme pour un blocage aujourd'hui ; chaque client est prévenu dans l'onglet Notifications et remboursé s'il a payé par carte. Si la vérification donne raison au prestataire, il est débloqué mais ses rendez-vous annulés ne reviennent pas. Ex. Karim suspendu lundi avec 3 rendez-vous dans la semaine, dont un payé par carte → les 3 sont annulés, le client qui a payé par carte est remboursé.
 
 ## 4. Communications de l'administrateur — PRÉVU
 ### 4.1 Destinataires

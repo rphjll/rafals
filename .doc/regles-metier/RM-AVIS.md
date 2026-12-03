@@ -125,11 +125,13 @@ Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le ren
 - Chacun **modifie ou supprime ses propres réponses**.
 - **REMPLACÉ** : « une seule réponse par avis » (prestataire et client).
 - **À DÉCIDER** : « tout le monde » = toute personne **connectée** (proposition de Claude : oui, il faut un compte pour écrire) ; profondeur des fils (réponse à une réponse : sans limite ?).
+  - **TRANCHÉ par Raphael le 03/12/2026 : « Compte obligatoire »**. Tout le monde lit les réponses ; pour en écrire, il faut un compte connecté avec une adresse mail vérifiée ; nom affiché « Prénom N. ». Ex. un visiteur sans compte voit le fil sous l'avis de Thomas mais lit « Connectez-vous pour répondre ». Profondeur des fils : toujours À DÉCIDER.
 
 ### Supprimer un avis — PRÉVU
 - Le client peut **modifier ou supprimer** son avis **dans les 30 jours**, même s'il a des réponses.
 - Avis supprimé : il disparaît, **les réponses restent visibles**, « **Avis supprimé** » s'affiche à sa place.
 - **À DÉCIDER (contradiction signalée)** : la règle du 30/09/2026 permettait de **retirer** un avis **à tout moment** ; la décision du 03/12/2026 parle de « dans les 30 jours ». Après 30 jours, peut-on encore le supprimer ?
+  - **TRANCHÉ par Raphael le 03/12/2026 : « Oui, à tout moment »**. **Modifier** : seulement dans les 30 jours. **Supprimer** : à tout moment, même des mois après ; « Avis supprimé » s'affiche et les réponses restent. Ex. Thomas laisse un avis sur Karim le 02/10 et le supprime le 15/12 : accepté.
 - Ex. Thomas B. supprime le 10/10 son avis du 02/10 ; la réponse de Karim reste sous « Avis supprimé ».
 
 ### Plus de signalement des avis — PRÉVU (suppression d'une fonction)
@@ -152,3 +154,4 @@ Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le ren
 - Propositions de calcul de Claude (**pas des décisions**) : « Répond rapidement » = réponse médiane de moins de 2 h sur les 90 derniers jours, au moins 5 occasions ; « Annule rarement » = moins de 1 annulation tardive sur 10 rendez-vous sur 6 mois ; pastille retirée sans bruit quand la condition n'est plus remplie.
 - Influence sur le classement des prestataires : **À ÉTUDIER** (piste de Claude : départager seulement à note égale, pour ne pas écraser les avis).
 - **Contradiction signalée (À DÉCIDER)** : aujourd'hui le compteur « N absences sans prévenir » est **affiché publiquement** sur la page d'un prestataire et montré aux prestataires pour un client (`RM-RENDEZ-VOUS.md`, DÉJÀ DÉVELOPPÉ). C'est un avertissement public négatif, contraire à « positives uniquement ».
+  - **TRANCHÉ par Raphael le 03/12/2026** : compteurs d'absences **retirés partout** ; seule la pastille positive « Respecte ses rendez-vous » en tient compte.

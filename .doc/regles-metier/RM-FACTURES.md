@@ -50,6 +50,7 @@ Réponse de Raphael, mot pour mot : « j'ai pas compris juste quand il pay un tr
   - prestataire **professionnel** : **facture** ;
   - prestataire **non professionnel** : **reçu** ou document adapté à son statut.
 - **Interdit** : un reçu qui affirme qu'un paiement a eu lieu alors que le client n'a pas encore payé.
+- **TRANCHÉ par Raphael le 03/12/2026** : le document est créé quand le rendez-vous devient confirmé, quel que soit le chemin ; pour « ⚡ Immédiat », dès la réservation du client (`RM-RENDEZ-VOUS.md`).
 - **REMPLACE** le moment actuel (DÉJÀ DÉVELOPPÉ) : la facture est créée **au paiement** (carte payée, ou clic [Payé…] pour les espèces / chèque / virement) ; sans SIRET, **aucun document** (le reçu sans SIRET est le lot 15.1, ⬜).
 - Exemple 1 : Léa (SIRET) et Paul acceptent une coupe à 30 € pour le 12/12 → facture F-2026-00xx créée le jour de l'accord ; mention « à payer » tant que Paul n'a pas payé (proposition de Claude).
 - Exemple 2 : Emma (sans SIRET) et Paul acceptent une promenade de chien à 15 € → document « Récapitulatif de prestation » (nom à décider), sans mention « payé ».

@@ -156,11 +156,13 @@ Client : gratuit jusqu'au délai du prestataire (2 à 48 h) ; prestataire : à t
 - **REMPLACÉ** : « Contester une absence : l'administrateur tranche » (30/09/2026). Le code fait encore trancher l'administrateur (onglet « Absences contestées », DÉJÀ DÉVELOPPÉ).
 - **REMPLACÉ (supprimé)** : « 3 absences en 6 mois → 1 mois sans réserver » (réglages `ABSENCES_AVANT_SUSPENSION = 3`, `ABSENCES_FENETRE_MOIS = 6`, toujours dans le code).
 - **À DÉCIDER (contradiction signalée)** : les compteurs publics « N absences sans prévenir » (page du prestataire, et compteur du client montré aux prestataires) sont des avertissements négatifs ; or les pastilles de comportement du 03/12/2026 doivent être **positives uniquement** (`RM-AVIS.md`).
+  - **TRANCHÉ par Raphael le 03/12/2026 : « Les retirer partout »**. Plus aucun compteur d'absences visible : ni sur la page publique du prestataire, ni pour le prestataire qui reçoit une réservation, ni dans « Mon compte ». Ex. Karim, absent 2 fois : sa fiche ne dit rien de négatif, il n'a simplement pas la pastille « Respecte ses rendez-vous ». Les absences restent enregistrées (réclamations, remboursements). Code à retirer par un futur lot.
 - Propositions de « cas simples » (Claude, **pas des décisions**) : absence signalée et **non contestée** dans le délai → elle compte, remboursement automatique si payé par carte ; absence contestée **avec** une preuve objective (ex. [Prestation terminée] cliqué par le client) → l'absence ne compte pas ; deux versions qui s'opposent sans preuve → cas complexe.
 
 ### Confirmation et document — PRÉVU
 - Quand le client et le prestataire ont **tous deux cliqué « Accepter »**, le rendez-vous est confirmé et rafals **crée le document** (facture ou document adapté) dans le compte du prestataire (`RM-FACTURES.md`, 03/12/2026).
 - **À ÉTUDIER** : avec la réservation « ⚡ Immédiat », le prestataire ne clique pas (confirmé aussitôt) ; avec une proposition, c'est le prestataire qui propose et le client qui accepte. Préciser ce que veut dire « les deux cliquent Accepter » pour chaque chemin.
+  - **TRANCHÉ par Raphael le 03/12/2026 : « Dès la réservation »**. Règle unique : le document est créé **quand le rendez-vous devient confirmé**, quel que soit le chemin. « ⚡ Immédiat » : le prestataire a accepté à l'avance en choisissant ce réglage → document créé dès que le client réserve. « Sur demande » : quand le prestataire clique [Accepter]. Proposition : quand le client l'accepte. Ex. Mme Dupont réserve Karim (⚡ Immédiat) mardi à 10 h → facture créée aussitôt.
 
 ### [Prestation terminée] et réclamation — confirmé (`RM-PAIEMENTS.md` § N14.4)
 

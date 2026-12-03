@@ -208,7 +208,8 @@ Réponses par demande : 10 · demandes ouvertes par client : 5 · durée : 30 jo
 - Visible : métier, titre, description, **ville**, date souhaitée, budget s'il est renseigné.
 - **Jamais public** : nom complet, adresse précise, téléphone, e-mail, autres coordonnées.
 - Ce qui existe déjà : la liste de l'accueil se lit sans compte, sans la rue (100 demandes au plus, la plus récente en haut) — **DÉJÀ DÉVELOPPÉ**. Elle montre aussi « Marie D. » et sa note de client, et les photos seulement aux personnes connectées.
-- **À DÉCIDER** : garder « Marie D. » + note de client sur la page publique (non listé dans les informations publiques du 03/12/2026, mais ce n'est ni le nom complet ni une coordonnée) ; garder les photos réservées aux personnes connectées.
+- **TRANCHÉ par Raphael le 03/12/2026 : « Garder pour tous »** — « Marie D. · 4,8 ★ · 6 avis [Voir les avis] » reste visible de tous, même sans compte. Ex. « Tondre ma pelouse · Pessac · samedi · 40 € — Marie D. 4,8 ★ ».
+- (avant la décision) **À DÉCIDER** : garder « Marie D. » + note de client sur la page publique (non listé dans les informations publiques du 03/12/2026, mais ce n'est ni le nom complet ni une coordonnée) ; garder les photos réservées aux personnes connectées.
 
 ### 3. Limites gardées — DÉCIDÉ (DÉJÀ DÉVELOPPÉ)
 5 demandes ouvertes par client ; 30 jours ; rappel 3 jours avant la fin ; prolongation (+30 jours).

@@ -738,14 +738,16 @@ Espaces à étudier, en partant de l'existant : comptes (fiches, suspension, blo
 11. 10 réponses au plus par demande (04/10) ↔ pas de limite décidée (03/12).
 12. Messagerie libre (04/10) ↔ messages préprogrammés (03/12).
 
-**Non résolues — à trancher par Raphael** (Claude n'a rien décidé) :
-1. **Discuter librement sans messagerie** : le téléphone et l'e-mail ne sont disponibles que si le prestataire choisit de les afficher, et ceux du client ne sont donnés que si nécessaire. Si personne n'affiche rien, aucun échange n'est possible avant le rendez-vous, hors message préprogrammé.
-2. **Commission « facturée une fois par mois »** ↔ « part de rafals prélevée automatiquement » (30/11) et code actuel (prélèvement à chaque paiement par carte) : prélèvement au paiement gardé ou non ?
-3. **Pastilles positives uniquement** ↔ compteur public « N absences sans prévenir » (prestataire) et compteur du client montré aux prestataires, déjà construits.
-4. **« Les deux cliquent Accepter »** ↔ réservation « ⚡ Immédiat » (le prestataire ne clique pas) et proposition (le prestataire propose, le client accepte).
-5. **Suppression d'un avis** : « dans les 30 jours » (03/12) ↔ « retirer à tout moment » (30/09).
-6. **Fermeture automatique après 3 ans** : la décision vise les prestataires ; la règle reste-t-elle pour les comptes seulement clients ?
-7. **Suspension d'un prestataire « en attente de vérification »** ↔ blocage actuel qui **annule** tous ses rendez-vous : annuler ou mettre en attente ?
-8. **« Activer `COOKIE_SECURISE=oui` si possible »** (§ 14 de la demande) ↔ « ne modifier aucun fichier de configuration » (§ 1 de la demande) : rien n'a été modifié ; ce réglage ne peut de toute façon être activé qu'en ligne, avec HTTPS.
-9. **« Tout le monde peut répondre » aux avis** : avec ou sans compte ?
-10. **Informations publiques d'une demande** : « Marie D. » et sa note de client sont affichés aujourd'hui ; non listés dans la décision du 03/12.
+**Tranchées par Raphael le 03/12/2026, une par une** (relevées comme non résolues dans la révision 3) :
+1. ~~**Discuter librement sans messagerie**~~ — **TRANCHÉ par Raphael le 03/12/2026** : questions toutes faites seulement, dont « Pouvez-vous me donner votre contact pour que l'on puisse communiquer ? » ; la personne interrogée accepte ou refuse de donner ses coordonnées (`RM-MESSAGERIE.md`).
+2. ~~**Commission « facturée une fois par mois »** ↔ prélèvement à chaque paiement par carte~~ — **TRANCHÉ par Raphael le 03/12/2026 : tout en fin de mois**, rien pris au paiement ; facture impayée : À DÉCIDER (`RM-PAIEMENTS.md` § N14.2).
+3. ~~**Pastilles positives uniquement** ↔ compteurs d'absences~~ — **TRANCHÉ par Raphael le 03/12/2026 : compteurs d'absences retirés partout** (page publique du prestataire, compteur du client montré aux prestataires, « Mon compte ») ; remplacés par la pastille positive « Respecte ses rendez-vous » (`RM-RENDEZ-VOUS.md`, `RM-AVIS.md`). Code existant à retirer par un futur lot (19.11).
+4. ~~**« Les deux cliquent Accepter »** ↔ réservation « ⚡ Immédiat »~~ — **TRANCHÉ par Raphael le 03/12/2026** : le document est créé quand le rendez-vous devient confirmé, quel que soit le chemin ; « ⚡ Immédiat » = dès la réservation.
+5. ~~**Suppression d'un avis**~~ — **TRANCHÉ par Raphael le 03/12/2026** : modifier dans les 30 jours ; supprimer à tout moment (`RM-AVIS.md`).
+6. ~~**Fermeture automatique après 3 ans**~~ — **TRANCHÉ par Raphael le 03/12/2026** : gardée pour les comptes seulement clients ; jamais pour un compte qui a un profil prestataire (`RM-CLIENTS.md`).
+7. ~~**Suspension d'un prestataire « en attente de vérification »**~~ — **TRANCHÉ par Raphael le 03/12/2026** : rendez-vous à venir annulés tout de suite, clients prévenus et remboursés (`RM-NOTIFICATIONS.md` § 3).
+8. (**Réglé**, rien à décider : ce réglage ne s'active qu'en ligne, avec HTTPS, au lot 13.4.) **« Activer `COOKIE_SECURISE=oui` si possible »** (§ 14 de la demande) ↔ « ne modifier aucun fichier de configuration » (§ 1 de la demande) : rien n'a été modifié ; ce réglage ne peut de toute façon être activé qu'en ligne, avec HTTPS.
+9. ~~**« Tout le monde peut répondre » aux avis**~~ — **TRANCHÉ par Raphael le 03/12/2026** : lecture pour tous, écriture avec un compte vérifié (`RM-AVIS.md`).
+10. ~~**Informations publiques d'une demande**~~ — **TRANCHÉ par Raphael le 03/12/2026** : « Marie D. » et sa note restent visibles de tous (`RM-DEMANDES.md`).
+
+**Bilan au 03/12/2026** : les 10 contradictions sont tranchées (le point 8 ne demandait pas de choix).

@@ -118,3 +118,12 @@ Texte : 2000 caractères · photos par message : 5 · mail après : 15 minutes s
 2. **Messages existants** dans la base (conversations de test) : gardés, lecture seule ? À DÉCIDER le moment venu.
 3. **Filtre des coordonnées** et **suppression d'un message** : deviennent inutiles sans texte libre.
 4. Signalement d'une conversation : il reste utile pour les choix préprogrammés ? À DÉCIDER.
+
+### Poser une question avant de réserver — DÉCIDÉ le 03/12/2026 (réponse au point 1 ci-dessus)
+Raphael, mot pour mot : « question toute fait comme par exemple pouvez vous me donner votre contact pour que l'ont puisse communiquer ou un truc comme ca ».
+- On pose une question avant de réserver **seulement avec des questions toutes faites** proposées par rafals, jamais en texte libre.
+- Parmi elles, une demande de coordonnées : « **Pouvez-vous me donner votre contact pour que l'on puisse communiquer ?** ».
+- Exemple 1 : Mme Dupont veut savoir si Léa fait les chignons de mariage → elle envoie « Pouvez-vous me donner votre contact… ? » ; Léa accepte ; Mme Dupont reçoit son téléphone et l'appelle.
+- Exemple 2 : Léa refuse → Mme Dupont lit « Léa M. préfère ne pas donner ses coordonnées pour l'instant » et peut toujours réserver ou demander un devis.
+- **Choix de Claude, à confirmer** : le prestataire répond par [Donner mon téléphone], [Donner mon e-mail] ou [Refuser] (il garde la main sur ses coordonnées, comme décidé) ; la même question existe dans l'autre sens (le prestataire demande le contact du client, qui accepte ou refuse) ; les coordonnées données restent visibles 3 mois, comme celles d'un rendez-vous.
+- La liste complète des questions toutes faites reste À ÉTUDIER avec Claude.
