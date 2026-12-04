@@ -24,7 +24,7 @@ Si `.doc/DEMARRAGE.md` existe et n'est pas marqué « Démarrage terminé » : l
 
 ## Qui utilise ce projet
 
-Raphael, débutant en programmation. Explique le « pourquoi » de chaque choix technique. Raphael garde la main sur la structure de la base et sur tout ce qui touche à ses données ou à son ordinateur.
+Raphael, débutant en programmation. Explique le « pourquoi » de chaque choix technique. Claude décide seul de la structure de la base (décision de Raphael du 04/12/2026) ; Raphael garde la main sur ses données (aucun effacement sans son accord) et sur son ordinateur.
 
 ## Outils
 
@@ -45,13 +45,13 @@ Raphael, débutant en programmation. Explique le « pourquoi » de chaque choix 
 
 ## Ordre imposé à chaque évolution de données
 
-1. Proposer un MLD (jamais de SQL à ce stade) et attendre ma validation.
+1. Plus de MLD à faire valider (décision de Raphael du 04/12/2026 : « les MLD j'en ai plus besoin »). Claude choisit la structure lui-même et l'écrit dans la règle `RM-*` concernée ; il fait un MLD seulement s'il l'aide, et le valide lui-même. Avant un fichier SQL qui modifie des données existantes : copie de sécurité dans `db-sync/` ; un effacement de données demande toujours l'accord de Raphael.
 2. Écrire `schema_v<N>.sql` (jamais modifié une fois exécuté ; une correction = le numéro suivant).
 3. Mettre à jour les modèles : miroir pur des colonnes, aucun calcul.
 4. Calculs dans `services/`, puis schémas et routes, puis tests.
 Jamais de création automatique des tables par le code.
 
-## Format du MLD (RÈGLE STRICTE)
+## Format du MLD (quand Claude en fait un, ou si Raphael en demande un)
 
 Artifact HTML avec un schéma Mermaid `flowchart` sur fond blanc uni. Nom de table en MAJUSCULES ; dans les boîtes, seulement `id (PK)` et `xxx_id (FK)` ; autres rubriques listées à côté. Flèches avec cardinalités Merise `(1,1)` `(0,1)` `(0,n)` `(1,n)`. Une légende. Au moins 2 exemples de vraies lignes traduits en français. Si je demande le « MLD complet », toutes les rubriques dans les boîtes.
 

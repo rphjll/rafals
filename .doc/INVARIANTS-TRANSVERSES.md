@@ -5,7 +5,7 @@ Pour chaque point : respecté, ou pourquoi il ne s'applique pas.
 ## 1. Architecture
 - [ ] SQL écrit dans un `schema_v*.sql` validé avant tout code ; jamais de création automatique des tables.
 - [ ] Modèles = miroir des colonnes ; calculs dans `services/`.
-- [ ] Ordre respecté : MLD → SQL → modèles → routes → tests.
+- [ ] Ordre respecté : structure notée dans la règle `RM-*` → SQL → modèles → routes → tests (plus de MLD à faire valider depuis le 04/12/2026).
 - [ ] Portabilité : aucun service propre à OVH (seulement Docker, PostgreSQL, stockage S3).
 
 ## 2. Sécurité
