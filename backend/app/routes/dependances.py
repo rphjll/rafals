@@ -14,6 +14,7 @@ from app.services.erreurs import ErreurRegle
 
 Base = Annotated[Session, Depends(ouvrir_base)]
 CookieSession = Annotated[str | None, Cookie(alias=reglages.NOM_COOKIE_SESSION)]
+CookieAppareil = Annotated[str | None, Cookie(alias=reglages.NOM_COOKIE_APPAREIL)]  # lot 19.8
 
 
 def maintenant() -> datetime:

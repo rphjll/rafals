@@ -3,8 +3,10 @@
 // « Apparence » : thème Automatique, Clair ou Sombre, gardé dans l'appareil. « Notifications » (prestataire seulement) :
 // les alertes de nouvelles demandes, venues de « Mon activité » le 21/10/2026 (demande de Raphael).
 // « Mes abonnements » (tout compte connecté) : les 3 notifications des prestataires suivis, pour tous à la fois.
+// « Sécurité » (tout compte connecté, lot 19.8) : code par e-mail sur un appareil nouveau, mot de passe, adresse e-mail.
 import ReglagesAbonnements from '../components/abonnements/ReglagesAbonnements.vue'
 import ReglagesAlertes from '../components/alertes/ReglagesAlertes.vue'
+import ReglagesSecurite from '../components/compte/ReglagesSecurite.vue'
 import AppSegment from '../components/ui/AppSegment.vue'
 import { useCompte } from '../composables/useCompte'
 import { useMessage } from '../composables/useMessage'
@@ -46,6 +48,7 @@ function changer(nouveau: ChoixTheme) {
         </div>
       </div>
     </section>
+    <ReglagesSecurite v-if="compte" />
     <ReglagesAbonnements v-if="compte" />
     <ReglagesAlertes v-if="compte?.prestataire_id" />
   </div>

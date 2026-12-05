@@ -408,3 +408,188 @@ def test_on_ne_deconnecte_pas_l_appareil_d_un_autre(client, mails_envoyes) -> No
 
     assert reponse.status_code == 404
     assert appareil_marie.get("/api/moi").status_code == 200
+
+
+# ---------- Lot 19.8 : code par e-mail sur un appareil nouveau, mot de passe et e-mail changés une fois connecté ----------
+
+TELEPHONE_ANDROID = "Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36"
+
+
+def _code_du_mail(mail: dict[str, str]) -> str:
+    import re
+
+    trouve = re.search(r"Votre code : (\d{6})", mail["texte"])
+    assert trouve, mail["texte"]
+    return trouve.group(1)
+
+
+def test_code_par_email_sur_un_appareil_nouveau_puis_reconnu(client, mails_envoyes, monkeypatch) -> None:
+    # Décision de Raphael du 05/12/2026 : code à 6 chiffres par e-mail, seulement sur un appareil nouveau
+    from app import reglages
+    from app.main import app
+
+    monkeypatch.setattr(reglages, "DOUBLE_AUTHENTIFICATION_PAR_DEFAUT", True)
+    email = email_essai()
+    assert reponse_inscription(client, email).json()["double_authentification"] is True
+    telephone = TestClient(app, headers={"user-agent": TELEPHONE_ANDROID})
+
+    demande = connexion(telephone, email)
+
+    assert demande.status_code == 202
+    assert demande.json()["code_demande"] is True and demande.json()["email_masque"].endswith("@example.com")
+    assert telephone.get("/api/moi").status_code == 401  # pas encore connecté
+    mail = mails_envoyes[-1]
+    assert mail["a"] == email and "Chrome sur Android" in mail["texte"] and "10 minutes" in mail["texte"]
+
+    bon = telephone.post("/api/connexion/code", json={"attente": demande.json()["attente"], "code": _code_du_mail(mail)})
+
+    assert bon.status_code == 200 and telephone.get("/api/moi").status_code == 200
+    # Le lendemain, sur ce même téléphone : plus de code
+    telephone.post("/api/deconnexion")
+    mails_avant = len(mails_envoyes)
+    assert connexion(telephone, email).status_code == 200
+    assert len(mails_envoyes) == mails_avant
+
+
+def test_l_appareil_de_l_inscription_est_reconnu(client, mails_envoyes, monkeypatch) -> None:
+    from app import reglages
+
+    monkeypatch.setattr(reglages, "DOUBLE_AUTHENTIFICATION_PAR_DEFAUT", True)
+    email = email_essai()
+    reponse_inscription(client, email)
+
+    assert connexion(client, email).status_code == 200  # même navigateur : pas de code juste après l'inscription
+
+
+def test_code_faux_5_essais_puis_nouveau_code(client, mails_envoyes, monkeypatch) -> None:
+    from app import reglages
+    from app.main import app
+
+    monkeypatch.setattr(reglages, "DOUBLE_AUTHENTIFICATION_PAR_DEFAUT", True)
+    email = email_essai()
+    reponse_inscription(client, email)
+    ami = TestClient(app)
+    attente = connexion(ami, email).json()["attente"]
+    bon_code = _code_du_mail(mails_envoyes[-1])
+    faux = "000000" if bon_code != "000000" else "111111"
+
+    erreurs = [ami.post("/api/connexion/code", json={"attente": attente, "code": faux}).json()["detail"] for _ in range(5)]
+    trop_tard = ami.post("/api/connexion/code", json={"attente": attente, "code": bon_code})
+
+    assert erreurs[0] == "Ce code n'est pas le bon. Il vous reste 4 essais."
+    assert erreurs[3] == "Ce code n'est pas le bon. Il vous reste 1 essai."
+    assert erreurs[4] == "Trop d'essais : reconnectez-vous pour recevoir un nouveau code."
+    assert trop_tard.status_code == 400 and "Reconnectez-vous" in trop_tard.json()["detail"]
+    # Se reconnecter envoie un nouveau code, qui marche ; l'ancien ticket reste refusé
+    nouvelle = connexion(ami, email).json()["attente"]
+    assert ami.post("/api/connexion/code", json={"attente": nouvelle, "code": _code_du_mail(mails_envoyes[-1])}).status_code == 200
+
+
+def test_code_expire_apres_10_minutes(client, mails_envoyes, base: Session, monkeypatch) -> None:
+    from app import reglages
+    from app.main import app
+
+    monkeypatch.setattr(reglages, "DOUBLE_AUTHENTIFICATION_PAR_DEFAUT", True)
+    email = email_essai()
+    reponse_inscription(client, email)
+    ami = TestClient(app)
+    attente = connexion(ami, email).json()["attente"]
+    base.execute(text("UPDATE code_connexion SET expire_le = now() - interval '1 second' "
+                      "WHERE compte_id = (SELECT id FROM compte WHERE email = :e)"), {"e": email})
+    base.commit()
+
+    reponse = ami.post("/api/connexion/code", json={"attente": attente, "code": _code_du_mail(mails_envoyes[-1])})
+
+    assert reponse.status_code == 400 and "plus valable" in reponse.json()["detail"]
+
+
+def test_sans_double_authentification_un_email_par_appareil_nouveau(client, mails_envoyes) -> None:
+    from app.main import app
+
+    email = email_essai()
+    reponse_inscription(client, email)  # comptes de test : double authentification désactivée
+    telephone = TestClient(app, headers={"user-agent": TELEPHONE_ANDROID})
+
+    assert connexion(telephone, email).status_code == 200
+    assert mails_envoyes[-1]["sujet"] == "rafals : nouvelle connexion à votre compte"
+    assert "Chrome sur Android" in mails_envoyes[-1]["texte"]
+    telephone.post("/api/deconnexion")
+    mails_avant = len(mails_envoyes)
+    assert connexion(telephone, email).status_code == 200
+    assert len(mails_envoyes) == mails_avant  # appareil déjà connu : pas de nouvel e-mail
+
+
+def test_desactiver_la_double_authentification_demande_le_mot_de_passe(client, mails_envoyes, monkeypatch) -> None:
+    from app import reglages
+
+    monkeypatch.setattr(reglages, "DOUBLE_AUTHENTIFICATION_PAR_DEFAUT", True)
+    email = email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+
+    sans = client.post("/api/moi/double-authentification", json={"active": False, "mot_de_passe": "mauvais"})
+    avec = client.post("/api/moi/double-authentification", json={"active": False, "mot_de_passe": MOT_DE_PASSE_TEST})
+    remise = client.post("/api/moi/double-authentification", json={"active": True})
+
+    assert sans.status_code == 400
+    assert avec.status_code == 200 and avec.json()["double_authentification"] is False
+    assert any(m["sujet"] == "rafals : code de connexion désactivé" for m in mails_envoyes)
+    assert remise.status_code == 200 and remise.json()["double_authentification"] is True
+
+
+def test_changer_son_mot_de_passe_deconnecte_les_autres_appareils(client, mails_envoyes) -> None:
+    from app.main import app
+
+    email = email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+    telephone = TestClient(app, headers={"user-agent": TELEPHONE_ANDROID})
+    connexion(telephone, email)
+
+    faux = client.post("/api/moi/mot-de-passe", json={"actuel": "mauvais", "nouveau": "marmotte"})
+    court = client.post("/api/moi/mot-de-passe", json={"actuel": MOT_DE_PASSE_TEST, "nouveau": "abc"})
+    bon = client.post("/api/moi/mot-de-passe", json={"actuel": MOT_DE_PASSE_TEST, "nouveau": "marmotte"})
+
+    assert faux.status_code == 400 and "actuel" in faux.json()["detail"]
+    assert court.status_code == 400
+    assert bon.status_code == 200
+    assert client.get("/api/moi").status_code == 200  # cet appareil reste connecté
+    assert telephone.get("/api/moi").status_code == 401  # l'autre doit se reconnecter
+    assert mails_envoyes[-1]["sujet"] == "rafals : votre mot de passe a changé"
+    assert connexion(telephone, email, "marmotte").status_code == 200
+
+
+def test_changer_son_email_avec_confirmation(client, mails_envoyes, base: Session) -> None:
+    email, nouvelle = email_essai(), email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+
+    faux = client.post("/api/moi/email", json={"mot_de_passe": "mauvais", "nouvel_email": nouvelle})
+    reponse = client.post("/api/moi/email", json={"mot_de_passe": MOT_DE_PASSE_TEST, "nouvel_email": nouvelle})
+
+    assert faux.status_code == 400
+    assert reponse.status_code == 200
+    lien = next(m for m in mails_envoyes if m["a"] == nouvelle)
+    prevenu = next(m for m in mails_envoyes if m["a"] == email and "changement d'adresse" in m["sujet"])
+    assert "/confirmer-email?jeton=" in lien["texte"] and "•••@example.com" in prevenu["texte"]
+    assert client.get("/api/moi").json()["email"] == email  # rien ne change avant le clic
+
+    confirme = client.post("/api/comptes/changer-email", json={"jeton": jeton_du_mail(lien)})
+    deux_fois = client.post("/api/comptes/changer-email", json={"jeton": jeton_du_mail(lien)})
+
+    assert confirme.status_code == 200 and client.get("/api/moi").json()["email"] == nouvelle
+    assert deux_fois.status_code == 400
+    note = base.execute(text("SELECT avant, apres FROM journal_action WHERE action = 'changer_email' AND apres->>'email' = :e"),
+                        {"e": nouvelle}).one()
+    assert note == ({"email": email}, {"email": nouvelle})
+
+
+def test_on_ne_prend_pas_l_adresse_d_un_autre_compte(client, mails_envoyes) -> None:
+    marie, paul = email_essai(), email_essai()
+    reponse_inscription(client, paul)
+    reponse_inscription(client, marie)
+    connexion(client, marie)
+
+    reponse = client.post("/api/moi/email", json={"mot_de_passe": MOT_DE_PASSE_TEST, "nouvel_email": paul})
+
+    assert reponse.status_code == 409

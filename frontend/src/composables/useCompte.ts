@@ -16,6 +16,14 @@ export interface CompteVisible {
   accord_parental_necessaire: boolean
   peut_reserver_ou_publier: boolean
   prestataire_id: number | null
+  double_authentification: boolean // code par e-mail sur un appareil nouveau (lot 19.8)
+}
+
+/** Mot de passe bon, appareil nouveau : l'écran demande le code reçu par e-mail (lot 19.8). */
+export interface CodeDemande {
+  code_demande: true
+  attente: string
+  email_masque: string // ex. j•••@gmail.com
 }
 
 const compte = ref<CompteVisible | null>(null)
@@ -32,8 +40,16 @@ export function useCompte() {
     }
   }
 
-  async function seConnecter(email: string, motDePasse: string) {
-    compte.value = await appelerServeur<CompteVisible>('/api/connexion', { email, mot_de_passe: motDePasse })
+  /** Renvoie null si la personne est connectée, ou la demande de code si l'appareil est nouveau. */
+  async function seConnecter(email: string, motDePasse: string): Promise<CodeDemande | null> {
+    const reponse = await appelerServeur<CompteVisible | CodeDemande>('/api/connexion', { email, mot_de_passe: motDePasse })
+    if ('code_demande' in reponse) return reponse
+    compte.value = reponse
+    return null
+  }
+
+  async function confirmerCode(attente: string, code: string) {
+    compte.value = await appelerServeur<CompteVisible>('/api/connexion/code', { attente, code })
   }
 
   async function seDeconnecter() {
@@ -49,5 +65,5 @@ export function useCompte() {
     return (await appelerServeur<{ message: string }>('/api/comptes/verification/renvoi', { email })).message
   }
 
-  return { compte, chargementFait, chargerCompte, seConnecter, seDeconnecter, renvoyerLienVerification }
+  return { compte, chargementFait, chargerCompte, seConnecter, confirmerCode, seDeconnecter, renvoyerLienVerification }
 }

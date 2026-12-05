@@ -134,6 +134,15 @@ def fabrique_compte(mails_envoyes, base: Session) -> Callable[..., CompteEssai]:
 
 
 @pytest.fixture(autouse=True)
+def sans_double_authentification(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Les comptes créés par les tests n'ont pas le code par e-mail (lot 19.8), sinon chaque connexion d'essai
+    demanderait un code. Les tests du code la remettent : monkeypatch.setattr(reglages, ..., True)."""
+    from app import reglages
+
+    monkeypatch.setattr(reglages, "DOUBLE_AUTHENTIFICATION_PAR_DEFAUT", False)
+
+
+@pytest.fixture(autouse=True)
 def sirets_des_tests_d_avant_liberes() -> None:
     """Un SIRET ne sert qu'à un profil (audit du 14/11/2026), et la base de test garde les prestataires des tests
     d'avant, qui ont tous le même SIRET d'essai : on le leur retire avant chaque test."""

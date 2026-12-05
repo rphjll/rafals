@@ -5,6 +5,7 @@ Les routes valident (commit) ; seul un échec de connexion valide lui-même son 
 """
 
 import re
+import secrets
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -12,7 +13,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app import config, reglages
-from app.modeles.comptes import Compte, JetonMail, SessionConnexion
+from app.modeles.comptes import AppareilReconnu, CodeConnexion, Compte, JetonMail, SessionConnexion
 from app.services import journal, mails
 from app.services.navigateur import appareil_et_navigateur
 from app.services.erreurs import ErreurRegle
@@ -99,6 +100,7 @@ def inscrire(
         nom=nom.strip(),
         telephone=telephone.strip(),
         date_naissance=date_naissance,
+        double_authentification=reglages.DOUBLE_AUTHENTIFICATION_PAR_DEFAUT,
     )
     db.add(compte)
     db.flush()
@@ -137,8 +139,23 @@ def verifier_adresse(db: Session, jeton: str, maintenant: datetime) -> Compte:
 # ---------- Connexion, sessions, déconnexion ----------
 
 
-def connecter(db: Session, *, email: str, mot_de_passe: str, appareil: str | None, maintenant: datetime) -> tuple[Compte, str]:
-    """Renvoie (compte, jeton de session en clair à mettre dans le cookie)."""
+@dataclass
+class ResultatConnexion:
+    """Ce que la route met dans les cookies. Ex. appareil nouveau avec double authentification : session et appareil
+    vides, « attente » rempli (l'écran demande le code) ; appareil connu : session et appareil remplis."""
+
+    compte: Compte
+    jeton_session: str | None = None
+    jeton_appareil: str | None = None  # cookie « appareil reconnu », prolongé d'1 an à chaque connexion
+    attente: str | None = None  # ticket gardé par l'écran entre le mot de passe et le code
+
+
+def connecter(
+    db: Session, *, email: str, mot_de_passe: str, appareil: str | None, maintenant: datetime,
+    jeton_appareil: str | None = None,
+) -> ResultatConnexion:
+    """Bon mot de passe → session ouverte, ou code par e-mail si l'appareil est nouveau et la double authentification
+    activée (lot 19.8). Ex. Julie sur son téléphone habituel → connectée ; sur l'ordinateur d'un ami → code 482913."""
     compte = db.scalar(select(Compte).where(Compte.email == normaliser_email(email)))
     if compte is None:
         raise ErreurRegle(MESSAGE_IDENTIFIANTS, 401)
@@ -170,6 +187,20 @@ def connecter(db: Session, *, email: str, mot_de_passe: str, appareil: str | Non
 
     compte.echecs_connexion = 0
     compte.bloque_jusqu_au = None
+    reconnu = _appareil_reconnu(db, compte, jeton_appareil, maintenant)
+    if compte.double_authentification and reconnu is None:
+        return ResultatConnexion(compte, attente=_envoyer_code(db, compte, appareil, maintenant))
+    if reconnu is not None:
+        reconnu.vu_le = maintenant
+        return _ouvrir_session(db, compte, appareil, maintenant, jeton_appareil=jeton_appareil)
+    resultat = _ouvrir_session(db, compte, appareil, maintenant, jeton_appareil=_reconnaitre(db, compte, appareil, maintenant))
+    _prevenir_nouvel_appareil(compte, appareil, maintenant)  # double authentification désactivée : un e-mail seulement
+    return resultat
+
+
+def _ouvrir_session(
+    db: Session, compte: Compte, appareil: str | None, maintenant: datetime, *, jeton_appareil: str | None
+) -> ResultatConnexion:
     compte.derniere_connexion_le = maintenant
     compte.inactivite_prevenue_le = None  # se reconnecter annule la fermeture prévue pour inactivité (RM-CLIENTS)
     clair, hache = nouveau_jeton()
@@ -182,7 +213,213 @@ def connecter(db: Session, *, email: str, mot_de_passe: str, appareil: str | Non
             expire_le=maintenant + reglages.SESSION_DUREE,
         )
     )
-    return compte, clair
+    return ResultatConnexion(compte, jeton_session=clair, jeton_appareil=jeton_appareil)
+
+
+# ---------- Double authentification : appareil reconnu ou code par e-mail (lot 19.8) ----------
+
+
+def _appareil_reconnu(db: Session, compte: Compte, jeton_appareil: str | None, maintenant: datetime) -> AppareilReconnu | None:
+    """Le cookie « rafals_appareil » de ce navigateur, s'il a déjà servi à ce compte depuis moins d'1 an."""
+    if not jeton_appareil:
+        return None
+    return db.scalar(select(AppareilReconnu).where(
+        AppareilReconnu.compte_id == compte.id, AppareilReconnu.jeton_hache == hacher_jeton(jeton_appareil),
+        AppareilReconnu.vu_le > maintenant - reglages.APPAREIL_RECONNU_DUREE))
+
+
+def _reconnaitre(db: Session, compte: Compte, appareil: str | None, maintenant: datetime) -> str:
+    """Note ce navigateur comme connu de ce compte ; renvoie le jeton en clair à mettre dans son cookie."""
+    clair, hache = nouveau_jeton()
+    db.add(AppareilReconnu(compte_id=compte.id, jeton_hache=hache, appareil=(appareil or "")[:200] or None,
+                           cree_le=maintenant, vu_le=maintenant))
+    return clair
+
+
+def reconnaitre_apres_inscription(db: Session, compte: Compte, appareil: str | None, maintenant: datetime) -> str:
+    """Le navigateur où l'on vient de s'inscrire est reconnu : pas de code à la première connexion qui suit."""
+    return _reconnaitre(db, compte, appareil, maintenant)
+
+
+def email_masque(email: str) -> str:
+    """Ex. julie.martin@gmail.com → j•••@gmail.com (montré à l'écran du code, sans tout dévoiler)."""
+    nom, _, domaine = email.partition("@")
+    return f"{nom[:1]}•••@{domaine}"
+
+
+def _moment_lisible(moment: datetime) -> str:
+    """Ex. le 05/12/2026 à 13 h 10, à l'heure de Paris."""
+    return f"le {moment.astimezone(reglages.FUSEAU_AFFICHAGE):%d/%m/%Y} à {heure_affichee(moment)}"
+
+
+def _envoyer_code(db: Session, compte: Compte, appareil: str | None, maintenant: datetime) -> str:
+    """Code à 6 chiffres par e-mail (10 min, 5 essais) ; un nouveau code rend l'ancien inutilisable.
+    Renvoie le ticket d'attente en clair pour l'écran."""
+    db.execute(
+        update(CodeConnexion)
+        .where(CodeConnexion.compte_id == compte.id, CodeConnexion.utilise_le.is_(None), CodeConnexion.expire_le > maintenant)
+        .values(expire_le=maintenant)
+    )
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    clair, hache = nouveau_jeton()
+    db.add(CodeConnexion(compte_id=compte.id, jeton_hache=hache, code_hache=hacher_mot_de_passe(code),
+                         appareil=(appareil or "")[:200] or None, cree_le=maintenant,
+                         expire_le=maintenant + reglages.CODE_CONNEXION_DUREE))
+    minutes = int(reglages.CODE_CONNEXION_DUREE.total_seconds() // 60)
+    mails.envoyer_mail(
+        compte.email,
+        f"rafals : votre code de connexion {code}",
+        f"Bonjour {compte.prenom},\n\n"
+        f"Quelqu'un se connecte à votre compte depuis un appareil nouveau ({appareil_et_navigateur(appareil)[1]}), "
+        f"{_moment_lisible(maintenant)}.\n\n"
+        f"Votre code : {code}\n"
+        f"Il est valable {minutes} minutes et ne sert qu'une fois.\n\n"
+        "Si ce n'est pas vous, ne donnez ce code à personne et choisissez un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie\n\n"
+        "Vous pouvez désactiver ce code dans « Paramètres » (déconseillé).",
+    )
+    return clair
+
+
+def confirmer_code(db: Session, *, attente: str, code: str, maintenant: datetime) -> ResultatConnexion:
+    """Le bon code ouvre la session et rend l'appareil reconnu pendant 1 an. 5 erreurs → il faut un nouveau code.
+    Ex. 1re erreur → « Ce code n'est pas le bon. Il vous reste 4 essais. »"""
+    demande = db.scalar(select(CodeConnexion).where(CodeConnexion.jeton_hache == hacher_jeton(attente or "")))
+    if (demande is None or demande.utilise_le is not None or demande.expire_le <= maintenant
+            or demande.essais >= reglages.CODE_CONNEXION_ESSAIS_MAX):
+        raise ErreurRegle("Ce code n'est plus valable. Reconnectez-vous pour en recevoir un nouveau.")
+    compte = db.get_one(Compte, demande.compte_id)
+    if compte.ferme_le is not None:
+        raise ErreurRegle(MESSAGE_IDENTIFIANTS, 401)
+    if not mot_de_passe_correct(re.sub(r"\s", "", code or ""), demande.code_hache):
+        demande.essais += 1
+        db.commit()  # l'essai raté doit être compté même si la demande échoue
+        reste = reglages.CODE_CONNEXION_ESSAIS_MAX - demande.essais
+        if reste <= 0:
+            raise ErreurRegle("Trop d'essais : reconnectez-vous pour recevoir un nouveau code.")
+        raise ErreurRegle(f"Ce code n'est pas le bon. Il vous reste {reste} essai{'s' if reste > 1 else ''}.")
+    demande.utilise_le = maintenant
+    return _ouvrir_session(db, compte, demande.appareil, maintenant,
+                           jeton_appareil=_reconnaitre(db, compte, demande.appareil, maintenant))
+
+
+def _prevenir_nouvel_appareil(compte: Compte, appareil: str | None, maintenant: datetime) -> None:
+    """Un e-mail à chaque connexion depuis un appareil nouveau, quand il n'y a pas eu de code (décision du 03/12/2026)."""
+    mails.envoyer_mail(
+        compte.email,
+        "rafals : nouvelle connexion à votre compte",
+        f"Bonjour {compte.prenom},\n\n"
+        f"Votre compte vient d'être ouvert sur un appareil nouveau ({appareil_et_navigateur(appareil)[1]}), "
+        f"{_moment_lisible(maintenant)}.\n\n"
+        "Si c'est vous, il n'y a rien à faire.\n"
+        "Sinon, choisissez tout de suite un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie",
+    )
+
+
+def regler_double_authentification(db: Session, compte: Compte, *, active: bool, mot_de_passe: str | None,
+                                   maintenant: datetime) -> None:
+    """La désactiver demande le mot de passe (un voleur de session ne doit pas pouvoir l'enlever) ; la réactiver, non."""
+    if active == compte.double_authentification:
+        return
+    if not active and not mot_de_passe_correct(mot_de_passe or "", compte.mot_de_passe_hache):
+        raise ErreurRegle("Le mot de passe n'est pas le bon.")
+    compte.double_authentification = active
+    journal.noter(db, auteur_id=compte.id, action="double_authentification", table_cible="compte", ligne_id=compte.id,
+                  avant={"active": not active}, apres={"active": active}, maintenant=maintenant)
+    if not active:
+        mails.envoyer_mail(
+            compte.email,
+            "rafals : code de connexion désactivé",
+            f"Bonjour {compte.prenom},\n\n"
+            f"Le code envoyé par e-mail sur un appareil nouveau a été désactivé {_moment_lisible(maintenant)}.\n"
+            "Si ce n'est pas vous, choisissez tout de suite un nouveau mot de passe :\n"
+            f"{config.ADRESSE_SITE}/mot-de-passe-oublie",
+        )
+
+
+# ---------- Changer son mot de passe ou son e-mail une fois connecté (lot 19.8) ----------
+
+
+def changer_mot_de_passe(db: Session, compte: Compte, *, actuel: str, nouveau: str, jeton_session: str | None,
+                         maintenant: datetime) -> None:
+    """Les autres appareils sont déconnectés, celui-ci reste connecté ; e-mail de confirmation (décision du 03/12/2026).
+    Ex. Julie change « soleil » pour « marmotte » sur son ordinateur → son téléphone doit se reconnecter."""
+    if not mot_de_passe_correct(actuel or "", compte.mot_de_passe_hache):
+        raise ErreurRegle("Le mot de passe actuel n'est pas le bon.")
+    verifier_mot_de_passe_acceptable(nouveau)
+    compte.mot_de_passe_hache = hacher_mot_de_passe(nouveau)
+    garder = hacher_jeton(jeton_session) if jeton_session else ""
+    db.execute(
+        update(SessionConnexion)
+        .where(SessionConnexion.compte_id == compte.id, SessionConnexion.fermee_le.is_(None),
+               SessionConnexion.jeton_hache != garder)
+        .values(fermee_le=maintenant)
+    )
+    journal.noter(db, auteur_id=compte.id, action="changer_mot_de_passe", table_cible="compte", ligne_id=compte.id,
+                  avant=None, apres=None, maintenant=maintenant)
+    mails.envoyer_mail(
+        compte.email,
+        "rafals : votre mot de passe a changé",
+        f"Bonjour {compte.prenom},\n\n"
+        f"Le mot de passe de votre compte a été changé {_moment_lisible(maintenant)}. "
+        "Vos autres appareils devront se reconnecter.\n\n"
+        "Si ce n'est pas vous, choisissez tout de suite un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie",
+    )
+
+
+def _adresse_libre(db: Session, email: str, compte: Compte) -> str:
+    email = normaliser_email(email)
+    if not MAIL.match(email) or len(email) > 254:
+        raise ErreurRegle("Cette adresse mail n'est pas valide (ex. marie.dupont@gmail.com).")
+    if email == compte.email:
+        raise ErreurRegle("C'est déjà votre adresse.")
+    if db.scalar(select(Compte.id).where(Compte.email == email)) is not None:
+        raise ErreurRegle("Un compte existe déjà avec cette adresse mail.", 409)
+    return email
+
+
+def demander_changement_email(db: Session, compte: Compte, *, mot_de_passe: str, nouvel_email: str,
+                              maintenant: datetime) -> None:
+    """Mot de passe demandé ; lien de confirmation à la nouvelle adresse (24 h) ; l'ancienne adresse est prévenue.
+    Ex. julie@gmail.com → julie@orange.fr : rien ne change tant que Julie n'a pas cliqué le lien reçu chez Orange."""
+    if not mot_de_passe_correct(mot_de_passe or "", compte.mot_de_passe_hache):
+        raise ErreurRegle("Le mot de passe n'est pas le bon.")
+    email = _adresse_libre(db, nouvel_email, compte)
+    if _lien_trop_recent(db, compte, "changer_email", maintenant):
+        raise ErreurRegle("Patientez quelques secondes avant de demander un nouveau lien.")
+    clair = _creer_jeton_mail(db, compte, "changer_email", maintenant, reglages.LIEN_CHANGER_EMAIL_DUREE,
+                              nouvel_email=email)
+    mails.envoyer_mail(
+        email,
+        "rafals : confirmez votre nouvelle adresse",
+        f"Bonjour {compte.prenom},\n\n"
+        "Pour utiliser cette adresse avec votre compte rafals, cliquez sur ce lien :\n"
+        f"{config.ADRESSE_SITE}/confirmer-email?jeton={clair}\n\n"
+        f"Ce lien est valable {_duree_lisible(reglages.LIEN_CHANGER_EMAIL_DUREE)} et ne sert qu'une fois.\n"
+        "Si vous n'avez rien demandé, ignorez ce mail.",
+    )
+    mails.envoyer_mail(
+        compte.email,
+        "rafals : changement d'adresse demandé",
+        f"Bonjour {compte.prenom},\n\n"
+        f"Un changement d'adresse vers {email_masque(email)} a été demandé {_moment_lisible(maintenant)}. "
+        "Il ne se fera que si le lien envoyé à la nouvelle adresse est utilisé.\n\n"
+        "Si ce n'est pas vous, choisissez tout de suite un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie",
+    )
+
+
+def confirmer_changement_email(db: Session, jeton: str, maintenant: datetime) -> Compte:
+    lien = _utiliser_jeton_mail(db, jeton, "changer_email", maintenant)
+    compte = db.get_one(Compte, lien.compte_id)
+    ancien = compte.email
+    compte.email = _adresse_libre(db, lien.nouvel_email or "", compte)  # encore libre au moment du clic ?
+    compte.email_verifie_le = maintenant  # le clic prouve que la nouvelle adresse est bien la sienne
+    journal.noter(db, auteur_id=compte.id, action="changer_email", table_cible="compte", ligne_id=compte.id,
+                  avant={"email": ancien}, apres={"email": compte.email}, maintenant=maintenant)
+    return compte
 
 
 def duree_du_blocage(echecs: int) -> timedelta | None:
@@ -287,7 +524,8 @@ def _lien_trop_recent(db: Session, compte: Compte, usage: str, maintenant: datet
     return dernier is not None and maintenant - dernier < reglages.LIEN_ATTENTE
 
 
-def _creer_jeton_mail(db: Session, compte: Compte, usage: str, cree_le: datetime, duree: timedelta) -> str:
+def _creer_jeton_mail(db: Session, compte: Compte, usage: str, cree_le: datetime, duree: timedelta, *,
+                      nouvel_email: str | None = None) -> str:
     """Un nouveau lien rend aussitôt inutilisables les anciens liens du même genre encore valables (03/12/2026)."""
     db.execute(
         update(JetonMail)
@@ -296,7 +534,8 @@ def _creer_jeton_mail(db: Session, compte: Compte, usage: str, cree_le: datetime
         .values(expire_le=cree_le)
     )
     clair, hache = nouveau_jeton()
-    db.add(JetonMail(compte_id=compte.id, usage=usage, jeton_hache=hache, cree_le=cree_le, expire_le=cree_le + duree))
+    db.add(JetonMail(compte_id=compte.id, usage=usage, jeton_hache=hache, cree_le=cree_le, expire_le=cree_le + duree,
+                     nouvel_email=nouvel_email))
     db.flush()
     return clair
 

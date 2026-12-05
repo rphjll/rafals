@@ -38,7 +38,14 @@ Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que 
 - « Mon agenda » passe aussi en sombre.
 - La page « Pas de connexion » (`public/hors-ligne.html`) suit toujours seulement le réglage de l'appareil.
 
+## Partie « Sécurité » (lot 19.8, construit le 05/12/2026 ; ancre `#securite`)
+Tout compte connecté, juste après « Apparence ». Composant `components/compte/ReglagesSecurite.vue`. Règles : `RM-COMPTES.md` (lot 19.8).
+- **Code par e-mail sur un appareil nouveau** : interrupteur, allumé par défaut. Exemple dessous : « Ex. sur l'ordinateur d'un ami, rafals vous envoie un code à 6 chiffres avant d'ouvrir votre compte. Conseillé. » L'allumer : tout de suite (« Code par e-mail activé. »). L'éteindre : fenêtre « Couper le code par e-mail ? », phrase d'avertissement, champ « Votre mot de passe », [Couper le code] → « Code par e-mail coupé. » ; mauvais mot de passe → « Le mot de passe n'est pas le bon. » dans la fenêtre.
+- **Mot de passe** · [Changer] : fenêtre « Changer mon mot de passe » (mot de passe actuel, nouveau mot de passe « Au moins 6 caractères. »), [Valider] → « Votre mot de passe est changé. Vos autres appareils devront se reconnecter. »
+- **Adresse e-mail** (l'adresse actuelle écrite dessous) · [Changer] : fenêtre « Changer mon adresse e-mail » (votre mot de passe, nouvelle adresse), [Valider] → « Un lien vient d'être envoyé à la nouvelle adresse : cliquez-le pour finir (valable 24 heures). » Le lien ouvre la page « Adresse changée » (`RM-CONFIRMER-EMAIL-IHM.md`).
+- Les erreurs du serveur s'affichent dans la fenêtre, qui reste ouverte.
+
 ## Écrans : changements décidés le 03/12/2026 (pas construits)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
-- Double authentification : activée par défaut, [Désactiver] / [Réactiver] (`RM-COMPTES.md`, 03/12/2026).
+- Double authentification : **construite au lot 19.8** (partie « Sécurité » ci-dessus).
 - Agent personnel : désactivé par défaut, [Activer] ; fréquence des conseils (immédiat, quotidien, hebdomadaire) ; voir et supprimer sa mémoire (`RM-IA.md`).

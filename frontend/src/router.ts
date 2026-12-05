@@ -5,6 +5,7 @@ import AccueilPage from './pages/AccueilPage.vue'
 const AdministrationPage = () => import('./pages/AdministrationPage.vue')
 const AgendaPage = () => import('./pages/AgendaPage.vue')
 const AvisClientPage = () => import('./pages/AvisClientPage.vue')
+const ConfirmerEmailPage = () => import('./pages/ConfirmerEmailPage.vue')
 const ClientPage = () => import('./pages/ClientPage.vue')
 const BientotPage = () => import('./pages/BientotPage.vue')
 const CataloguePage = () => import('./pages/CataloguePage.vue')
@@ -48,6 +49,7 @@ export const routeur = createRouter({
     { path: '/mot-de-passe-oublie', name: 'mot-de-passe-oublie', component: MotDePasseOubliePage },
     // Adresses des liens envoyés par mail (voir backend/app/services/comptes.py)
     { path: '/verifier-adresse', name: 'verifier-adresse', component: VerifierAdressePage },
+    { path: '/confirmer-email', name: 'confirmer-email', component: ConfirmerEmailPage }, // lot 19.8
     { path: '/nouveau-mot-de-passe', name: 'nouveau-mot-de-passe', component: NouveauMotDePassePage },
     { path: '/trouver', name: 'trouver', component: TrouverPage },
     { path: '/messages', name: 'messages', component: MessagesPage },

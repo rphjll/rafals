@@ -1,11 +1,12 @@
-"""Test de fiche du compte : ajout → modification → fiches liées (session, lien par mail, fichier)
+"""Test de fiche du compte : ajout → modification → fiches liées (session, lien par mail, fichier, appareil reconnu,
+code de connexion)
 → suppression du compte refusée tant qu'un lien existe → suppression."""
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modeles.comptes import Compte, JetonMail, SessionConnexion
+from app.modeles.comptes import AppareilReconnu, CodeConnexion, Compte, JetonMail, SessionConnexion
 from sqlalchemy import select
 
 from app.modeles.clients import Adresse
@@ -13,8 +14,9 @@ from app.modeles.fichiers import Fichier
 from app.modeles.prestataires import Commune
 from tests.fiches.outils import relire_et_comparer, valeurs
 
-# Rubriques limitées par la base à une liste de valeurs (contrainte jeton_mail_usage_connu)
-USAGES = {1: "verification", 2: "mot_de_passe"}
+# Rubriques limitées par la base à une liste de valeurs (contrainte jeton_mail_usage_connu) ; « nouvel_email » est
+# rempli seulement pour « changer_email » (contrainte jeton_mail_nouvel_email_si_changement, schema_v39)
+USAGES = {1: "changer_email", 2: "mot_de_passe"}
 
 
 def modifier(db: Session, ligne: object, nouvelles_valeurs: dict) -> None:
@@ -52,7 +54,9 @@ def test_fiche_compte(base: Session) -> None:
     # 3. Fiches liées : ajout, modification, suppression du compte refusée, suppression de la fiche liée
     for modele, imposees in (
         (SessionConnexion, lambda v: {"compte_id": compte.id}),
-        (JetonMail, lambda v: {"compte_id": compte.id, "usage": USAGES[v]}),
+        (JetonMail, lambda v: {"compte_id": compte.id, "usage": USAGES[v]} | ({} if v == 1 else {"nouvel_email": None})),
+        (AppareilReconnu, lambda v: {"compte_id": compte.id}),
+        (CodeConnexion, lambda v: {"compte_id": compte.id}),
         (Fichier, lambda v: {"depose_par_id": compte.id}),
         (Adresse, lambda v: {"compte_id": compte.id, "commune_id": communes[v], "code_postal": ("33400", "33600")[v - 1]}),
     ):

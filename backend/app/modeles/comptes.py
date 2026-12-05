@@ -1,4 +1,5 @@
-"""Miroir exact des tables compte, session, jeton_mail (db/schema_v2.sql, v3, v6, v32). Aucun calcul ici."""
+"""Miroir exact des tables compte, session, jeton_mail, appareil_reconnu, code_connexion (db/schema_v2.sql, v3, v6, v32, v39).
+Aucun calcul ici."""
 
 from datetime import date, datetime
 
@@ -31,6 +32,7 @@ class Compte(Base):
     abo_notif_creneau: Mapped[bool] = mapped_column(Boolean, server_default="true")
     abo_notif_nouveaute: Mapped[bool] = mapped_column(Boolean, server_default="true")
     abo_notif_retour: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    double_authentification: Mapped[bool] = mapped_column(Boolean, server_default="true")  # schema_v39
 
 
 class SessionConnexion(Base):
@@ -54,6 +56,36 @@ class JetonMail(Base):
     compte_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("compte.id"))
     usage: Mapped[str] = mapped_column(Text)
     jeton_hache: Mapped[str] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    utilise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nouvel_email: Mapped[str | None] = mapped_column(Text)  # schema_v39, seulement pour « changer_email »
+
+
+class AppareilReconnu(Base):
+    """schema_v39 : navigateur déjà connecté à ce compte (cookie rafals_appareil)."""
+
+    __tablename__ = "appareil_reconnu"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    compte_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("compte.id"))
+    jeton_hache: Mapped[str] = mapped_column(Text)
+    appareil: Mapped[str | None] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    vu_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CodeConnexion(Base):
+    """schema_v39 : code à 6 chiffres envoyé par e-mail sur un appareil nouveau."""
+
+    __tablename__ = "code_connexion"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    compte_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("compte.id"))
+    jeton_hache: Mapped[str] = mapped_column(Text)
+    code_hache: Mapped[str] = mapped_column(Text)
+    appareil: Mapped[str | None] = mapped_column(Text)
+    essais: Mapped[int] = mapped_column(Integer, server_default="0")
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     utilise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

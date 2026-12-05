@@ -30,4 +30,15 @@ Une page peut envoyer à `/connexion?retour=/annonces/12` : après la connexion,
 - Blocage seulement à partir de la 10e erreur (1 minute, puis plus long) + e-mail ; 2e vérification si la double authentification est activée (par défaut) (`RM-COMPTES.md`, 03/12/2026).
 - Lien « J'ai perdu l'accès à mon e-mail » (récupération à la manière de Google, À ÉTUDIER).
 
-- **Construit le 03/12/2026 (lot 19.7)** : blocage à la 10e erreur (1 min, puis 5 min, 15 min, 1 h) ; message « Trop d'erreurs de mot de passe : connexion bloquée jusqu'à 14 h 16. » ; e-mail envoyé. La double authentification et la récupération sans e-mail restent à faire (19.8, 19.9).
+- **Construit le 03/12/2026 (lot 19.7)** : blocage à la 10e erreur (1 min, puis 5 min, 15 min, 1 h) ; message « Trop d'erreurs de mot de passe : connexion bloquée jusqu'à 14 h 16. » ; e-mail envoyé. La double authentification est faite au lot 19.8 (ci-dessus) ; la récupération sans e-mail reste à faire (19.9).
+
+## 2e étape : le code reçu par e-mail (lot 19.8, construit le 05/12/2026)
+Sur un appareil nouveau, quand la double authentification est activée (par défaut), le bon mot de passe n'ouvre pas encore le compte : la même carte change.
+1. Titre « Vérifions que c'est vous ».
+2. Phrase : « Cet appareil est nouveau pour votre compte : un code à 6 chiffres vient d'être envoyé à j•••@gmail.com. Il est valable 10 minutes. »
+3. Champ « Code reçu par e-mail » * (clavier chiffres sur téléphone, le téléphone peut proposer le code tout seul), aide « Ex. 482913. Pensez à regarder dans les courriers indésirables. » ; le curseur s'y place tout seul.
+4. (erreur) bandeau rouge : « Ce code n'est pas le bon. Il vous reste 4 essais. », puis « Trop d'essais : reconnectez-vous pour recevoir un nouveau code. » ; code trop vieux : « Ce code n'est plus valable. Reconnectez-vous pour en recevoir un nouveau. »
+5. [Valider] → comme une connexion normale (« Bonjour Julie ! », page d'avant).
+6. [Recevoir un nouveau code] (secondaire) : renvoie l'adresse et le mot de passe déjà tapés ; message « Un nouveau code vient de partir. » ; l'ancien code ne sert plus.
+7. [Se connecter avec un autre compte] (secondaire) : revient au formulaire, mot de passe effacé.
+Ensuite, ce navigateur est reconnu pendant 1 an : plus de code. Exemples : Julie sur son téléphone habituel → directement « Bonjour Julie ! » ; sur l'ordinateur de la médiathèque → l'étape du code.

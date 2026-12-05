@@ -190,6 +190,17 @@ BLOCAGE_DUREES = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=
 
 NOM_COOKIE_SESSION = "rafals_session"
 
+# Double authentification (lot 19.8, décision de Raphael du 05/12/2026 : code par e-mail, seulement sur un appareil nouveau)
+# Ex. Julie se connecte sur un téléphone inconnu → code 482913 par e-mail, valable 10 min, 5 essais ; ensuite ce
+# téléphone est reconnu 1 an (le cookie est prolongé à chaque connexion).
+DOUBLE_AUTHENTIFICATION_PAR_DEFAUT = True
+CODE_CONNEXION_DUREE = timedelta(minutes=10)
+CODE_CONNEXION_ESSAIS_MAX = 5
+APPAREIL_RECONNU_DUREE = timedelta(days=365)
+NOM_COOKIE_APPAREIL = "rafals_appareil"
+# Changer son adresse e-mail une fois connecté : lien envoyé à la nouvelle adresse
+LIEN_CHANGER_EMAIL_DUREE = timedelta(hours=24)
+
 # Messagerie (RM-MESSAGERIE.md, validé par Raphael le 04/10/2026)
 MESSAGE_TEXTE_MAX = 2000
 MESSAGE_PHOTOS_MAX = 5
