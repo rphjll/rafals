@@ -52,14 +52,14 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 03/12/2026. 124 lots, du niveau 0 au niveau 19, et 18 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 05/12/2026. 124 lots, du niveau 0 au niveau 19, et 18 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="53 faits, 41 à vérifier, 1 en cours, 47 à faire">
-    <span class="fait" style="width:37.32394366197183%"></span><span class="verifier" style="width:28.87323943661972%"></span><span class="cours" style="width:0.7042253521126761%"></span><span class="faire" style="width:33.098591549295776%"></span>
+  <div class="barre" role="img" aria-label="53 faits, 42 à vérifier, 0 en cours, 47 à faire">
+    <span class="fait" style="width:37.32394366197183%"></span><span class="verifier" style="width:29.577464788732392%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:33.098591549295776%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
     <button type="button" data-f="tout" aria-pressed="true">Tout <b>142</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>47</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>1</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>41</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>47</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>42</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
@@ -86,10 +86,10 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">—</td>
   <td><span class="titre">Faciliter la vie des prestataires</span><span class="type">Écrans + Serveur</span><p>Demande du 25/11/2026 : « quesque je pourrais faire pour faciliter les prestataires ». Maquette https://claude.ai/artifact/3xjX22CmW2Xi4rGhNQnspV validée, construite le 25/11/2026 : carte « Aujourd’hui » de 3 lignes en haut de Mon activité ([Payé…] → facture), tuile Demandes retirée, « Devis et factures » réunis, une seule tuile d’avis, [Répondre] devenu [Faire une proposition] avec le petit lien « ou un devis », sous-onglets de Demandes cachés tant qu’on n’en a pas publié. Types sans erreur, 3 nouveaux tests. À vérifier à l’écran par Raphael.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
-</tr><tr data-etat="cours">
+</tr><tr data-etat="verifier">
   <td class="lot">—</td>
-  <td><span class="titre">Limites sans SIRET : 2 000 € par an</span><span class="type">Serveur + Écrans</span><p>Demande du 25/11/2026 : « enleve les 2 rdv pr mois et met le seuille a 2000/ans ». Plafond passé de 1 000 € à 2 000 € sur 12 mois, plus de limite de 2 rendez-vous par mois (100 € par proposition et métiers interdits gardés). Puis le métier à prendre à la place, sans SIRET (ex. Plombier → Homme toutes mains / Multiservices, 22 métiers ; liste à relire). 51 tests passent. Puis la carte pour tous, même sans SIRET, avec un compte Stripe relié (5 % pour rafals, pas de facture sans SIRET) : tests pas encore passés, Docker Desktop arrêté.</p></td>
-  <td class="etat"><span class="badge cours">En cours</span></td>
+  <td><span class="titre">Limites sans SIRET : 2 000 € par an</span><span class="type">Serveur + Écrans</span><p>Demande du 25/11/2026 : « enleve les 2 rdv pr mois et met le seuille a 2000/ans ». Plafond passé de 1 000 € à 2 000 € sur 12 mois, plus de limite de 2 rendez-vous par mois (100 € par proposition et métiers interdits gardés). Puis le métier à prendre à la place, sans SIRET (ex. Plombier → Homme toutes mains / Multiservices, 22 métiers ; liste à relire). 51 tests passent. Puis la carte pour tous, même sans SIRET, avec un compte Stripe relié (5 % pour rafals, pas de facture sans SIRET). Suite complète du 05/12/2026 : tout passe (2 tests remis à jour sur le nouveau message « compte Stripe relié »). À vérifier à l’écran par Raphael.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="verifier">
   <td class="lot">—</td>
   <td><span class="titre">Audit du site</span><span class="type">Contrôle</span><p>Demande du 14/11/2026 : analyser tout le site et le tester comme client, prestataire et administrateur. 31 scénarios joués sur la base de test, 27 points trouvés (9 graves, 7 sur les métiers), écrits dans .doc/AUDIT-2026-11-14.md. 18 points corrigés le 14/11/2026 (510 tests passent) ; 15 décisions restent à Raphael (§ G du fichier). À vérifier à l’écran.</p></td>

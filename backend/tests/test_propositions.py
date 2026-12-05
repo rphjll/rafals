@@ -158,7 +158,7 @@ def test_controles_d_une_proposition(fabrique_prestataire, fabrique_compte, fuit
     hier = proposer(karim, conversation, demande_id=fuite.demande, debut=(datetime.now(UTC) - timedelta(hours=1)).isoformat())
     gratuit = proposer(karim, conversation, demande_id=fuite.demande, prix_centimes=0)
     trop_court = proposer(karim, conversation, demande_id=fuite.demande, duree_minutes=5)
-    carte_sans_siret = proposer(karim, conversation, demande_id=fuite.demande, paiement_carte=True)
+    carte_sans_stripe = proposer(karim, conversation, demande_id=fuite.demande, paiement_carte=True)
     sans_paiement = proposer(karim, conversation, demande_id=fuite.demande, paiement_especes=False)
     par_un_autre = proposer(sophie, conversation, demande_id=fuite.demande)
     par_la_cliente = proposer(fuite, conversation, demande_id=fuite.demande)
@@ -166,7 +166,7 @@ def test_controles_d_une_proposition(fabrique_prestataire, fabrique_compte, fuit
     assert sans_repondre.status_code == 403 and "[Répondre]" in sans_repondre.json()["detail"]
     assert hier.status_code == 400 and "à venir" in hier.json()["detail"]
     assert gratuit.status_code == 400 and trop_court.status_code == 400 and sans_paiement.status_code == 400
-    assert carte_sans_siret.status_code == 400 and "SIRET vérifié" in carte_sans_siret.json()["detail"]
+    assert carte_sans_stripe.status_code == 400 and "compte Stripe relié" in carte_sans_stripe.json()["detail"]  # carte pour tous (25/11/2026)
     assert par_un_autre.status_code == 404 and par_la_cliente.status_code == 404
     assert propositions_vues(karim, conversation) == []
 

@@ -90,7 +90,7 @@ def test_la_carte_n_est_proposee_qu_une_fois_stripe_verifie(lea, dupont, base: S
 
     reponse = reserver(dupont, lea, a(MARDI, 10), mode_paiement="carte")
 
-    assert reponse.status_code == 400 and "paiement par carte activé" in reponse.json()["detail"]
+    assert reponse.status_code == 400 and "compte Stripe relié" in reponse.json()["detail"]
 
 
 def test_sans_siret_carte_possible_avec_stripe_5_pourcent_et_pas_de_facture(

@@ -63,8 +63,10 @@ def test_rendez_vous_de_la_semaine_et_argent_encaisse(lea, dupont, base: Session
     mardi_midi = datetime.combine(MARDI, time(12), tzinfo=PARIS)
     dimanche_d_avant = lundi_8h - timedelta(days=1)
 
+    # « demandes_pres » dépend des demandes laissées par les autres tests : vérifié dans test_demandes_pres_de_chez_moi…
+    vide["prestataire"].pop("demandes_pres")
     assert vide["client"] is None and vide["prestataire"] == {
-        "demandes_pres": 0, "rendez_vous_semaine": 0, "devis_en_attente": 0, "encaisse_mois_centimes": 0,
+        "rendez_vous_semaine": 0, "devis_en_attente": 0, "encaisse_mois_centimes": 0,
         "encaisse_annee_centimes": 0, "annee": AUJOURD_HUI.year, "ailleurs_annee_centimes": 0, "seuil_tva_centimes": SEUIL, "reste_avant_seuil_centimes": SEUIL}
     assert matin["statut"] == apres_midi["statut"] == "confirme"
     assert activite.du_prestataire(base, prestataire, lundi_8h).rendez_vous_semaine == 2  # les deux sont cette semaine-là
@@ -72,7 +74,8 @@ def test_rendez_vous_de_la_semaine_et_argent_encaisse(lea, dupont, base: Session
     assert activite.du_prestataire(base, prestataire, dimanche_d_avant).rendez_vous_semaine == 0  # la semaine d'avant
 
     passe(base, matin["id"])
-    assert lea.client.post(f"/api/moi/prestataire/rendez-vous/{matin['id']}/paye", json={"moyen": "especes"}).status_code == 200
+    reponse = lea.client.post(f"/api/moi/prestataire/rendez-vous/{matin['id']}/paye", json={"moyen": "especes"})
+    assert reponse.status_code == 200, reponse.json()
     paye = chiffres(lea)["prestataire"]
 
     assert (paye["encaisse_mois_centimes"], paye["encaisse_annee_centimes"]) == (5000, 5000)  # 50,00 €

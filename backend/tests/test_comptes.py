@@ -161,6 +161,11 @@ def test_dix_erreurs_bloquent_1_minute_puis_plus_longtemps(client, mails_envoyes
     assert timedelta(seconds=50) < duree <= timedelta(minutes=1)
     assert len(mails_envoyes) == mails_avant + 1
     assert "bloquée" in mails_envoyes[-1]["sujet"] and "1 minute" in mails_envoyes[-1]["texte"]
+    note = base.execute(
+        text("SELECT j.apres FROM journal_action j JOIN compte c ON c.id = j.ligne_id "
+             "WHERE j.action = 'bloque_connexion' AND j.table_cible = 'compte' AND c.email = :e"), {"e": email}
+    ).scalar_one()
+    assert note == {"erreurs": 10, "duree": "1 minute"}
 
     # La minute passe ; une 11e erreur bloque 5 minutes
     base.execute(text("UPDATE compte SET bloque_jusqu_au = now() - interval '1 second' WHERE email = :e"), {"e": email})

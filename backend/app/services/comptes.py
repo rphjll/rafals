@@ -153,6 +153,12 @@ def connecter(db: Session, *, email: str, mot_de_passe: str, appareil: str | Non
         duree = duree_du_blocage(compte.echecs_connexion)
         if duree is not None:
             compte.bloque_jusqu_au = maintenant + duree
+            # Personne n'est connecté : auteur vide. Ex. 10e erreur → « bloque_connexion », 10 erreurs, 1 minute.
+            journal.noter(
+                db, auteur_id=None, action="bloque_connexion", table_cible="compte", ligne_id=compte.id,
+                avant=None, apres={"erreurs": compte.echecs_connexion, "duree": _duree_lisible(duree)},
+                maintenant=maintenant,
+            )
             db.commit()  # le blocage doit être gardé même si la demande échoue
             _prevenir_du_blocage(compte, duree)
             raise ErreurRegle(
