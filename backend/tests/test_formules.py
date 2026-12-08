@@ -100,3 +100,15 @@ def test_premium_ferme_tout_le_monde_en_gratuit(fabrique_prestataire, monkeypatc
     refus = lea.client.post(f"{PROFIL}/formule", json={"formule": "premium"})
     assert refus.status_code == 409
     assert refus.json()["detail"] == "rafals prémium n'est pas encore ouvert."
+
+
+def test_commission_de_5_pourcent_seulement_en_premium() -> None:
+    """Raphael, 08/12/2026 : « dans le gratuit, il n'y a plus de commission […] dans le payant, je toucherai les 5 % »."""
+    from app.modeles.prestataires import Prestataire
+    from app.services import paiements
+
+    moment = datetime(2027, 1, 15, 12, tzinfo=UTC)
+    assert paiements.commission(10000, Prestataire(formule="gratuit"), moment) == 0  # Léa reçoit 100 €
+    assert paiements.commission(10000, Prestataire(formule="premium"), moment) == 500  # rafals garde 5 €
+    # Retour au gratuit arrivé : plus rien
+    assert paiements.commission(10000, Prestataire(formule="premium", retour_gratuit_le=date(2027, 1, 1)), moment) == 0

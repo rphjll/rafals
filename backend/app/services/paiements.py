@@ -42,8 +42,14 @@ PAGE_RENDEZ_VOUS = "/rendez-vous"
 PAGE_DEVIS = "/devis"
 
 
-def commission(montant_centimes: int) -> int:
-    """5 %, arrondis au centime. Ex. 50,00 € → 2,50 € ; 120,00 € → 6,00 € ; 33,33 € → 1,67 €."""
+def commission(montant_centimes: int, prestataire: Prestataire, maintenant: datetime) -> int:
+    """5 %, arrondis au centime, seulement en rafals prémium ; rien en gratuit (Raphael, 08/12/2026 : « dans le gratuit,
+    il n'y a plus de commission […] dans le payant, je toucherai les 5 % », RM-PAIEMENTS N15).
+    Ex. prémium : 50,00 € → 2,50 € ; 120,00 € → 6,00 € ; 33,33 € → 1,67 €. Gratuit : 50,00 € → 0 €."""
+    from app.services import formules  # ici : formules charge prestataires, qui peut charger ce fichier
+
+    if not formules.a_le_premium(prestataire, maintenant):
+        return 0
     return (montant_centimes * reglages.COMMISSION_POURCENT + 50) // 100
 
 
@@ -190,7 +196,7 @@ def commencer(db: Session, rdv: RendezVous, client: Compte, maintenant: datetime
     if not prestataire.stripe_compte or rdv.prix_centimes is None:
         raise ErreurRegle("Ce mode de paiement n'est pas accepté pour ce rendez-vous.")
     paiement = Paiement(rendez_vous_id=rdv.id, sorte="rendez_vous", montant_centimes=rdv.prix_centimes,
-                        commission_centimes=commission(rdv.prix_centimes), statut="a_payer", cree_le=maintenant)
+                        commission_centimes=commission(rdv.prix_centimes, prestataire, maintenant), statut="a_payer", cree_le=maintenant)
     db.add(paiement)
     db.flush()
     return _page_de_paiement(paiement, client, prestataire, f"{rdv.titre} — {communs.texte_moment(rdv.debut)}",
@@ -210,12 +216,12 @@ def commencer_devis(db: Session, devis: Devis, sorte: str, montant: int, client:
             raise ErreurRegle("Un paiement est déjà en cours : terminez-le sur la page de Stripe, ou attendez 30 minutes.")
         raise ErreurRegle("C'est déjà payé.")
     if paiement is None:
-        paiement = Paiement(devis_id=devis.id, sorte=sorte, montant_centimes=montant, commission_centimes=commission(montant),
+        paiement = Paiement(devis_id=devis.id, sorte=sorte, montant_centimes=montant, commission_centimes=commission(montant, prestataire, maintenant),
                             statut="a_payer", cree_le=maintenant)
         db.add(paiement)
     else:  # repris : nouvelle page de paiement, même ligne
         paiement.statut, paiement.cree_le = "a_payer", maintenant
-        paiement.montant_centimes, paiement.commission_centimes = montant, commission(montant)
+        paiement.montant_centimes, paiement.commission_centimes = montant, commission(montant, prestataire, maintenant)
     db.flush()
     titre = db.get_one(Metier, demande.metier_id).nom
     quoi = "arrhes" if sorte == "arrhes" else "solde"
@@ -235,8 +241,9 @@ def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestatai
         "line_items": [{"quantity": 1, "price_data": {
             "currency": "eur", "unit_amount": paiement.montant_centimes, "product_data": {"name": libelle},
         }}],
-        "payment_intent_data": {"application_fee_amount": paiement.commission_centimes,
-                                "metadata": {"paiement_id": paiement.id}},
+        # Rien pour rafals en gratuit : la rubrique n'est pas envoyée du tout (RM-PAIEMENTS N15)
+        "payment_intent_data": ({"application_fee_amount": paiement.commission_centimes} if paiement.commission_centimes else {})
+                               | {"metadata": {"paiement_id": paiement.id}},
         "metadata": {"paiement_id": paiement.id},
         "success_url": f"{page}fait", "cancel_url": f"{page}annule",
     }, compte=prestataire.stripe_compte, cle_unique=f"page-paiement-{paiement.id}-{int(maintenant.timestamp())}"))

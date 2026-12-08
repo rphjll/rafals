@@ -4,7 +4,7 @@
 
 Demande de Raphael : « oe voila peut on le mettree en place » (rafals gratuit / prémium, choix A : chaque prestataire choisit). 🔎 À vérifier à l'écran.
 - **Menu** : 4ᵉ choix « Ma formule » (icône fusée), seulement pour un prestataire ; adresse `/parametres?onglet=formule`.
-- **Deux lignes** : « rafals gratuit · Le nécessaire pour travailler, paiement et factures compris » et « rafals prémium · Tout rafals, sans abonnement : une commission sur ce que vous encaissez ». Sur la formule actuelle : étiquette verte « Votre formule ». Sinon : [Passer en prémium] (bouton vert) ou [Revenir au gratuit] (bouton blanc). Prémium pas encore ouvert (lancement) : étiquette grise « Bientôt ».
+- **Deux lignes** : « rafals gratuit · Le nécessaire pour travailler, carte et factures comprises, sans commission » et « rafals prémium · Tout rafals, sans abonnement : une commission sur ce que vous encaissez ». Sur la formule actuelle : étiquette verte « Votre formule ». Sinon : [Passer en prémium] (bouton vert) ou [Revenir au gratuit] (bouton blanc). Prémium pas encore ouvert (lancement) : étiquette grise « Bientôt ».
 - **« Le prémium ajoute »** : étiquettes grises Mes clients · Encaissé et TVA · Carte de visite · Déclarer à l'URSSAF · ⚡ Réservation immédiate.
 - **Fenêtres** : « Passer en rafals prémium ? » (tout s'ouvre tout de suite, facture de commission chaque mois) ; « Revenir à rafals gratuit ? » (« Vous gardez le prémium jusqu'au 31/12/2026… »).
 - **Retour prévu** : bandeau orange « Vous repassez en rafals gratuit le 01/01/2027. » avec [Rester en prémium].

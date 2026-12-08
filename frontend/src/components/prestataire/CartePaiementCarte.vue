@@ -5,6 +5,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
+import { useCompte } from '../../composables/useCompte'
+import { useFormule } from '../../composables/useFormule'
 import { useMessage } from '../../composables/useMessage'
 import { formaterDate } from '../../outils/dates'
 import type { EtatCarte } from '../../outils/paiements'
@@ -17,6 +19,9 @@ import AppSection from '../ui/AppSection.vue'
 const route = useRoute()
 const routeur = useRouter()
 const { afficherMessage } = useMessage()
+const { compte } = useCompte()
+// 5 % pour rafals seulement en prémium (RM-PAIEMENTS N15) : l'exemple change selon la formule
+const { premium, chargerFormule } = useFormule()
 const etat = ref<EtatCarte | null>(null)
 const mandat = ref(false)
 const erreur = ref('')
@@ -31,7 +36,7 @@ async function charger(apresStripe = false) {
   }
 }
 onMounted(async () => {
-  await charger()
+  await Promise.all([charger(), chargerFormule(compte.value?.prestataire_id ?? null)])
   // Retour de la page de Stripe (?stripe=retour) : message, puis l'adresse redevient propre
   if (route.query.stripe) {
     if (route.query.stripe === 'retour' && etat.value && !etat.value.pret) afficherMessage('Merci : Stripe vérifie vos informations.')
@@ -96,7 +101,8 @@ async function allerChezStripe() {
       </p>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
         <dt class="text-texte-doux">Exemple</dt>
-        <dd>Coupe à 50 € : rafals garde 2,50 € (5 %), Stripe 1,00 € de frais, vous recevez <b>46,50 €</b>.</dd>
+        <dd v-if="premium">Coupe à 50 € : rafals garde 2,50 € (5 %), Stripe 1,00 € de frais, vous recevez <b>46,50 €</b>.</dd>
+        <dd v-else>Coupe à 50 € : rafals ne garde rien (rafals gratuit), Stripe 1,00 € de frais, vous recevez <b>49,00 €</b>.</dd>
         <dt class="text-texte-doux">Remboursements</dt>
         <dd>Si vous refusez, annulez ou êtes absent, le client est remboursé et les frais de Stripe restent à votre charge.</dd>
       </dl>

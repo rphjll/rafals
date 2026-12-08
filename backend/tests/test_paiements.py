@@ -62,7 +62,10 @@ def paye(lea_carte, dupont, faux_stripe, client):  # noqa: F811
 
 
 def test_commission_de_5_pourcent_arrondie() -> None:
-    assert (paiements.commission(5000), paiements.commission(12000), paiements.commission(3333)) == (250, 600, 167)
+    from app.modeles.prestataires import Prestataire
+
+    karim, moment = Prestataire(formule="premium"), datetime.now(UTC)  # prémium (gratuit : tests/test_formules.py)
+    assert tuple(paiements.commission(m, karim, moment) for m in (5000, 12000, 3333)) == (250, 600, 167)
 
 
 def test_activer_demande_le_mandat(lea, base: Session, faux_stripe, client) -> None:  # noqa: F811

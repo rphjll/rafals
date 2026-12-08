@@ -58,7 +58,7 @@ function jourDuRendezVous(iso: string): string {
                 <th class="px-1.5 py-2 font-semibold">Rendez-vous</th>
                 <th class="px-1.5 py-2 font-semibold">État</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Payé</th>
-                <th class="px-1.5 py-2 text-right font-semibold">rafals 5 %</th>
+                <th class="px-1.5 py-2 text-right font-semibold">Pour rafals</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Frais Stripe</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Pour vous</th>
               </tr>

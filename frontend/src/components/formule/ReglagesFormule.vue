@@ -82,7 +82,7 @@ async function resterEnPremium() {
     <div class="carte py-1 px-[18px]">
       <div class="ligne-reglage">
         <span class="ico-rond"><AppIcone nom="coeur" /></span>
-        <div class="txt"><b>rafals gratuit</b><span>Le nécessaire pour travailler, paiement et factures compris</span></div>
+        <div class="txt"><b>rafals gratuit</b><span>Le nécessaire pour travailler, carte et factures comprises, sans commission</span></div>
         <span v-if="!enPremium" class="puce p-ok">Votre formule</span>
         <AppBouton v-else-if="!retour" variante="secondaire" petit @click="ouvrir('gratuit')">Revenir au gratuit</AppBouton>
       </div>

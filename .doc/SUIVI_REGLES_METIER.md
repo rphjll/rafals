@@ -63,4 +63,4 @@
 - (03/12/2026) Contradictions à trancher par Raphael : audit § 19 (10 points).
 - (03/12/2026) Questions ouvertes avec ce qui est souhaité, vérifié et à décider : audit § 15 (24 points).
 - (08/12/2026) rafals gratuit / prémium : date de sortie du prémium pas encore connue (`RM-PAIEMENTS.md` § N15.5) ; retour au gratuit permis (décidé le 08/12/2026, § N15.6).
-- (08/12/2026) Paiement par carte en rafals gratuit : le code prend toujours 5 % ; faut-il ne rien prendre en gratuit ? (`RM-PAIEMENTS.md` § N15.7).
+- (08/12/2026) ~~5 % sur la carte en gratuit ?~~ Tranché le 08/12/2026 : rien en gratuit, 5 % en prémium (construit, `RM-PAIEMENTS.md` § N15.7). Reste : écrire « vous recevrez … » à la saisie du prix (idée de Raphael, pas construite).

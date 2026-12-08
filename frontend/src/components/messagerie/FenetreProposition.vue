@@ -3,6 +3,8 @@
 // demande, prix, durée, jour, heure, paiement accepté. Sans demande (le client a écrit en premier) : métier et lieu.
 import { computed, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
+import { useCompte } from '../../composables/useCompte'
+import { useFormule } from '../../composables/useFormule'
 import { useMessage } from '../../composables/useMessage'
 import { aujourdhuiIso } from '../../outils/dates'
 import type { DemandeVisible } from '../../outils/demandes'
@@ -20,6 +22,9 @@ import AppSelection from '../ui/AppSelection.vue'
 const props = defineProps<{ ouverte: boolean; conversationId: number; avec: string; demandes: DemandeVisible[] }>()
 const emit = defineEmits<{ fermer: []; envoyee: [] }>()
 const { afficherMessage } = useMessage()
+const { compte } = useCompte()
+// 5 % pour rafals seulement en prémium (RM-PAIEMENTS N15)
+const { premium, chargerFormule } = useFormule()
 
 const LIEUX = [
   { valeur: 'chez_client', texte: 'Chez le client' },
@@ -77,6 +82,7 @@ watch(
     erreur.value = ''
     demandeId.value = props.demandes[0]?.id ?? null
     etatCarte.value = await appelerServeur<{ pret: boolean }>('/api/moi/prestataire/paiement-carte').catch(() => null)
+    await chargerFormule(compte.value?.prestataire_id ?? null)
     if (verrouCarte.value) carte.value = false
     if (sansDemande.value && !profil.value) {
       profil.value = await appelerServeur<ProfilPrestataire>('/api/moi/prestataire').catch(() => null)
@@ -135,7 +141,7 @@ async function envoyer() {
       </div>
       <p class="text-[13px] text-texte-doux">
         Si {{ avec }} accepte, un rendez-vous confirmé est créé dans votre agenda, même hors de votre semaine type. Par carte :
-        5 % pour rafals, versement 48 h après.
+        {{ premium ? '5 % pour rafals, ' : '' }}versement 48 h après.
       </p>
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>
