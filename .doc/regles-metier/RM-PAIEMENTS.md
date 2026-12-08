@@ -455,4 +455,11 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
 - Changer de formule prend effet **le 1er du mois suivant**, pour que la facture mensuelle de commission (N14.2) porte sur un mois entier dans une seule formule. Ex. : Karim passe en prémium le 12/03 → prémium à partir du 01/04.
 
 ### N15.5 Questions ouvertes
-1. Date de sortie du prémium. 2. Taux de commission (déjà N14.7). 3. Un prestataire prémium peut-il revenir en gratuit, et que deviennent alors ses devis et factures déjà faits (gardés en lecture seulement, proposition de Claude).
+1. Date de sortie du prémium : **pas encore connue** (Raphael, 08/12/2026 : « date de sortie jsp »). 2. Taux de commission (déjà N14.7).
+
+### N15.6 Revenir en gratuit — DÉCIDÉ (Raphael, 08/12/2026 : « oui il pourras revenir »)
+- Un prestataire prémium peut revenir en gratuit ; comme tout changement de formule, cela compte **le 1er du mois suivant** (N15.4).
+- Le mois où il était encore en prémium reste facturé normalement (N14.2).
+- Ses devis et factures déjà faits sont **gardés et lisibles** (une facture doit être conservée), mais il ne peut plus en créer (décision de Claude).
+- Exemple 1 : Karim demande le gratuit le 20/04 → prémium jusqu'au 30/04, facture de commission d'avril le 01/05, gratuit à partir du 01/05.
+- Exemple 2 : Karim, en gratuit depuis le 01/05, ouvre sa facture n° 12 de mars → il la voit et la télécharge, mais le bouton [Faire un devis] a un cadenas.

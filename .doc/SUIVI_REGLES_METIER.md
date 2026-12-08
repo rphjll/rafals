@@ -62,4 +62,4 @@
 - (03/12/2026) Formule Stripe Connect, commission prélevée ou non au moment du paiement, justificatif hors Stripe, garde au-delà de 90 jours : à décider (`RM-PAIEMENTS.md` § N14.7).
 - (03/12/2026) Contradictions à trancher par Raphael : audit § 19 (10 points).
 - (03/12/2026) Questions ouvertes avec ce qui est souhaité, vérifié et à décider : audit § 15 (24 points).
-- (08/12/2026) rafals gratuit / prémium : date de sortie du prémium, retour possible au gratuit (`RM-PAIEMENTS.md` § N15.5).
+- (08/12/2026) rafals gratuit / prémium : date de sortie du prémium pas encore connue (`RM-PAIEMENTS.md` § N15.5) ; retour au gratuit permis (décidé le 08/12/2026, § N15.6).
