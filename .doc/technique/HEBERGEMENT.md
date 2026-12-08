@@ -26,6 +26,17 @@ Sources : [Next, hausse des VPS OVHcloud 2026](https://next.ink/225720/ovhcloud-
 ## Décision
 **OVHcloud** (Raphael, 27/09/2026 : « pour l'instant on vas partir sur ovh »), avec la possibilité d'en changer.
 
+## Préparer OVH sans payer (guide du 08/12/2026)
+Comparatif refait le 08/12/2026 (prix HT par mois, sources de comparateurs) : Contabo 8 Go ≈ 5,50 € ; OVH VPS-1 ≈ 4 à 8 € ; Hetzner CX33 8 Go ≈ 9 € (souvent en rupture) ; Netcup ≈ 4,50 € en promotion. Conseil de Claude : commencer directement chez OVH (écart de quelques euros, aucun déménagement plus tard).
+Besoin de rafals : **8 Go de mémoire vive** conseillés (4 Go au strict minimum, l'IA des avis prend 1,5 Go), au moins 40 Go de disque.
+
+À faire par Raphael (compte à son nom, Claude ne peut pas le créer à sa place) :
+1. **Créer le compte** sur ovhcloud.com/fr → « Mon compte » → « Créer un compte ». Type : « Particulier » tant que rafals n'est pas une entreprise. Noter l'identifiant client donné par OVH (du genre `ab12345-ovh`).
+2. **Activer la double authentification** (Mon compte → Sécurité) : code par application sur le téléphone. Indispensable : ce compte tiendra le site et les données des clients.
+3. **Nom de domaine** : rechercher `rafals.fr` → l'ajouter au panier. Refuser les options proposées (hébergement web, e-mail pro, « DNS anycast ») : rafals a son propre serveur et Brevo pour les mails. **S'arrêter à la page de paiement.** Le panier ne réserve pas le nom : `rafals.fr` peut être pris tant qu'il n'est pas payé.
+4. **Serveur** : « Bare Metal & VPS » → « VPS » → la plus petite offre qui a **8 Go** de mémoire. Choix : localisation **France** (Gravelines, Roubaix ou Strasbourg) ; système **Ubuntu** version LTS la plus récente, **sans** application préinstallée ; paiement **mensuel sans engagement** au début ; pas d'option de sauvegarde payante pour l'instant (rafals fera ses propres copies). **S'arrêter à la page de paiement.**
+5. Le jour où Raphael paie : donner à Claude l'adresse IP du serveur (dans le mail d'OVH) et le message « on met en ligne ». Claude installe Docker, copie rafals, règle `rafals.fr` (dont `*.rafals.fr` pour les sites vitrines) et les 3 lignes Brevo (vérification, DKIM, DMARC) pour que Gmail accepte les mails.
+
 ## Pouvoir changer d'hébergeur (règle de portabilité)
 rafals n'utilise que des briques standards, acceptées par tous les hébergeurs : Docker, PostgreSQL, stockage de fichiers S3. Changer d'hébergeur = louer un autre serveur, y copier les données et les fichiers, faire pointer `rafals.fr` vers la nouvelle adresse. Aucun code à réécrire.
 Interdit donc : tout service propre à OVH (base de données « maison », outils OVH dans le code).
@@ -69,4 +80,5 @@ Sur le PC, les mails vont dans Mailpit (rien ne part). En ligne, rafals les enve
 - Jamais sur un PC d'essai : de vrais mails partiraient, y compris vers les comptes de test.
 - Portabilité : changer de service (Mailjet, OVH…) = changer ces 4 réglages, sans toucher au code.
 - **Essai réussi le 17/10/2026** : un mail envoyé par Brevo (compte de Raphael, liaison chiffrée sur le port 587) de raphael.jallu@gmail.com vers la même adresse, bien reçu. L'identifiant et la clé SMTP sont rangés dans le `.env` du PC sous `BREVO_ESSAI_UTILISATEUR` et `BREVO_ESSAI_CLE` (lus par aucune partie du site) ; à la mise en ligne, les recopier dans `SMTP_UTILISATEUR` et `SMTP_MOT_DE_PASSE` du serveur. Tant que l'expéditeur est une adresse Gmail, les mails peuvent arriver en « Spam » : normal avant la vérification du domaine.
+- **Brevo branché sur le PC le 08/12/2026** (demande de Raphael) : `SMTP_*` remplis dans le `.env` du PC, expéditeur `raphael.jallu@gmail.com` (seule adresse vérifiée chez Brevo). Sécurité dans `services/mails.py` : une adresse de test (`@example.com`, `.org`, `.net` et leurs sous-domaines) va toujours dans Mailpit, même avec Brevo branché. Pour revenir à Mailpit seul : effacer les 5 lignes `SMTP_*` / `MAIL_EXPEDITEUR` en bas du `.env`. **Résultat** : Brevo transmet, mais Gmail refuse chaque mail (journal Brevo : « Envoyé » puis « Erreur ») car l'expéditeur `@gmail.com` n'est pas envoyé par Google. **Débranché le même jour** (choix de Raphael) : retour à Mailpit seul ; Brevo ne marchera qu'avec un expéditeur sur `rafals.fr` vérifié chez Brevo. La sécurité des adresses de test reste dans le code.
 

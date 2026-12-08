@@ -53,8 +53,27 @@ def test_en_ligne_liaison_chiffree_puis_connexion(faux_serveur, monkeypatch) -> 
     monkeypatch.setattr(config, "SMTP_UTILISATEUR", "zztest@example.com")
     monkeypatch.setattr(config, "SMTP_MOT_DE_PASSE", "cle-smtp-essai")
 
-    mails.envoyer_mail("zztest.karim@example.com", "Rendez-vous confirmé", "Mardi à 10 h")
+    mails.envoyer_mail("karim.benali@gmail.com", "Rendez-vous confirmé", "Mardi à 10 h")
 
     assert faux_serveur == [("ouvrir", "smtp-relay.brevo.com", 587), ("chiffrer",),
                             ("connexion", "zztest@example.com", "cle-smtp-essai"),
-                            ("envoi", "zztest.karim@example.com", "Rendez-vous confirmé")]
+                            ("envoi", "karim.benali@gmail.com", "Rendez-vous confirmé")]
+
+
+def test_brevo_branche_mais_adresse_de_test_reste_dans_mailpit(faux_serveur, monkeypatch) -> None:
+    # Ajouté le 08/12/2026 : Brevo branché sur le PC, les comptes zztest...@example.com ne doivent rien envoyer pour de vrai
+    monkeypatch.setattr(config, "SMTP_HOTE", "smtp-relay.brevo.com")
+    monkeypatch.setattr(config, "SMTP_PORT", 587)
+    monkeypatch.setattr(config, "SMTP_UTILISATEUR", "zztest@example.com")
+    monkeypatch.setattr(config, "SMTP_MOT_DE_PASSE", "cle-smtp-essai")
+
+    mails.envoyer_mail("zztest.julie@example.com", "Bienvenue", "Bonjour Julie")
+
+    assert faux_serveur == [("ouvrir", "mailpit", 1025), ("envoi", "zztest.julie@example.com", "Bienvenue")]
+
+
+def test_reconnaitre_une_adresse_de_test() -> None:
+    assert mails.est_adresse_de_test("zztest.julie@example.com")
+    assert mails.est_adresse_de_test("ZZTEST.Paul@Example.org")
+    assert mails.est_adresse_de_test("tom@mail.example.com")
+    assert not mails.est_adresse_de_test("julie.martin@gmail.com")

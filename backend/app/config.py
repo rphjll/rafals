@@ -21,6 +21,10 @@ MAIL_EXPEDITEUR = os.environ.get("MAIL_EXPEDITEUR", "rafals <ne-pas-repondre@raf
 # (Mailpit n'en demande pas). Remplis : la liaison est chiffrée (STARTTLS) avant de donner le mot de passe.
 SMTP_UTILISATEUR = os.environ.get("SMTP_UTILISATEUR", "")
 SMTP_MOT_DE_PASSE = os.environ.get("SMTP_MOT_DE_PASSE", "")
+# Les adresses de test (zztest.julie@example.com) vont toujours dans Mailpit, même quand Brevo est branché :
+# un vrai envoi vers une adresse inventée reviendrait en erreur et ferait passer rafals pour un envoyeur de spam.
+MAILPIT_HOTE = "mailpit"
+MAILPIT_PORT = 1025
 
 # IA de modération des avis (conteneur « moderation », lot 4.8)
 MODERATION_ADRESSE = os.environ.get("MODERATION_ADRESSE", "http://moderation:8000")
