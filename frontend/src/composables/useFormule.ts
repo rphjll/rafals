@@ -1,0 +1,38 @@
+// rafals gratuit ou prémium du prestataire connecté (RM-PAIEMENTS N15, 08/12/2026), partagé par toutes les pages :
+// Mon activité, Paramètres, l'agenda, le profil… lisent le même profil au lieu de le redemander chacun.
+import { computed, ref } from 'vue'
+import { appelerServeur } from '../api'
+import type { ProfilPrestataire } from '../outils/prestataires'
+
+const profil = ref<ProfilPrestataire | null>(null)
+let compteCharge: number | null = null
+
+export function useFormule() {
+  /** À appeler avec l'identifiant du compte connecté (null : personne, ou pas de profil de prestataire). */
+  async function chargerFormule(prestataireId: number | null, forcer = false) {
+    if (prestataireId === null) {
+      profil.value = null
+      compteCharge = null
+      return
+    }
+    if (!forcer && compteCharge === prestataireId && profil.value) return
+    try {
+      profil.value = await appelerServeur<ProfilPrestataire>('/api/moi/prestataire')
+      compteCharge = prestataireId
+    } catch {
+      profil.value = null
+    }
+  }
+
+  /** « premium » : tout de suite ; « gratuit » : le 1er du mois suivant (le serveur renvoie la date). */
+  async function choisirFormule(formule: 'gratuit' | 'premium') {
+    profil.value = await appelerServeur<ProfilPrestataire>('/api/moi/prestataire/formule', { formule })
+  }
+
+  return {
+    profilFormule: profil,
+    premium: computed(() => profil.value?.premium ?? false),
+    chargerFormule,
+    choisirFormule,
+  }
+}

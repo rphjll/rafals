@@ -47,7 +47,7 @@
 | 29 | Hors lot | Promotions, réductions, abonnements payants | Pas d'abonnement payant au lancement ; réductions financées par le prestataire ; mise en avant plus tard, « Sponsorisé » | **décidé par Raphael le 03/12/2026** ; plusieurs points **à étudier** ; rien de construit | `regles-metier/RM-PROMOTIONS.md` |
 | 30 | Hors lot | Onglet « Notifications » et communications de l'administrateur | Notifications gardées après lecture, pastille, tout marquer comme lu ; messages de l'administrateur à un, plusieurs ou tous | **décidé par Raphael le 03/12/2026** ; rien de construit | `regles-metier/RM-NOTIFICATIONS.md` |
 | 31 | Hors lot | Mise à jour du 03/12/2026 des autres sujets | Demandes publiques classées (17), messagerie sans texte libre (19), avis en fils et vraie moyenne (09, 07), commission mensuelle et hors Stripe (12), document à l'accord (11), sécurité (01), fermeture des comptes (03), agences et coordonnées (02), administration (16), réclamations et absences (27, 08), routine du soir (25) | **décidé par Raphael le 03/12/2026** ; questions ouvertes dans l'audit § 15 ; rien de construit | fin de chaque fichier concerné (« Décisions de Raphael du 03/12/2026 ») |
-| 32 | Hors lot | rafals gratuit et rafals prémium | Lancement avec une formule gratuite minimale, sans commission ni carte ; plus tard une formule prémium sans abonnement, avec tout, où s'applique la commission mensuelle ; chaque prestataire choisit sa formule | **décidé par Raphael le 08/12/2026** (choix A) ; rien de construit | `regles-metier/RM-PAIEMENTS.md` § N15 |
+| 32 | Hors lot | rafals gratuit et rafals prémium | Lancement avec une formule gratuite minimale, sans commission ni carte ; plus tard une formule prémium sans abonnement, avec tout, où s'applique la commission mensuelle ; chaque prestataire choisit sa formule | **décidé par Raphael le 08/12/2026** (choix A) ; argent (carte, devis, factures) passé dans le gratuit le même jour ; **construit le 08/12/2026, à vérifier** | `regles-metier/RM-PAIEMENTS.md` § N15 |
 
 ## Décisions en attente
 - ⚠️ Seuil de TVA de 37 500 € montré dans « Mon activité » : à confirmer par un comptable avant la mise en ligne (sujet 22).
@@ -63,3 +63,4 @@
 - (03/12/2026) Contradictions à trancher par Raphael : audit § 19 (10 points).
 - (03/12/2026) Questions ouvertes avec ce qui est souhaité, vérifié et à décider : audit § 15 (24 points).
 - (08/12/2026) rafals gratuit / prémium : date de sortie du prémium pas encore connue (`RM-PAIEMENTS.md` § N15.5) ; retour au gratuit permis (décidé le 08/12/2026, § N15.6).
+- (08/12/2026) Paiement par carte en rafals gratuit : le code prend toujours 5 % ; faut-il ne rien prendre en gratuit ? (`RM-PAIEMENTS.md` § N15.7).

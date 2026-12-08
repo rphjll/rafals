@@ -1,0 +1,102 @@
+"""rafals gratuit et rafals prémium (RM-PAIEMENTS.md § N15, décisions de Raphael du 08/12/2026)."""
+
+from datetime import UTC, date, datetime
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import config
+from app.services import formules
+from tests.test_prestataires import fabrique_prestataire, metiers  # noqa: F401 (fixtures)
+
+pytestmark = pytest.mark.formule_reelle
+
+PROFIL = "/api/moi/prestataire"
+
+
+def profil(compte) -> dict:
+    reponse = compte.client.get(PROFIL)
+    assert reponse.status_code == 200, reponse.text
+    return reponse.json()
+
+
+def choisir(compte, formule: str) -> dict:
+    reponse = compte.client.post(f"{PROFIL}/formule", json={"formule": formule})
+    assert reponse.status_code == 200, reponse.text
+    return reponse.json()
+
+
+def refuse_en_gratuit(reponse) -> None:
+    assert reponse.status_code == 403, reponse.text
+    assert reponse.json()["detail"] == formules.MESSAGE_PREMIUM
+
+
+def test_premier_du_mois_suivant() -> None:
+    assert formules.premier_du_mois_suivant(date(2027, 4, 20)) == date(2027, 5, 1)
+    assert formules.premier_du_mois_suivant(date(2027, 12, 15)) == date(2028, 1, 1)
+
+
+def test_un_nouveau_prestataire_commence_en_gratuit(fabrique_prestataire) -> None:  # noqa: F811
+    lea = fabrique_prestataire()
+    vu = profil(lea)
+    assert (vu["formule"], vu["premium"], vu["premium_ouvert"], vu["retour_gratuit_le"]) == ("gratuit", False, True, None)
+
+
+def test_les_fonctions_premium_sont_refusees_en_gratuit(fabrique_prestataire) -> None:  # noqa: F811
+    lea = fabrique_prestataire()
+    refuse_en_gratuit(lea.client.get(f"{PROFIL}/carte-de-visite"))
+    refuse_en_gratuit(lea.client.get(f"{PROFIL}/clients"))
+    refuse_en_gratuit(lea.client.get(f"{PROFIL}/encaisse-ailleurs"))
+    refuse_en_gratuit(lea.client.post(f"{PROFIL}/urssaf/estimation", json={"ailleurs_centimes": 0}))
+    # « ⚡ Immédiat » : refusé ; « Sur demande » reste possible
+    refuse_en_gratuit(lea.client.post(f"{PROFIL}/rendez-vous/reglages",
+                                      json={"annulation_delai_heures": 24, "confirmation_automatique": True}))
+    assert lea.client.post(f"{PROFIL}/rendez-vous/reglages",
+                           json={"annulation_delai_heures": 48, "confirmation_automatique": False}).status_code == 200
+    # Ce qui fait le travail reste ouvert : profil, agenda
+    assert lea.client.get("/api/moi/agenda").status_code == 200
+
+
+def test_passer_en_premium_compte_tout_de_suite(fabrique_prestataire) -> None:  # noqa: F811
+    karim = fabrique_prestataire()
+    vu = choisir(karim, "premium")
+    assert (vu["formule"], vu["premium"], vu["retour_gratuit_le"]) == ("premium", True, None)
+    assert karim.client.get(f"{PROFIL}/clients").status_code == 200
+    assert karim.client.get(f"{PROFIL}/carte-de-visite").status_code == 200
+    # La page publique le dit (bouton de devis, pastille ⚡…)
+    assert karim.client.get(f"/api/prestataires/{vu['id']}").json()["premium"] is True
+
+
+def test_revenir_au_gratuit_le_premier_du_mois_suivant(fabrique_prestataire, base: Session) -> None:  # noqa: F811
+    karim = fabrique_prestataire()
+    choisir(karim, "premium")
+    vu = choisir(karim, "gratuit")
+    attendu = formules.premier_du_mois_suivant(formules.aujourd_hui(datetime.now(UTC)))
+    # Encore prémium jusqu'à la fin du mois
+    assert (vu["formule"], vu["premium"], vu["retour_gratuit_le"]) == ("premium", True, attendu.isoformat())
+    # Changer d'avis avant le 1er : le retour est annulé
+    assert choisir(karim, "premium")["retour_gratuit_le"] is None
+    choisir(karim, "gratuit")
+
+    # Le 1er du mois suivant, la tâche du serveur enregistre le retour
+    le_premier = datetime(attendu.year, attendu.month, 1, 12, tzinfo=UTC)
+    assert formules.appliquer_retours(base, le_premier) >= 1
+    base.commit()
+    ligne = base.execute(text("SELECT formule, retour_gratuit_le FROM prestataire WHERE compte_id = :id"), {"id": karim.id}).one()
+    assert (ligne.formule, ligne.retour_gratuit_le) == ("gratuit", None)
+    assert profil(karim)["premium"] is False
+    refuse_en_gratuit(karim.client.get(f"{PROFIL}/clients"))
+
+
+def test_premium_ferme_tout_le_monde_en_gratuit(fabrique_prestataire, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    karim = fabrique_prestataire()
+    choisir(karim, "premium")
+    monkeypatch.setattr(config, "PREMIUM_OUVERT", False)
+    vu = profil(karim)
+    assert (vu["premium"], vu["premium_ouvert"]) == (False, False)
+    refuse_en_gratuit(karim.client.get(f"{PROFIL}/clients"))
+    lea = fabrique_prestataire()
+    refus = lea.client.post(f"{PROFIL}/formule", json={"formule": "premium"})
+    assert refus.status_code == 409
+    assert refus.json()["detail"] == "rafals prémium n'est pas encore ouvert."

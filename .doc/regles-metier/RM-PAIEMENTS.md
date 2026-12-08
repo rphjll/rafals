@@ -463,3 +463,13 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
 - Ses devis et factures déjà faits sont **gardés et lisibles** (une facture doit être conservée), mais il ne peut plus en créer (décision de Claude).
 - Exemple 1 : Karim demande le gratuit le 20/04 → prémium jusqu'au 30/04, facture de commission d'avril le 01/05, gratuit à partir du 01/05.
 - Exemple 2 : Karim, en gratuit depuis le 01/05, ouvre sa facture n° 12 de mars → il la voit et la télécharge, mais le bouton [Faire un devis] a un cadenas.
+
+### N15.7 Mise en place du 08/12/2026 — CONSTRUIT, À VÉRIFIER par Raphael
+- **Changement de Raphael du 08/12/2026, mot pour mot** : « le payement doit etre dans le gratuit facturation automatique enfin tout ce qu'il y a dans argent ». **Passent dans rafals gratuit** : paiement par carte, arrhes, versement après la prestation, réclamations, remboursements, devis, relance d'un devis, factures automatiques, document créé à l'accord. N15.2 et N15.3 sont complétés par ce point.
+- **Décisions de Claude en construisant** (à relire) :
+  - passer en prémium compte **tout de suite** (N15.4 disait « le 1er du mois suivant » : un bouton qui ne fait rien avant un mois semblait cassé) ; revenir au gratuit compte toujours le 1er du mois suivant (N15.6) ;
+  - restent **dans le gratuit** car ce sont des fonctions du client ou indispensables pour trouver du travail : abonnements à un prestataire, alertes des nouvelles demandes, refaire la même demande, notation du client, guide et création de l'auto-entreprise ;
+  - **cadenas prémium construits** : Mes clients, encaissé hors rafals et barre de TVA, carte de visite, déclarer à l'URSSAF, « ⚡ Réservation immédiate » ; tuiles « Être mis en avant » et « Mon site » (pas encore construites) avec 🔒 ;
+  - les prestataires déjà inscrits sont passés en prémium (`schema_v42.sql`) pour que rien ne disparaisse ; un nouveau commence en gratuit ;
+  - interrupteur `PREMIUM_OUVERT` dans `.env` : `false` par défaut (lancement : tout le monde en gratuit), `true` sur le PC pour essayer.
+- **À DÉCIDER par Raphael** : la carte est maintenant dans le gratuit, mais le code prend toujours 5 % sur chaque paiement par carte (`COMMISSION_POURCENT`), y compris en gratuit. Faut-il ne rien prendre en gratuit ?

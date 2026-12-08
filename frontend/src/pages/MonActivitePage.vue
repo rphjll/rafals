@@ -10,11 +10,14 @@ import CarteBarreTva from '../components/prestataire/CarteBarreTva.vue'
 import ChiffresActivite from '../components/prestataire/ChiffresActivite.vue'
 import AppIcone from '../components/ui/AppIcone.vue'
 import { useCompte } from '../composables/useCompte'
+import { useFormule } from '../composables/useFormule'
 import { type ActiviteChiffree, GROUPES_ACTIVITE, adresseDe, fonctionsPour } from '../outils/activite'
-import type { ProfilPrestataire } from '../outils/prestataires'
+import { ADRESSE_FORMULE, type ProfilPrestataire } from '../outils/prestataires'
 
 const routeur = useRouter()
 const { compte, chargementFait } = useCompte()
+// rafals gratuit : les tuiles prémium gardent leur place, avec 🔒, et mènent à « Paramètres › Ma formule » (RM-PAIEMENTS N15)
+const { premium, chargerFormule } = useFormule()
 
 const prestataireId = computed(() => compte.value?.prestataire_id ?? null)
 // « Mes avis reçus » (avis laissés sur moi comme client) : cachée chez un prestataire qui n'en a aucun (25/11/2026)
@@ -27,7 +30,10 @@ const groupes = computed(() =>
     titre: prestataireId.value === null ? (groupe.titreClient ?? groupe.titre) : groupe.titre,
     tuiles: fonctionsPour(prestataireId.value, sansAvisRecus.value)
       .filter((f) => f.groupe === groupe.cle)
-      .map((f) => ({ fonction: f, adresse: adresseDe(f, prestataireId.value) })),
+      .map((f) => {
+        const verrou = prestataireId.value !== null && !!f.premium && !premium.value
+        return { fonction: f, verrou, adresse: verrou ? ADRESSE_FORMULE : adresseDe(f, prestataireId.value) }
+      }),
   })).filter((groupe) => groupe.tuiles.length),
 )
 
@@ -57,6 +63,7 @@ watch(
       ])
       sansAvisRecus.value = avis.length === 0
       siretVerifie.value = profil?.siret_statut === 'verifie'
+      await chargerFormule(connecte.prestataire_id, true)
     }
   },
   { immediate: true },
@@ -77,7 +84,7 @@ watch([chargementFait, compte], () => {
       <CarteAujourdhui v-if="prestataireId !== null" :siret-verifie="siretVerifie" @maj="chargerChiffres" />
       <ChiffresActivite v-if="chiffres" :chiffres="chiffres" />
       <!-- Encaissé dans l'année et barre de la TVA -->
-      <CarteBarreTva v-if="chiffres?.prestataire" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
+      <CarteBarreTva v-if="chiffres?.prestataire && premium" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
 
       <section v-for="groupe in groupes" :key="groupe.cle" class="section">
         <h2>{{ groupe.titre }}</h2>
@@ -87,7 +94,11 @@ watch([chargementFait, compte], () => {
               <span class="ico-rond"><AppIcone :nom="t.fonction.icone" /></span>
               <div><b>{{ t.fonction.texte }}</b><span class="d">{{ t.fonction.detail }}</span></div>
               <span
-                v-if="pastilles[t.fonction.cle]"
+                v-if="t.verrou"
+                class="puce p-neutre"
+              >🔒 Prémium</span>
+              <span
+                v-else-if="pastilles[t.fonction.cle]"
                 class="badge"
                 :aria-label="`${pastilles[t.fonction.cle]} nouveau${pastilles[t.fonction.cle] > 1 ? 'x' : ''}`"
               >{{ pastilles[t.fonction.cle] }}</span>

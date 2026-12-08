@@ -134,6 +134,10 @@ def modifier_reglages(db: Session, prestataire: Prestataire, *, annulation_delai
     avant = {"delai": prestataire.annulation_delai_heures, "immediat": prestataire.confirmation_automatique}
     prestataire.annulation_delai_heures = annulation_delai_heures
     if confirmation_automatique is not None:
+        if confirmation_automatique and not prestataire.confirmation_automatique:
+            from app.services import formules  # ici : formules charge prestataires, qui charge ce fichier
+
+            formules.exiger_premium(prestataire, maintenant)  # « ⚡ Immédiat » : rafals prémium (RM-PAIEMENTS N15)
         prestataire.confirmation_automatique = confirmation_automatique
     journal.noter(db, auteur_id=prestataire.compte_id, action="modifier_reglages_rendez_vous", table_cible="prestataire",
                   ligne_id=prestataire.id, avant=avant,

@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.routes.dependances import Base, CompteConnecte, maintenant
-from app.routes.prestataires import mon_profil_ou_404
+from app.routes.prestataires import mon_profil_premium
 from app.services import activite as service
 from app.services import demarches
 from app.services import prestataires as service_prestataires
@@ -69,13 +69,13 @@ def mes_encaissements_ailleurs(db: Base, compte: CompteConnecte) -> list[Encaiss
     """Ce que j'ai encaissé hors de rafals cette année (sous la barre de la TVA), le plus récent d'abord."""
     annee = maintenant().astimezone(demarches.PARIS).year
     return [EncaisseAilleurs(id=e.id, montant_centimes=e.montant_centimes, encaisse_le=e.encaisse_le)
-            for e in demarches.encaisse_ailleurs(db, mon_profil_ou_404(db, compte), annee)]
+            for e in demarches.encaisse_ailleurs(db, mon_profil_premium(db, compte), annee)]
 
 
 @routeur.post("/moi/prestataire/encaisse-ailleurs", status_code=201)
 def ajouter_encaisse_ailleurs(donnees: NouvelEncaisseAilleurs, db: Base, compte: CompteConnecte) -> EncaisseAilleursAjoute:
     """[Ajouter ce que j'ai encaissé ailleurs] : peut activer la TVA si la barre devient pleine (RM-MON-ACTIVITE)."""
-    prestataire = mon_profil_ou_404(db, compte)
+    prestataire = mon_profil_premium(db, compte)
     ligne = demarches.ajouter_ailleurs(db, prestataire, donnees.montant_centimes, donnees.encaisse_le, maintenant())
     db.commit()
     return EncaisseAilleursAjoute(id=ligne.id, montant_centimes=ligne.montant_centimes, encaisse_le=ligne.encaisse_le,
@@ -86,7 +86,7 @@ def ajouter_encaisse_ailleurs(donnees: NouvelEncaisseAilleurs, db: Base, compte:
 def retirer_encaisse_ailleurs(ligne_id: int, db: Base, compte: CompteConnecte) -> dict[str, bool | str]:
     """Un ajout fait par erreur disparaît ; la TVA activée par la barre se désactive si rien n'a été facturé avec
     (décision de Raphael du 09/11/2026). Ex. {"retire": true, "tva_activee": false, "message": "40 000,00 € retirés. …"}"""
-    prestataire = mon_profil_ou_404(db, compte)
+    prestataire = mon_profil_premium(db, compte)
     message = demarches.supprimer_ailleurs(db, prestataire, ligne_id, maintenant())
     db.commit()
     return {"retire": True, "tva_activee": prestataire.facture_tva, "message": message}
@@ -108,7 +108,7 @@ class ClientVisible(BaseModel):
 @routeur.get("/moi/prestataire/clients")
 def mes_clients(db: Base, compte: CompteConnecte) -> list[ClientVisible]:
     """« Mes clients » : ceux qui ont un rendez-vous confirmé ou un devis avec moi, le plus récent d'abord."""
-    clients = service.clients_de(db, mon_profil_ou_404(db, compte), maintenant())
+    clients = service.clients_de(db, mon_profil_premium(db, compte), maintenant())
     return [_client(c) for c in clients]
 
 
@@ -149,7 +149,7 @@ class FicheClient(ClientVisible):
 
 @routeur.get("/moi/prestataire/clients/{client_id}")
 def fiche_d_un_client(client_id: int, db: Base, compte: CompteConnecte) -> FicheClient:
-    fiche = service.fiche_client(db, mon_profil_ou_404(db, compte), client_id, maintenant())
+    fiche = service.fiche_client(db, mon_profil_premium(db, compte), client_id, maintenant())
     return FicheClient(
         **_client(fiche.resume).model_dump(), adresse=fiche.adresse, inscrit_le=fiche.inscrit_le,
         les_rendez_vous=[RendezVousDuClient(**asdict(r)) for r in fiche.rendez_vous],

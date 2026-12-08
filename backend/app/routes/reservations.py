@@ -63,7 +63,7 @@ def disponibilites(prestataire_id: int, metier_id: int, duree: int, db: Base) ->
     jours = service.creneaux(db, prestataire, metier_id, duree, maintenant())
     prix_heure = prix_du_metier(db, prestataire, metier_id) or 0
     return Disponibilites(
-        immediat=prestataire.confirmation_automatique, prix_heure_centimes=prix_heure, prix_centimes=service.prix(prix_heure, duree),
+        immediat=service.est_immediat(prestataire), prix_heure_centimes=prix_heure, prix_centimes=service.prix(prix_heure, duree),
         lieux=service.lieux_possibles(prestataire), modes_paiement=service.modes_possibles(prestataire),
         jours=[JourLibre(jour=j.jour, debuts=j.debuts) for j in jours],
     )

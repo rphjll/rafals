@@ -14,7 +14,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Base, CompteOuPersonne, maintenant
 from app.routes.prestataires import CommuneVisible, MetierAvecPrix, MetierCourt, commune_visible
 from app.services import abonnements as service_abonnements
-from app.services import absences
+from app.services import absences, formules
 from app.services import avis as service_avis
 from app.services import prestataires as service_prestataires
 from app.services import recherche as service
@@ -95,6 +95,7 @@ class PrestatairePublic(BaseModel):
     abonnes: int
     abonne: bool
     reservation_immediate: bool = False  # pastille « ⚡ Immédiat » / « Sur demande » (réservation directe, 26/11/2026)
+    premium: bool = False  # rafals prémium : devis, abonnement… proposés (RM-PAIEMENTS N15)
 
 
 def cartes(db: Base, resultats: list[service.Resultat], compte: Compte | None) -> list[CarteResultat]:
@@ -201,7 +202,8 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
         metiers=[MetierAvecPrix(id=m.id, nom=m.nom, prix_centimes=service_prestataires.prix_du_metier(db, prestataire, m.id),
                                 reservable=service_reservations.metier_reservable(db, prestataire, m.id, aujourd_hui(maintenant_)))
                  for m in metiers],
-        reservation_immediate=prestataire.confirmation_automatique,
+        reservation_immediate=service_reservations.est_immediat(prestataire),
+        premium=formules.a_le_premium(prestataire, maintenant_),
         siret_verifie=prestataire.siret_statut == "verifie", note=note, nombre_avis=nombre,
         absences=len(absences.absences_du_prestataire(db, prestataire.id, maintenant_)),
         photos=[p.ordre for p in service_prestataires.photos_de(db, prestataire.id)],
@@ -262,6 +264,6 @@ def autour(commune_id: int, db: Base, compte: CompteOuPersonne) -> PageAutour:
         resultats.append(CarteAutour(**base | {
             "latitude": a.latitude, "longitude": a.longitude, "distance_km": a.distance_km, "metiers": metiers,
             "zone": a.zone, "dispo_aujourdhui": a.dispo_aujourdhui, "dispo_semaine": a.dispo_semaine, "inscrit_le": p.cree_le,
-            "reservation_immediate": p.confirmation_automatique,
+            "reservation_immediate": service_reservations.est_immediat(p),
         }))
     return PageAutour(ville=commune_visible(db.get_one(Commune, commune_id)), resultats=resultats)

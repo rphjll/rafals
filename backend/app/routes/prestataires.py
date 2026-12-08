@@ -13,6 +13,7 @@ from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Administrateur, Base, CompteConnecte, CompteOuPersonne, maintenant
 from app.services import communes as service_communes
+from app.services import formules
 from app.services import prestataires as service
 from app.services import stockage
 from app.services.erreurs import ErreurRegle
@@ -84,6 +85,15 @@ class ProfilVisible(BaseModel):
     photos: list[int]  # rangs des photos de son travail, ex. [1, 2, 3] → /api/prestataires/12/photos/1
     cree_le: datetime
     facture_tva: bool  # TVA activée (par la barre de « Mon activité » depuis le 17/10/2026, RM-MON-ACTIVITE)
+    # rafals gratuit ou prémium (RM-PAIEMENTS N15). premium : vrai si les fonctions prémium sont ouvertes aujourd'hui.
+    formule: str  # formule du jour : gratuit ou premium
+    premium: bool
+    premium_ouvert: bool  # faux au lancement : personne ne peut encore choisir le prémium
+    retour_gratuit_le: date | None  # retour au gratuit prévu (1er du mois), sinon vide
+
+
+class ChoixFormule(BaseModel):
+    formule: Literal["gratuit", "premium"]
 
 
 class FinMetier(BaseModel):
@@ -148,6 +158,10 @@ def visible(db: Base, prestataire: Prestataire) -> ProfilVisible:
         photos=[p.ordre for p in service.photos_de(db, prestataire.id)],
         cree_le=prestataire.cree_le,
         facture_tva=prestataire.facture_tva,
+        formule=formules.formule_du_jour(prestataire, maintenant()),
+        premium=formules.a_le_premium(prestataire, maintenant()),
+        premium_ouvert=formules.premium_ouvert(),
+        retour_gratuit_le=prestataire.retour_gratuit_le,
     )
 
 
@@ -155,6 +169,13 @@ def mon_profil_ou_404(db: Base, compte: Compte) -> Prestataire:
     prestataire = service.profil_de(db, compte)
     if prestataire is None:
         raise ErreurRegle("Vous ne proposez pas encore vos services.", 404)
+    return prestataire
+
+
+def mon_profil_premium(db: Base, compte: Compte) -> Prestataire:
+    """Pour une fonction de rafals prémium (RM-PAIEMENTS N15) : refusée (403) à un prestataire en gratuit."""
+    prestataire = mon_profil_ou_404(db, compte)
+    formules.exiger_premium(prestataire, maintenant())
     return prestataire
 
 
@@ -223,6 +244,18 @@ def fin_metier(donnees: FinMetier, db: Base, compte: CompteConnecte) -> ProfilVi
     prestataire = service.fixer_fin_metier(
         db, mon_profil_ou_404(db, compte), donnees.metier_id, donnees.fin_le, donnees.suivant_id, maintenant()
     )
+    db.commit()
+    return visible(db, prestataire)
+
+
+@routeur.post("/moi/prestataire/formule")
+def formule(donnees: ChoixFormule, db: Base, compte: CompteConnecte) -> ProfilVisible:
+    """« Paramètres › Ma formule » : prémium tout de suite, ou retour au gratuit le 1er du mois suivant (RM-PAIEMENTS N15)."""
+    prestataire = mon_profil_ou_404(db, compte)
+    if donnees.formule == "premium":
+        formules.passer_en_premium(db, compte, prestataire, maintenant())
+    else:
+        formules.revenir_au_gratuit(db, compte, prestataire, maintenant())
     db.commit()
     return visible(db, prestataire)
 

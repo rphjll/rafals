@@ -26,6 +26,7 @@ from app.services import creation_entreprise as service_creation
 from app.services import demarches as service_demarches
 from app.services import devis as service_devis
 from app.services import factures as service_factures
+from app.services import formules as service_formules
 from app.services import messagerie as service_messagerie
 from app.services import paiements as service_paiements
 from app.services import prestataires as service_prestataires
@@ -74,6 +75,10 @@ async def cycle_de_vie(_app: FastAPI) -> AsyncIterator[None]:
         # Métier principal arrivé à sa date de fin : un métier secondaire devient principal (lot 3.1)
         asyncio.create_task(_tache_periodique(
             "fins de métier", 60 * 60, _dans_une_session(service_prestataires.appliquer_fins_de_metier),
+        )),
+        # Retour au gratuit arrivé à sa date (1er du mois) : la formule enregistrée passe à « gratuit » (RM-PAIEMENTS N15)
+        asyncio.create_task(_tache_periodique(
+            "retours au gratuit", 60 * 60, _dans_une_session(service_formules.appliquer_retours),
         )),
         # Demandes sans réponse après 24 h, rappels (lot 4.3)
         asyncio.create_task(_tache_periodique(

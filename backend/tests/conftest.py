@@ -199,6 +199,20 @@ def sans_limites_de_particulier(request: pytest.FixtureRequest, monkeypatch: pyt
     monkeypatch.setattr(particuliers, "est_particulier", lambda _prestataire: False)
 
 
+@pytest.fixture(autouse=True)
+def tout_en_premium(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """rafals gratuit / prémium (RM-PAIEMENTS N15) : un nouveau prestataire commence en gratuit. Les tests écrits avant
+    essaient les fonctions prémium (devis, carte…) : partout, on fait donc comme si le prémium était ouvert et choisi ;
+    seuls les tests marqués `formule_reelle` (tests/test_formules.py) subissent la vraie formule."""
+    from app import config
+    from app.services import formules
+
+    monkeypatch.setattr(config, "PREMIUM_OUVERT", True)
+    if "formule_reelle" in request.keywords:
+        return
+    monkeypatch.setattr(formules, "formule_du_jour", lambda _prestataire, _maintenant: formules.PREMIUM)
+
+
 class FaussesNotifications:
     """Remplace l'envoi réel des notifications (lot 8.7) : chacune est gardée dans `envoyees`
     ({"compte_id", "titre", "texte", "lien"}). Une adresse mise dans `disparues` répond « n'existe plus »."""

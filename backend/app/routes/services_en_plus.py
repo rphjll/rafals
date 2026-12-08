@@ -15,7 +15,7 @@ from app.modeles.messagerie import Conversation
 from app.modeles.demandes import Demande
 from app.modeles.signalements import Signalement
 from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
-from app.routes.prestataires import mon_profil_ou_404
+from app.routes.prestataires import mon_profil_ou_404, mon_profil_premium
 from app.services import declarations_urssaf, demarches, paiements, signalements, tableau_de_bord, urssaf
 from app.services.erreurs import ErreurRegle
 
@@ -159,7 +159,7 @@ class Periodicite(BaseModel):
 @routeur.post("/moi/prestataire/demarches/periodicite")
 def choisir_periodicite(donnees: Periodicite, db: Base, compte: CompteConnecte) -> Periodicite:
     """« Je déclare chaque mois / chaque trimestre » : rafals envoie alors les rappels (7 jours avant, puis la veille)."""
-    prestataire = demarches.choisir_periodicite(db, mon_profil_ou_404(db, compte), donnees.periodicite, maintenant())
+    prestataire = demarches.choisir_periodicite(db, mon_profil_premium(db, compte), donnees.periodicite, maintenant())
     db.commit()
     return Periodicite(periodicite=prestataire.declaration_periodicite)  # type: ignore[arg-type]
 
@@ -185,7 +185,7 @@ class Estimation(BaseModel):
 @routeur.post("/moi/prestataire/urssaf/mandat")
 def donner_mandat(donnees: MandatDemande, db: Base, compte: CompteConnecte) -> Demarches:
     """L'accord donné à rafals pour déclarer à la place du prestataire ; signalé à l'URSSAF."""
-    declarations_urssaf.donner_mandat(db, compte, mon_profil_ou_404(db, compte), numero_secu=donnees.numero_secu,
+    declarations_urssaf.donner_mandat(db, compte, mon_profil_premium(db, compte), numero_secu=donnees.numero_secu,
                                       accepte=donnees.accepte, maintenant=maintenant())
     db.commit()
     return mes_demarches(db, compte)
@@ -193,7 +193,7 @@ def donner_mandat(donnees: MandatDemande, db: Base, compte: CompteConnecte) -> D
 
 @routeur.post("/moi/prestataire/urssaf/mandat/retirer")
 def retirer_mandat(db: Base, compte: CompteConnecte) -> Demarches:
-    declarations_urssaf.retirer_mandat(db, compte, mon_profil_ou_404(db, compte), maintenant())
+    declarations_urssaf.retirer_mandat(db, compte, mon_profil_premium(db, compte), maintenant())
     db.commit()
     return mes_demarches(db, compte)
 
@@ -201,14 +201,14 @@ def retirer_mandat(db: Base, compte: CompteConnecte) -> Demarches:
 @routeur.post("/moi/prestataire/urssaf/estimation")
 def estimer(donnees: DeclarationDemande, db: Base, compte: CompteConnecte) -> Estimation:
     """Le total et les cotisations, montrés avant d'envoyer. Rien n'est déclaré."""
-    total, cotisations = declarations_urssaf.estimer(db, mon_profil_ou_404(db, compte), donnees.ailleurs_centimes, maintenant())
+    total, cotisations = declarations_urssaf.estimer(db, mon_profil_premium(db, compte), donnees.ailleurs_centimes, maintenant())
     return Estimation(total_centimes=total, cotisations_centimes=cotisations)
 
 
 @routeur.post("/moi/prestataire/urssaf/declaration")
 def declarer(donnees: DeclarationDemande, db: Base, compte: CompteConnecte) -> Demarches:
     """[Envoyer à l'URSSAF] : la déclaration de la dernière période finie."""
-    declarations_urssaf.declarer(db, compte, mon_profil_ou_404(db, compte), ailleurs_centimes=donnees.ailleurs_centimes,
+    declarations_urssaf.declarer(db, compte, mon_profil_premium(db, compte), ailleurs_centimes=donnees.ailleurs_centimes,
                                  certifie=donnees.certifie, maintenant=maintenant())
     db.commit()
     return mes_demarches(db, compte)

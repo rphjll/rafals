@@ -1,5 +1,9 @@
 # Mon activité — Interface
 
+## rafals gratuit (08/12/2026 ; RM-PAIEMENTS § N15)
+
+🔎 À vérifier à l'écran. Chez un prestataire en gratuit, les tuiles prémium restent à leur place avec l'étiquette grise « 🔒 Prémium » et mènent à « Paramètres › Ma formule » : Être mis en avant, Mes clients, Ma carte de visite, Mon site, Déclarer à l'URSSAF. La carte « Encaissé en 2026 » et sa barre de TVA sont cachées. La carte « Aujourd'hui », le Porte-monnaie (devis, factures, paiements) et les chiffres du haut restent. Fichiers : `pages/MonActivitePage.vue`, `outils/activite.ts` (`premium: true`).
+
 > **Changé le 26/11/2026 (réservation directe « Sur demande », validée par Raphael)** : la carte « Aujourd'hui » montre en premier les réservations à accepter : « À accepter · reste 23 h 05 », « Marion F. · mardi 1 décembre à 14 h 00 · 2 h · 110 € · Pessac », [Accepter] [Refuser]. Le temps qui reste se met à jour chaque minute. Sans rendez-vous du jour mais avec une demande : titre « Réservations à accepter ».
 
 > **Changé le 26/11/2026** : une seule tuile **« Porte-monnaie »** (« Mes paiements, mes devis et mes factures », dessin €, → `/devis`) remplace « Devis et factures » et les deux tuiles « Paiements ». Le chiffre « encaissés en novembre » ouvre aussi le Porte-monnaie (onglet Paiements). Page vide (26/11/2026, demande de Raphael : « 6 fait le mtn ») : un titre, une phrase au plus, et le bouton de ce qu'il y a à faire (composant `components/ui/AppVide.vue`). « Mes clients » vide : « Pas encore de client », « Ils arrivent ici après un rendez-vous ou un devis. », [Voir les demandes].

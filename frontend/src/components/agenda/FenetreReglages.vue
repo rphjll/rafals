@@ -4,10 +4,14 @@
 // d'annulation gratuite sert encore. Les 5 autres réglages (confirmation, heures de début, pause, au plus tôt, au plus
 // tard) et « chaque calendrier est indépendant » ne sont plus montrés ; leurs valeurs en base sont renvoyées telles quelles.
 // Réservation directe (validée par Raphael le 26/11/2026) : le choix « ⚡ Réservation immédiate / Sur demande » revient.
+// « ⚡ Immédiat » est réservé à rafals prémium (RM-PAIEMENTS N15) : en gratuit, le choix est grisé avec 🔒.
 import { ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
+import { useCompte } from '../../composables/useCompte'
+import { useFormule } from '../../composables/useFormule'
 import { useMessage } from '../../composables/useMessage'
 import { type AgendaVisible } from '../../outils/agenda'
+import { ADRESSE_FORMULE } from '../../outils/prestataires'
 import { DELAIS_ANNULATION, type ReglagesReservation } from '../../outils/rendez_vous'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -17,6 +21,8 @@ import AppSelection from '../ui/AppSelection.vue'
 const props = defineProps<{ ouverte: boolean; agenda: AgendaVisible; plusieursMetiers: boolean }>()
 const emit = defineEmits<{ maj: [agenda: AgendaVisible]; fermer: [] }>()
 const { afficherMessage } = useMessage()
+const { compte } = useCompte()
+const { premium, chargerFormule } = useFormule()
 
 const confirmationAutomatique = ref(false) // « ⚡ Immédiat » (vrai) ou « Sur demande » (faux) pour les réservations directes
 const delaiAnnulation = ref<number | null>(24)
@@ -31,7 +37,9 @@ watch(
     erreur.value = ''
     try {
       const reservations = await appelerServeur<ReglagesReservation>('/api/moi/prestataire/rendez-vous/reglages')
-      confirmationAutomatique.value = reservations.confirmation_automatique
+      await chargerFormule(compte.value?.prestataire_id ?? null)
+      // En gratuit, ⚡ ne s'applique pas : on montre ce que voient les clients (« Sur demande »)
+      confirmationAutomatique.value = reservations.confirmation_automatique && premium.value
       delaiAnnulation.value = reservations.annulation_delai_heures
     } catch (e) {
       erreur.value = messageErreur(e)
@@ -64,9 +72,13 @@ async function enregistrer() {
     <div class="flex flex-col gap-3.5 text-texte">
       <fieldset class="resa-reglage">
         <legend>Quand un client réserve un de vos créneaux libres</legend>
-        <label>
-          <input v-model="confirmationAutomatique" type="radio" :value="true" name="confirmation" />
-          <span><b>⚡ Réservation immédiate</b><br /><span class="doux petit">Le rendez-vous est confirmé tout de suite.</span></span>
+        <label :class="{ 'opacity-60': !premium }">
+          <input v-model="confirmationAutomatique" type="radio" :value="true" name="confirmation" :disabled="!premium" />
+          <span>
+            <b>⚡ Réservation immédiate</b>
+            <RouterLink v-if="!premium" :to="ADRESSE_FORMULE" class="puce p-neutre ml-2">🔒 Prémium</RouterLink>
+            <br /><span class="doux petit">Le rendez-vous est confirmé tout de suite.</span>
+          </span>
         </label>
         <label>
           <input v-model="confirmationAutomatique" type="radio" :value="false" name="confirmation" />

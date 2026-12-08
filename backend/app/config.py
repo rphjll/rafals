@@ -36,6 +36,10 @@ S3_CLE_SECRETE = os.environ.get("S3_CLE_SECRETE", "")
 # leur vraie position en lisant le code. Vide : la clé secrète du stockage sert à la place.
 CLE_PLAN = os.environ.get("CLE_PLAN", "") or S3_CLE_SECRETE
 
+# rafals prémium ouvert ou fermé (RM-PAIEMENTS N15, 08/12/2026). Fermé (par défaut, comme au lancement) : tout le monde
+# est en rafals gratuit, quelle que soit la formule enregistrée. « true » dans le fichier .env pour l'ouvrir.
+PREMIUM_OUVERT = os.environ.get("PREMIUM_OUVERT", "false").strip().lower() in ("1", "true", "oui")
+
 # Paiement par carte (Stripe, lot 5.1). Clés du tableau de bord de Stripe, dans le fichier .env (jamais dans git).
 # Sans clé secrète, le paiement par carte est simplement indisponible (les espèces restent possibles).
 STRIPE_CLE_SECRETE = os.environ.get("STRIPE_CLE_SECRETE", "")

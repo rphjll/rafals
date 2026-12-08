@@ -76,6 +76,8 @@ export interface PrestatairePublic {
   abonne: boolean
   /** « ⚡ Immédiat » (vrai) ou « Sur demande » (faux) */
   reservation_immediate: boolean
+  /** rafals prémium (RM-PAIEMENTS N15) */
+  premium: boolean
 }
 
 /** 4.5 → « 4,5 » */

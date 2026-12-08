@@ -6,7 +6,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from app.routes.dependances import Base, CompteConnecte, maintenant
-from app.routes.prestataires import mon_profil_ou_404
+from app.routes.prestataires import mon_profil_premium
 from app.services import carte_visite as service
 
 routeur = APIRouter(prefix="/api")
@@ -45,7 +45,7 @@ class Reglages(BaseModel):
 
 
 def _apercu(db: Base, compte: CompteConnecte) -> Apercu:
-    prestataire = mon_profil_ou_404(db, compte)
+    prestataire = mon_profil_premium(db, compte)
     c = service.contenu(db, prestataire, compte, avec_telephone=False, maintenant=maintenant())
     return Apercu(nom=c.nom, metier=c.metier, ville=c.ville, note=c.note, telephone=compte.telephone, adresse=c.adresse,
                   couleur=c.couleur, phrase=c.phrase, raison=service.raison_du_refus(prestataire),
@@ -59,7 +59,7 @@ def apercu(db: Base, compte: CompteConnecte) -> Apercu:
 
 @routeur.post("/moi/prestataire/carte-de-visite")
 def enregistrer(donnees: Reglages, db: Base, compte: CompteConnecte) -> Apercu:
-    service.enregistrer(db, mon_profil_ou_404(db, compte), donnees.couleur, donnees.phrase)
+    service.enregistrer(db, mon_profil_premium(db, compte), donnees.couleur, donnees.phrase)
     db.commit()
     return _apercu(db, compte)
 
@@ -67,7 +67,7 @@ def enregistrer(donnees: Reglages, db: Base, compte: CompteConnecte) -> Apercu:
 @routeur.get("/moi/prestataire/carte-de-visite/carre.svg")
 def carre(db: Base, compte: CompteConnecte, couleur: str = "vert") -> Response:
     """Le carré à scanner de l'aperçu (le même que sur le PDF), dans la couleur affichée sur la page."""
-    prestataire = mon_profil_ou_404(db, compte)
+    prestataire = mon_profil_premium(db, compte)
     return Response(service.carre_svg(service.adresse_publique(prestataire), couleur), media_type="image/svg+xml")
 
 
@@ -76,7 +76,7 @@ def pdf(db: Base, compte: CompteConnecte, forme: Literal["planche", "carte"] = "
         couleur: str | None = None, phrase: str | None = None) -> Response:
     """[Télécharger la planche à découper] (forme=planche) ou [Télécharger pour un imprimeur] (forme=carte).
     `couleur` / `phrase` : celles affichées sur la page, même pas encore enregistrées (sinon celles du profil)."""
-    prestataire = mon_profil_ou_404(db, compte)
+    prestataire = mon_profil_premium(db, compte)
     service.verifier(prestataire, compte, avec_telephone=telephone)
     if couleur is not None:
         couleur, phrase = service.verifier_reglages(db, couleur, phrase)

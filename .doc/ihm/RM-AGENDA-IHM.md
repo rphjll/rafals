@@ -1,5 +1,9 @@
 # Mon agenda — Interface
 
+## Réglages : « ⚡ Réservation immédiate » en prémium (08/12/2026 ; RM-PAIEMENTS § N15)
+
+🔎 À vérifier à l'écran. Chez un prestataire en gratuit, dans [Réglages], le choix « ⚡ Réservation immédiate » est grisé avec l'étiquette « 🔒 Prémium » (lien vers « Paramètres › Ma formule ») ; « Sur demande » est coché. Le serveur refuse de passer à ⚡ en gratuit, et un prestataire revenu au gratuit est traité « Sur demande ». Fichier : `components/agenda/FenetreReglages.vue`.
+
 > **Changé le 26/11/2026 (réservation directe, validée par Raphael)** : [Réglages] montre de nouveau, au-dessus du délai d'annulation, « Quand un client réserve un de vos créneaux libres » : « ⚡ Réservation immédiate » ou « Sur demande » (deux cases, la choisie encadrée de vert), avec la phrase « Les clients voient la pastille… Ils ne peuvent réserver que si vous avez un prix de l'heure et des horaires dans votre semaine type. » Rien d'autre ne change dans l'agenda.
 
 > **Changé le 26/11/2026** (Raphael : « enleve payement dans l'agenda mais ne touche a rien d'autre dans l'agenda ») : l'onglet **Paiements** quitte « Mon agenda », qui garde 3 onglets : Calendrier · Rendez-vous · Semaine type. Rien d'autre ne change. Les paiements sont dans « Porte-monnaie » (26/11/2026, Raphael : « fait le 4 aussi mais enleve payement dans l'agenda […] tu vas l'aler porte monaie »), onglet « Paiements » (`/devis?onglet=paiements`) ; l'ancienne adresse `/mon-agenda?onglet=paiements` y mène. Composant déplacé : `components/porte-monnaie/OngletPaiements.vue`.

@@ -19,6 +19,8 @@ export interface FonctionActivite {
   pour: Pour
   /** Page ouverte par la tuile ; sans page : fonction pas encore construite, tuile « bientôt » */
   vers?: string | ((prestataireId: number) => string)
+  /** Réservée à rafals prémium (RM-PAIEMENTS N15) : en gratuit, tuile avec 🔒 qui mène à « Ma formule » */
+  premium?: boolean
 }
 
 export const GROUPES_ACTIVITE: { cle: GroupeActivite; titre: string; titreClient?: string }[] = [
@@ -31,7 +33,7 @@ export const GROUPES_ACTIVITE: { cle: GroupeActivite; titre: string; titreClient
 export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   // « Demandes près de chez moi » retirée le 25/11/2026 (Raphael : « y'a deja l'onglet demandes ») ; le chiffre du haut reste
   // « Alertes » est dans « Paramètres › Notifications » depuis le 21/10/2026 (demande de Raphael)
-  { cle: 'mise-en-avant', groupe: 'clients', texte: 'Être mis en avant', detail: 'Apparaître en premier dans les résultats', icone: 'fusee', pour: 'prestataire' },
+  { cle: 'mise-en-avant', groupe: 'clients', texte: 'Être mis en avant', detail: 'Apparaître en premier dans les résultats', icone: 'fusee', pour: 'prestataire', premium: true },
 
   // « Mes demandes » a quitté Mon activité : elle est dans l'onglet « Demandes » (lot 14.2, grande maquette)
   // Pour un prestataire, cachée tant qu'il n'a reçu aucun avis comme client (25/11/2026 : « Mes avis » suffit) ; voir sansAvisRecus
@@ -41,14 +43,14 @@ export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   { cle: 'agenda-client', groupe: 'gerer', texte: 'Mon agenda', detail: 'Le calendrier de mes rendez-vous', icone: 'agenda', pour: 'client', vers: '/mon-agenda' },
   // « Devis » et « Factures » réunis le 25/11/2026, puis « Paiements » aussi le 26/11/2026 : une seule tuile « Porte-monnaie »
   { cle: 'porte-monnaie', groupe: 'gerer', texte: 'Porte-monnaie', detail: 'Mes paiements, mes devis et mes factures', icone: 'euro', pour: 'tous', vers: '/devis' },
-  { cle: 'clients', groupe: 'gerer', texte: 'Mes clients', detail: 'Les personnes pour qui j’ai déjà travaillé', icone: 'clients', pour: 'prestataire', vers: '/mes-clients' },
+  { cle: 'clients', groupe: 'gerer', texte: 'Mes clients', detail: 'Les personnes pour qui j’ai déjà travaillé', icone: 'clients', pour: 'prestataire', vers: '/mes-clients', premium: true },
   { cle: 'avis-client', groupe: 'gerer', texte: 'Mes avis', detail: 'À donner après un rendez-vous passé', icone: 'etoile', pour: 'client', vers: '/mon-agenda' },
 
   { cle: 'avis-prestataire', groupe: 'connaitre', texte: 'Mes avis', detail: 'Ce que mes clients disent de moi', icone: 'etoile', pour: 'prestataire', vers: (id) => `/prestataires/${id}` },
-  { cle: 'carte-visite', groupe: 'connaitre', texte: 'Ma carte de visite', detail: 'À imprimer, avec un carré à scanner', icone: 'carte', pour: 'prestataire', vers: '/ma-carte-de-visite' },
-  { cle: 'site', groupe: 'connaitre', texte: 'Mon site', detail: 'Une page à mon nom, visible sur Google', icone: 'site', pour: 'prestataire' },
+  { cle: 'carte-visite', groupe: 'connaitre', texte: 'Ma carte de visite', detail: 'À imprimer, avec un carré à scanner', icone: 'carte', pour: 'prestataire', vers: '/ma-carte-de-visite', premium: true },
+  { cle: 'site', groupe: 'connaitre', texte: 'Mon site', detail: 'Une page à mon nom, visible sur Google', icone: 'site', pour: 'prestataire', premium: true },
 
-  { cle: 'urssaf', groupe: 'demarches', texte: 'Déclarer à l’URSSAF', detail: 'Mes déclarations et leurs rappels', icone: 'batiment', pour: 'prestataire', vers: '/demarches' },
+  { cle: 'urssaf', groupe: 'demarches', texte: 'Déclarer à l’URSSAF', detail: 'Mes déclarations et leurs rappels', icone: 'batiment', pour: 'prestataire', vers: '/demarches', premium: true },
   { cle: 'auto-entreprise', groupe: 'demarches', texte: 'Mon auto-entreprise', detail: 'La créer et suivre mon dossier', icone: 'bouclier', pour: 'prestataire', vers: '/creer-mon-auto-entreprise' },
 ]
 

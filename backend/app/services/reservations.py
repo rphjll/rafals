@@ -19,7 +19,7 @@ from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, agenda, clients, droits, locaux, particuliers, recherche
+from app.services import absences, agenda, clients, droits, formules, locaux, particuliers, recherche
 from app.services import rendez_vous as service_rendez_vous
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
@@ -124,7 +124,7 @@ def reserver(
     if mode_paiement not in modes_possibles(prestataire):
         raise ErreurRegle("Ce mode de paiement n'est pas accepté par ce prestataire.")
 
-    immediat = prestataire.confirmation_automatique
+    immediat = est_immediat(prestataire)
     rdv = RendezVous(
         client_id=client.id, prestataire_id=prestataire.id, proposition_id=None, metier_id=metier_id,
         commune_id=commune_id, debut=debut, fin=fin, titre=db.get_one(Metier, metier_id).nom, prix_centimes=montant,
@@ -140,6 +140,12 @@ def reserver(
     if mode_paiement != "carte":  # par carte : les mails partent quand Stripe confirme le paiement
         service_rendez_vous.annoncer_reservation(db, rdv, maintenant)
     return rdv
+
+
+def est_immediat(prestataire: Prestataire) -> bool:
+    """« ⚡ Immédiat » : réglage choisi ET rafals prémium (RM-PAIEMENTS N15). En gratuit : toujours « Sur demande ».
+    Ex. Karim, ⚡ choisi, revenu au gratuit le 01/05 : ses réservations du 02/05 attendent son accord."""
+    return prestataire.confirmation_automatique and formules.a_le_premium_aujourdhui(prestataire)
 
 
 def lieux_possibles(prestataire: Prestataire) -> list[str]:

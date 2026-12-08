@@ -1,5 +1,15 @@
 # Paramètres — Interface
 
+## Partie « Ma formule » (prestataire seulement, 08/12/2026 ; RM-PAIEMENTS § N15)
+
+Demande de Raphael : « oe voila peut on le mettree en place » (rafals gratuit / prémium, choix A : chaque prestataire choisit). 🔎 À vérifier à l'écran.
+- **Menu** : 4ᵉ choix « Ma formule » (icône fusée), seulement pour un prestataire ; adresse `/parametres?onglet=formule`.
+- **Deux lignes** : « rafals gratuit · Le nécessaire pour travailler, paiement et factures compris » et « rafals prémium · Tout rafals, sans abonnement : une commission sur ce que vous encaissez ». Sur la formule actuelle : étiquette verte « Votre formule ». Sinon : [Passer en prémium] (bouton vert) ou [Revenir au gratuit] (bouton blanc). Prémium pas encore ouvert (lancement) : étiquette grise « Bientôt ».
+- **« Le prémium ajoute »** : étiquettes grises Mes clients · Encaissé et TVA · Carte de visite · Déclarer à l'URSSAF · ⚡ Réservation immédiate.
+- **Fenêtres** : « Passer en rafals prémium ? » (tout s'ouvre tout de suite, facture de commission chaque mois) ; « Revenir à rafals gratuit ? » (« Vous gardez le prémium jusqu'au 31/12/2026… »).
+- **Retour prévu** : bandeau orange « Vous repassez en rafals gratuit le 01/01/2027. » avec [Rester en prémium].
+- Fichiers : `components/formule/ReglagesFormule.vue`, `composables/useFormule.ts`, `pages/ParametresPage.vue`.
+
 ## Depuis le 08/12/2026 : menu à gauche, une partie à la fois (l'emporte sur les sections plus bas)
 
 Demande de Raphael, mot pour mot : « change la page des paramètres car elle n'est pas propre pas compréhensible y'a trop de trucs dans tout les sens », puis « met plutot des onglets de coté genre a gauche », puis « oui » à la maquette `.doc/ihm/maquette-parametres-simple.html` (https://claude.ai/artifact/Gdnjc5oDbduA5cMw2VaJrY). Ce que font les réglages ne change pas ; seule la présentation change.

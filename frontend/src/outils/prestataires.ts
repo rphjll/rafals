@@ -61,6 +61,14 @@ export interface ProfilPrestataire {
   a_une_photo: boolean
   /** Rangs des photos de son travail, ex. [1, 2, 3] */
   photos: number[]
+  /** rafals gratuit ou prémium (RM-PAIEMENTS N15) : formule du jour */
+  formule: 'gratuit' | 'premium'
+  /** Vrai si les fonctions prémium sont ouvertes pour lui aujourd'hui */
+  premium: boolean
+  /** Faux au lancement : personne ne peut encore choisir le prémium */
+  premium_ouvert: boolean
+  /** Retour au gratuit prévu (1er du mois), ex. « 2027-05-01 » ; null = aucun */
+  retour_gratuit_le: string | null
 }
 
 export function badgeSiret(statut: string): { etat: Etat; texte: string } {
@@ -98,3 +106,9 @@ export const VERROU_SIRET = {
   urssaf: 'Déclarer à l’URSSAF concerne les auto-entrepreneurs : il faut un SIRET vérifié.',
   devisClient: 'Ce prestataire n’a pas de SIRET vérifié : il ne fait pas de devis. Écrivez-lui pour vous mettre d’accord.',
 } as const
+
+// ---------- rafals gratuit et rafals prémium (RM-PAIEMENTS N15, 08/12/2026) ----------
+// Une fonction prémium reste visible chez un prestataire en gratuit, avec 🔒, et mène à « Ma formule ».
+
+/** La page où le prestataire choisit sa formule */
+export const ADRESSE_FORMULE = '/parametres?onglet=formule'

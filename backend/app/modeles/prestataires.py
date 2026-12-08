@@ -1,5 +1,6 @@
 """Miroir exact des tables commune, prestataire, metier_secondaire (db/schema_v5.sql, v7, v8, v9, v12, v13, v17, v16)
-et photo_prestataire (db/schema_v24.sql), prestataire.lieu (db/schema_v25.sql), encaisse_ailleurs (db/schema_v30.sql). Aucun calcul ici."""
+et photo_prestataire (db/schema_v24.sql), prestataire.lieu (db/schema_v25.sql), encaisse_ailleurs (db/schema_v30.sql),
+formule et retour_gratuit_le (db/schema_v42.sql). Aucun calcul ici."""
 
 from datetime import date, datetime
 
@@ -65,6 +66,9 @@ class Prestataire(Base):
     carte_couleur: Mapped[str] = mapped_column(Text, server_default="vert")
     carte_phrase: Mapped[str | None] = mapped_column(Text)
     metier_principal_prix_centimes: Mapped[int | None] = mapped_column(Integer)  # schema_v35
+    # rafals gratuit ou prémium (schema_v42, RM-PAIEMENTS N15)
+    formule: Mapped[str] = mapped_column(Text, server_default="gratuit")
+    retour_gratuit_le: Mapped[date | None] = mapped_column(Date)
 
 
 class MetierSecondaire(Base):
