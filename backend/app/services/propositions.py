@@ -16,7 +16,7 @@ from app.modeles.messagerie import Conversation
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, mails, clients, communes, droits, journal, locaux, messagerie, notifications, stripe_api
+from app.services import mails, clients, communes, droits, journal, locaux, messagerie, notifications, stripe_api
 from app.services import demandes as service_demandes
 from app.services import particuliers, recherche
 from app.services import paiements as service_paiements
@@ -483,10 +483,7 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
     _verifier_pas_bloquee(conversation)
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
         raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour réserver.", 403)
-    suspendu = absences.reservation_suspendue_jusqu_au(db, client.id, maintenant)
-    if suspendu is not None:
-        raise ErreurRegle(f"Vous ne pouvez plus réserver jusqu'au {suspendu.astimezone(PARIS):%d/%m/%Y} : "
-                          f"{reglages.ABSENCES_AVANT_SUSPENSION} absences sans prévenir en {reglages.ABSENCES_FENETRE_MOIS} mois.", 403)
+    # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)
     # Verrou sur le prestataire : deux clients ne peuvent pas prendre la même heure en même temps
     prestataire = db.scalar(select(Prestataire).where(Prestataire.id == conversation.prestataire_id).with_for_update())
     assert prestataire is not None

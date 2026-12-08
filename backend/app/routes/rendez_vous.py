@@ -46,11 +46,6 @@ class Absence(BaseModel):
     compte: bool  # compte déjà dans le compteur
 
 
-class CompteurAbsences(BaseModel):
-    absences: int
-    reservation_suspendue_jusqu_au: datetime | None
-
-
 class ContestationAdministree(BaseModel):
     rendez_vous_id: int
     titre: str
@@ -288,13 +283,6 @@ def contester_prestataire(rdv_id: int, donnees: Explication, db: Base, compte: C
                              maintenant())
     db.commit()
     return vu_par_le_prestataire(db, prestataire, rdv)
-
-
-@routeur.get("/moi/absences")
-def mes_absences(db: Base, compte: CompteConnecte) -> CompteurAbsences:
-    """« 2 absences sans prévenir en 6 mois » dans « Mon compte », et le mois sans réserver s'il y en a un."""
-    c = absences.compteur_client(db, compte.id, maintenant())
-    return CompteurAbsences(absences=c.absences, reservation_suspendue_jusqu_au=c.reservation_suspendue_jusqu_au)
 
 
 # ---------- Administration : contestations à trancher ----------

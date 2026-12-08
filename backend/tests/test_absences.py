@@ -49,12 +49,13 @@ def test_pas_d_absence_avant_l_heure(lea, dupont) -> None:
 
 def test_client_absent_compte_apres_7_jours_sans_contestation(lea, dupont, rdv_passe, base: Session, mails_envoyes) -> None:
     signale = lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv_passe}/absent").json()
-    compteur_tout_de_suite = dupont.client.get("/api/moi/absences").json()["absences"]
+    maintenant = datetime.now(reglages.FUSEAU_AFFICHAGE)
+    compteur_tout_de_suite = len(absences.absences_du_client(base, dupont.id, maintenant))
     vieillir_signalement(base, rdv_passe, 8)
 
     assert signale["absence"]["absent"] == "client" and signale["absence"]["compte"] is False
     assert compteur_tout_de_suite == 0  # pendant les 7 jours de contestation : pas encore compté
-    assert dupont.client.get("/api/moi/absences").json()["absences"] == 1
+    assert len(absences.absences_du_client(base, dupont.id, maintenant)) == 1  # cas simple : compte tout seul
     assert any("Je suis venu" in m["texte"] for m in mails_envoyes if m["a"] == dupont.email)
     # Lot 19.11 : le prestataire ne voit plus le nombre d'absences, seulement des pastilles positives (aucune ici)
     autre = lea.client.get("/api/moi/prestataire/rendez-vous").json()[0]["autre"]
@@ -116,21 +117,21 @@ def test_un_non_administrateur_ne_tranche_pas(dupont) -> None:
     assert dupont.client.get("/api/admin/contestations").status_code == 403
 
 
-# ---------- 3 absences en 6 mois → 1 mois sans réserver ----------
+# ---------- Plus de sanction (lot 19.12, décision de Raphael du 03/12/2026) ----------
 
 
-def test_trois_absences_un_mois_sans_reserver(lea, dupont, base: Session, client) -> None:
+def test_trois_absences_n_empechent_plus_de_reserver(lea, dupont, base: Session) -> None:
     for heure_ in (9, 10, 11):
         rdv = reserver(dupont, lea, a(MARDI, heure_)).json()
         passe(base, rdv["id"])
         lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv['id']}/absent")
         vieillir_signalement(base, rdv["id"], 8)
 
-    compteur = dupont.client.get("/api/moi/absences").json()
-    refus = reserver(dupont, lea, a(MARDI, 14))
+    nouvelle = reserver(dupont, lea, a(MARDI, 14))
 
-    assert compteur["absences"] == 3 and compteur["reservation_suspendue_jusqu_au"] is not None
-    assert refus.status_code == 403 and "ne pouvez plus réserver" in refus.json()["detail"]
+    assert len(absences.absences_du_client(base, dupont.id, datetime.now(reglages.FUSEAU_AFFICHAGE))) == 3  # gardées
+    assert nouvelle.status_code == 201, nouvelle.text
+    assert dupont.client.get("/api/moi/absences").status_code == 404  # plus de compteur dans « Mon compte »
 
 
 # ---------- Annulations « côté prestataire » branchées au niveau 4 ----------

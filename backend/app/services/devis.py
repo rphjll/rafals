@@ -17,7 +17,7 @@ from app.modeles.metiers import Metier
 from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, clients, droits, fichiers, journal, locaux, mails, paiements, stripe_api
+from app.services import clients, droits, fichiers, journal, locaux, mails, paiements, stripe_api
 from app.services import prestataires as service_prestataires
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
@@ -148,9 +148,7 @@ def demander(db: Session, client: Compte, prestataire_id: int, metier_id: int, t
     Ex. Mme Dupont écrit à Paul, maçon : « Muret de 5 mètres au fond du jardin » (photos ensuite, 5 au plus)."""
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
         raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour demander un devis.", 403)
-    suspendu = absences.reservation_suspendue_jusqu_au(db, client.id, maintenant)
-    if suspendu is not None:
-        raise ErreurRegle(f"Vous ne pouvez plus réserver ni demander de devis jusqu'au {suspendu.astimezone(PARIS):%d/%m/%Y}.", 403)
+    # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)
     prestataire = db.get(Prestataire, prestataire_id)
     if prestataire is None or prestataire.statut != "actif":
         raise ErreurRegle("Ce prestataire n'existe pas.", 404)

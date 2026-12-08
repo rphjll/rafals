@@ -19,7 +19,7 @@ from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, agenda, clients, droits, formules, locaux, particuliers, recherche
+from app.services import agenda, clients, droits, formules, locaux, particuliers, recherche
 from app.services import rendez_vous as service_rendez_vous
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
@@ -77,10 +77,7 @@ def reserver(
     espèces → rendez-vous confirmé, 110 €. Sophie « Sur demande » → en attente jusqu'à demain même heure."""
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
         raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour réserver.", 403)
-    suspendu = absences.reservation_suspendue_jusqu_au(db, client.id, maintenant)
-    if suspendu is not None:
-        raise ErreurRegle(f"Vous ne pouvez plus réserver jusqu'au {suspendu.astimezone(PARIS):%d/%m/%Y} : "
-                          f"{reglages.ABSENCES_AVANT_SUSPENSION} absences sans prévenir en {reglages.ABSENCES_FENETRE_MOIS} mois.", 403)
+    # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)
     # Verrou sur le prestataire : deux clients ne peuvent pas prendre la même heure en même temps
     prestataire = db.scalar(select(Prestataire).where(Prestataire.id == prestataire_id).with_for_update())
     if prestataire is None or prestataire.statut != "actif":

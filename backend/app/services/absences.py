@@ -1,8 +1,9 @@
-"""Absences sur un rendez-vous : signalées par l'autre, contestables 7 jours, tranchées par l'administrateur ;
-compteurs « en 6 mois » et « 3 absences → 1 mois sans réserver ». Règles : RM-RENDEZ-VOUS.md (validé le 30/09/2026).
+"""Absences sur un rendez-vous : signalées par l'autre, contestables 7 jours ; une absence non contestée compte après
+7 jours (cas simple, automatique). Contestée : l'administrateur tranche EN ATTENDANT le service externe du lot 17.9.
+Plus aucune sanction ni compteur affiché (lots 19.11 et 19.12, décision de Raphael du 03/12/2026) : les absences
+servent aux pastilles positives, aux remboursements et aux réclamations. Règles : RM-RENDEZ-VOUS.md.
 Aucun compteur n'est enregistré : tout se calcule à partir des rendez-vous."""
 
-from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import select
@@ -56,18 +57,6 @@ def absences_du_prestataire(db: Session, prestataire_id: int, maintenant: dateti
         RendezVous.debut >= _il_y_a_6_mois(maintenant),
     ))
     return [r for r in lignes if compte_deja(r, maintenant)]
-
-
-def reservation_suspendue_jusqu_au(db: Session, client_id: int, maintenant: datetime) -> datetime | None:
-    """3 absences qui comptent en 6 mois → 1 mois sans réserver, à partir du moment où la 3e a compté.
-    Ex. 3e absence comptée le 10/11 → plus de réservation jusqu'au 10/12."""
-    moments = sorted(m for r in absences_du_client(db, client_id, maintenant) if (m := moment_ou_elle_compte(r)))
-    if len(moments) < reglages.ABSENCES_AVANT_SUSPENSION:
-        return None
-    depuis = moments[-1].astimezone(reglages.FUSEAU_AFFICHAGE)
-    jour = ajouter_mois(depuis.date(), reglages.SUSPENSION_MOIS)
-    fin = depuis.replace(year=jour.year, month=jour.month, day=jour.day)
-    return fin if fin > maintenant else None
 
 
 # ---------- Signaler ----------
@@ -172,19 +161,5 @@ def annulations_tardives(db: Session, maintenant: datetime) -> list[tuple[Presta
     return sorted(((db.get_one(Prestataire, i), n) for i, n in par_prestataire.items()), key=lambda c: -c[1])
 
 
-# ---------- Compteurs montrés ----------
-
-
-@dataclass
-class Compteur:
-    absences: int
-    reservation_suspendue_jusqu_au: datetime | None = None
-
-
-def compteur_client(db: Session, client_id: int, maintenant: datetime) -> Compteur:
-    return Compteur(len(absences_du_client(db, client_id, maintenant)),
-                    reservation_suspendue_jusqu_au(db, client_id, maintenant))
-
-
-def compteur_prestataire(db: Session, prestataire_id: int, maintenant: datetime) -> Compteur:
-    return Compteur(len(absences_du_prestataire(db, prestataire_id, maintenant)))
+# Compteurs montrés : retirés partout (lot 19.11 pour les compteurs publics, lot 19.12 pour « Mon compte » et le mois
+# sans réserver ; décision de Raphael du 03/12/2026). Les absences restent enregistrées (réclamations, remboursements).

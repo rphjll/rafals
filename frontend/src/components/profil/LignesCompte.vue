@@ -5,7 +5,6 @@ import { computed, ref } from 'vue'
 import type { CompteVisible } from '../../composables/useCompte'
 import CarteAdresse from '../CarteAdresse.vue'
 import CarteNotifications from '../alertes/CarteNotifications.vue'
-import CarteAbsences from '../compte/CarteAbsences.vue'
 import CarteAccordParental from '../compte/CarteAccordParental.vue'
 import CarteDonnees from '../compte/CarteDonnees.vue'
 import CarteFermeture from '../compte/CarteFermeture.vue'
@@ -47,7 +46,6 @@ const resumes = computed(() => ({
       texte-ajouter="Ajouter mon adresse"
       texte-effacer="Effacer mon adresse"
     />
-    <CarteAbsences />
     <CarteNotifications
       titre="Notifications sur cet appareil"
       exemple="Une notification quand on vous écrit ou qu'on vous fait une proposition, ex. « Karim vous a écrit »."
