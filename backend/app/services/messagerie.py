@@ -164,7 +164,7 @@ def envoyer(db: Session, compte: Compte, conversation: Conversation, texte: str,
     if len(photos) > reglages.MESSAGE_PHOTOS_MAX:
         raise ErreurRegle(f"Au plus {reglages.MESSAGE_PHOTOS_MAX} photos par message.")
     if texte:
-        texte = avis.verifier_texte(db, texte, 1, "Votre message", reglages.MESSAGE_TEXTE_MAX)
+        texte = avis.verifier_texte(db, texte, 1, "Votre message", reglages.MESSAGE_TEXTE_MAX, compte.id)
     for photo in photos:
         fichiers.verifier(photo.contenu, photo.type_mime, types_acceptes=reglages.PHOTO_TYPES_ACCEPTES,
                           taille_max_octets=reglages.PHOTO_TAILLE_MAX_OCTETS)

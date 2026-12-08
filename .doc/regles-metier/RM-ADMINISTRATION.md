@@ -24,6 +24,7 @@ L'administrateur (Raphael) surveille rafals et règle ce que les règles automat
 - Accords des parents à vérifier (lot 1.3) ; comptes et rôle d'administrateur (lot 1.4).
 - Prestataires : SIRET validé à la main, blocage et déblocage (lots 2.4, 2.5).
 - Métiers et propositions de métiers (lot 2.2).
+- Comptes suspendus par l'IA à vérifier : lever ou confirmer (lot 19.13, `RM-IA.md` § 2.1).
 - Absences contestées (lot 4.5), avis signalés (retiré au lot 19.10) et mots interdits (lot 4.7), problèmes de devis (lot 5.3).
 
 ## Validation des prestataires 🟡

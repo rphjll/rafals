@@ -19,6 +19,7 @@ export interface CompteVisible {
   double_authentification: boolean // code par e-mail sur un appareil nouveau (lot 19.8)
   email_secours: string | null // adresse de secours confirmée (lot 19.9)
   photo_id: number | null // photo de profil d'un prestataire (rond de l'en-tête, 08/12/2026) ; change quand la photo change
+  suspension: string | null // compte suspendu (lot 19.13) : le message du bandeau en haut de chaque page ; vide = normal
 }
 
 /** Mot de passe bon, appareil nouveau : l'écran demande le code reçu par e-mail (lot 19.8). */

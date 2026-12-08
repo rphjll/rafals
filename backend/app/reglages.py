@@ -97,6 +97,11 @@ AVIS_RAPPEL_HEURE = 10  # le lendemain du rendez-vous, à partir de 10 h (heure 
 # Réglage de départ, à ajuster après des essais en français.
 AVIS_SEUIL_TOXICITE = 0.7
 
+# Suspension par l'IA (lot 19.13, RM-IA.md § 2.1 ; seuils choisis par Claude) : 1 menace, ou 3 textes refusés en 24 h,
+# met le compte « En attente de vérification ». Ex. Marc voit 3 messages refusés pour injure entre 21 h et 22 h → suspendu.
+SUSPENSION_REFUS_MAX = 3
+SUSPENSION_REFUS_FENETRE = timedelta(hours=24)
+
 # Paiement par carte (RM-PAIEMENTS.md, validé par Raphael le 02/10/2026)
 COMMISSION_POURCENT = 5  # gardé par rafals sur chaque paiement par carte (rien sur les espèces)
 PAIEMENT_DELAI = timedelta(minutes=30)  # pour payer sur la page de Stripe ; ensuite la réservation est annulée (MLD 5.1)

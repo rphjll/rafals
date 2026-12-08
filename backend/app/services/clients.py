@@ -13,7 +13,7 @@ from app.modeles.agenda import Blocage, Ouverture, PlageHoraire
 from app.modeles.locaux import Local
 from app.modeles.avis import Avis, ReponseAvis
 from app.modeles.clients import Adresse
-from app.modeles.comptes import Compte, SessionConnexion
+from app.modeles.comptes import Compte, RefusTexte, SessionConnexion
 from app.modeles.fichiers import AccordParental, Fichier
 from app.modeles.journal import JournalAction
 from app.modeles.metiers import Metier, PropositionMetier
@@ -189,6 +189,13 @@ def exporter(db: Session, compte: Compte, maintenant: datetime) -> dict[str, Any
         "mes_reponses_aux_avis": [
             {"texte": r.texte, "le": _date(r.cree_le), "supprimee": r.supprime_le is not None}
             for r in db.scalars(select(ReponseAvis).where(ReponseAvis.auteur_id == compte.id).order_by(ReponseAvis.cree_le))
+        ],
+        # Lot 19.13 : la suspension éventuelle et les textes refusés encore gardés
+        "suspension": {"etat": compte.suspension, "depuis": _date(compte.suspension_le), "motif": compte.suspension_motif}
+        if compte.suspension else None,
+        "mes_textes_refuses": [
+            {"quoi": t.quoi, "texte": t.texte, "le": _date(t.cree_le)}
+            for t in db.scalars(select(RefusTexte).where(RefusTexte.compte_id == compte.id).order_by(RefusTexte.cree_le))
         ],
         "journal_de_mes_actions": [
             {"action": j.action, "le": _date(j.fait_le), "avant": j.avant, "apres": j.apres}

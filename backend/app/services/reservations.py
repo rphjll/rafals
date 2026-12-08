@@ -19,7 +19,7 @@ from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import agenda, clients, droits, formules, locaux, particuliers, recherche
+from app.services import agenda, clients, droits, formules, locaux, particuliers, recherche, suspensions
 from app.services import rendez_vous as service_rendez_vous
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
@@ -75,6 +75,7 @@ def reserver(
 ) -> RendezVous:
     """[Réserver] / [Envoyer la demande]. Ex. Marion réserve Karim (⚡ Immédiat) mardi 01/12 à 14 h, 2 h, chez elle,
     espèces → rendez-vous confirmé, 110 €. Sophie « Sur demande » → en attente jusqu'à demain même heure."""
+    suspensions.exiger_libre(db, client.id)  # compte suspendu (lot 19.13)
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
         raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour réserver.", 403)
     # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)

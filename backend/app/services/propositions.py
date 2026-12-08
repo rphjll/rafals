@@ -18,7 +18,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.services import mails, clients, communes, droits, journal, locaux, messagerie, notifications, stripe_api
 from app.services import demandes as service_demandes
-from app.services import particuliers, recherche
+from app.services import particuliers, recherche, suspensions
 from app.services import paiements as service_paiements
 from app.services import prestataires as service_prestataires
 from app.services import rendez_vous as service_rendez_vous
@@ -481,6 +481,7 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
     proposition, conversation = proposition_du_client(db, client, proposition_id)
     _verifier_en_attente(proposition, maintenant)
     _verifier_pas_bloquee(conversation)
+    suspensions.exiger_libre(db, client.id)  # compte suspendu (lot 19.13)
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
         raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour réserver.", 403)
     # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)

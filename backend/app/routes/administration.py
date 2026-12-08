@@ -7,8 +7,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.modeles.comptes import Compte
+from app.modeles.prestataires import Prestataire
 from app.routes.dependances import Administrateur, Base, maintenant
 from app.services import administration as service
+from app.services import suspensions
 
 routeur = APIRouter(prefix="/api/admin")
 
@@ -53,3 +55,49 @@ def changer_role(compte_id: int, role: Role, db: Base, admin: Administrateur) ->
     )
     db.commit()
     return visible(compte)
+
+
+# ---------- Comptes en attente de vérification (lot 19.13, RM-IA.md § 2.1) ----------
+
+
+class TexteRefuse(BaseModel):
+    quoi: str  # ex. « Votre message »
+    texte: str
+    grave: bool  # une menace
+    cree_le: datetime
+
+
+class CompteEnAttente(BaseModel):
+    """Ex. Marc Durand, marc@…, depuis le 08/12 21 h, motif « Menace », 1 texte refusé."""
+
+    compte_id: int
+    nom: str
+    email: str
+    prestataire_id: int | None
+    suspension_le: datetime
+    motif: str
+    textes: list[TexteRefuse]
+
+
+@routeur.get("/suspensions")
+def comptes_en_attente(db: Base, _admin: Administrateur) -> list[CompteEnAttente]:
+    return [CompteEnAttente(
+        compte_id=a.compte.id, nom=f"{a.compte.prenom} {a.compte.nom}", email=a.compte.email,
+        prestataire_id=db.scalar(select(Prestataire.id).where(Prestataire.compte_id == a.compte.id)),
+        suspension_le=a.compte.suspension_le or a.compte.cree_le, motif=a.compte.suspension_motif or "",
+        textes=[TexteRefuse(quoi=t.quoi, texte=t.texte, grave=t.grave, cree_le=t.cree_le) for t in a.textes],
+    ) for a in suspensions.en_attente(db)]
+
+
+@routeur.post("/suspensions/{compte_id}/lever")
+def lever_suspension(compte_id: int, db: Base, admin: Administrateur) -> dict[str, str]:
+    suspensions.lever(db, admin, compte_id, maintenant())
+    db.commit()
+    return {"suspension": ""}
+
+
+@routeur.post("/suspensions/{compte_id}/confirmer")
+def confirmer_suspension(compte_id: int, db: Base, admin: Administrateur) -> dict[str, str]:
+    suspensions.confirmer(db, admin, compte_id, maintenant())
+    db.commit()
+    return {"suspension": suspensions.CONFIRMEE}

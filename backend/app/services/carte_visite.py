@@ -93,21 +93,21 @@ def verifier(prestataire: Prestataire, compte: Compte, *, avec_telephone: bool) 
         raise ErreurRegle(SANS_TELEPHONE)
 
 
-def verifier_reglages(db: Session, couleur: str, phrase: str | None) -> tuple[str, str | None]:
+def verifier_reglages(db: Session, couleur: str, phrase: str | None, auteur_id: int | None = None) -> tuple[str, str | None]:
     """La couleur doit être une des 6 ; la phrase passe le filtre commun (40 caractères, mots interdits, IA).
     Rend (couleur, phrase nettoyée ou None si vide)."""
     if couleur not in COULEURS:
         raise ErreurRegle(COULEUR_INCONNUE)
     if not (phrase or "").strip():
         return couleur, None
-    return couleur, service_avis.verifier_texte(db, phrase or "", 1, "La petite phrase", PHRASE_MAX)
+    return couleur, service_avis.verifier_texte(db, phrase or "", 1, "La petite phrase", PHRASE_MAX, auteur_id)
 
 
 def enregistrer(db: Session, prestataire: Prestataire, couleur: str, phrase: str | None) -> Prestataire:
     """[Enregistrer ma carte] : la couleur et la phrase sont gardées pour les prochaines visites."""
     if (raison := raison_du_refus(prestataire)) is not None:
         raise ErreurRegle(raison, 403)
-    prestataire.carte_couleur, prestataire.carte_phrase = verifier_reglages(db, couleur, phrase)
+    prestataire.carte_couleur, prestataire.carte_phrase = verifier_reglages(db, couleur, phrase, prestataire.compte_id)
     return prestataire
 
 

@@ -14,7 +14,7 @@ from app.modeles.comptes import Compte
 from app.modeles.prestataires import Prestataire
 from app.routes.dependances import Base, CompteConnecte, CookieAppareil, CookieSession, maintenant
 from app.services import comptes as service
-from app.services import droits
+from app.services import droits, suspensions
 
 routeur = APIRouter(prefix="/api")
 
@@ -61,6 +61,8 @@ class CompteVisible(BaseModel):
     double_authentification: bool  # code par e-mail sur un appareil nouveau (lot 19.8, « Paramètres »)
     email_secours: str | None  # adresse de secours confirmée (lot 19.9)
     photo_id: int | None  # photo de profil d'un prestataire, montrée dans l'en-tête à la place de l'initiale (08/12/2026)
+    # Compte suspendu (lot 19.13) : le message à afficher en haut de chaque page ; vide = compte normal
+    suspension: str | None
 
     @classmethod
     def depuis(cls, db: Session, compte: Compte, moment: datetime) -> "CompteVisible":
@@ -80,6 +82,7 @@ class CompteVisible(BaseModel):
             double_authentification=compte.double_authentification,
             email_secours=compte.email_secours,
             photo_id=prestataire.photo_id if prestataire else None,
+            suspension=suspensions.message_si_suspendu(compte),
         )
 
 

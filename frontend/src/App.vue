@@ -5,10 +5,11 @@ import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AppBarreBas from './components/AppBarreBas.vue'
 import AppEntete from './components/AppEntete.vue'
+import AppAlerte from './components/ui/AppAlerte.vue'
 import AppMessage from './components/ui/AppMessage.vue'
 import { useCompte } from './composables/useCompte'
 
-const { chargerCompte } = useCompte()
+const { compte, chargerCompte } = useCompte()
 onMounted(chargerCompte)
 
 const route = useRoute()
@@ -26,6 +27,8 @@ const largeur = computed(() => {
   <div class="deco" aria-hidden="true"><span class="d1" /><span class="d2" /><span class="d3" /><span class="d4" /></div>
   <AppEntete />
   <main class="colonne" :class="largeur">
+    <!-- Compte suspendu par l'IA de modération (lot 19.13, RM-IA.md § 2.1) : rappel sur chaque page -->
+    <AppAlerte v-if="compte?.suspension" etat="attente" class="mb-4">⏳ {{ compte.suspension }}</AppAlerte>
     <!-- Chaque page pose elle-même la classe « page » (colonne de 22 px d'écart, petite entrée animée) -->
     <RouterView :key="route.path" />
   </main>

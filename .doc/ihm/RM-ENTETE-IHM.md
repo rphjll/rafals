@@ -105,3 +105,6 @@ Sous 768 px, les entrées principales quittent le menu ☰ et vont dans une barr
 - Au clic : fenêtre « Appareils connectés » ; une ligne par appareil : icône de son appareil (mobile, tablette ou écran ; reconnue par le serveur, `services/navigateur.py` `type_appareil` ; pour « cet appareil », la même que la pastille), « Chrome sur Android », « (cet appareil) », « Connecté depuis le 01/12/2026 à 9 h 12 », bouton [Déconnecter].
 - [Déconnecter] sur un autre appareil : message « Chrome sur Android est déconnecté. », la liste se met à jour. Sur cet appareil : déconnexion ordinaire, retour à la page de connexion.
 - Composant : `components/compte/PastilleAppareils.vue` ; style `.pastille-appareils` dans `style.css`.
+
+## Bandeau « En attente de vérification » (lot 19.13, 08/12/2026)
+- Compte suspendu par l'IA de modération (`RM-IA.md` § 2.1) : bandeau orange en haut de **chaque page**, sous l'en-tête (`App.vue`) : « ⏳ Votre compte est en attente de vérification : vous ne pouvez ni écrire, ni réserver, ni publier pour le moment. Un administrateur regarde votre situation. » ; après confirmation par l'administrateur : « ⏳ Votre compte est suspendu : vous ne pouvez plus écrire, réserver ni publier sur rafals. » Le texte vient du serveur (`/api/moi`, champ `suspension`).

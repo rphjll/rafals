@@ -14,7 +14,7 @@ from app.modeles.comptes import Compte
 from app.modeles.demandes import Demande, PhotoDemandePubliee, ReponseDemande
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune
-from app.services import avis, droits, fichiers, journal, mails
+from app.services import avis, droits, fichiers, journal, mails, suspensions
 from app.services.communes import commune_de_l_adresse
 from app.services.erreurs import ErreurRegle
 from app.services.messagerie import COORDONNEES, Photo
@@ -54,13 +54,13 @@ def _commune(db: Session, saisie: Saisie) -> Commune:
     return commune
 
 
-def _controler(db: Session, saisie: Saisie, maintenant: datetime) -> tuple[Saisie, Commune]:
+def _controler(db: Session, saisie: Saisie, maintenant: datetime, auteur_id: int) -> tuple[Saisie, Commune]:
     metier = db.get(Metier, saisie.metier_id)
     if metier is None or not metier.est_active:
         raise ErreurRegle("Choisissez un métier dans la liste.")
-    titre = avis.verifier_texte(db, saisie.titre, reglages.DEMANDE_TITRE[0], "Le titre", reglages.DEMANDE_TITRE[1])
+    titre = avis.verifier_texte(db, saisie.titre, reglages.DEMANDE_TITRE[0], "Le titre", reglages.DEMANDE_TITRE[1], auteur_id)
     description = avis.verifier_texte(db, saisie.description, reglages.DEMANDE_DESCRIPTION[0], "La description",
-                                      reglages.DEMANDE_DESCRIPTION[1])
+                                      reglages.DEMANDE_DESCRIPTION[1], auteur_id)
     if COORDONNEES.search(f"{titre} {description}"):
         raise ErreurRegle("Ne mettez pas vos coordonnées ici : le prestataire que vous choisirez les recevra.")
     if saisie.quand not in QUAND:
@@ -121,6 +121,7 @@ def nombre_ouvertes(db: Session, client: Compte) -> int:
 
 
 def _verifier_droit(db: Session, client: Compte, maintenant: datetime) -> None:
+    suspensions.exiger_libre(db, client.id)  # lot 19.13
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
         raise ErreurRegle("Vérifiez votre adresse mail (et, avant 18 ans, l'accord de vos parents) pour publier une demande.", 403)
 
@@ -138,7 +139,7 @@ def publier(db: Session, client: Compte, saisie: Saisie, photos: list[Photo], ma
     """Ex. Mme Dupont : Jardinier · « Tondre ma pelouse » · samedi 10/10 · chez elle, 8 allée des Pins à Pessac · 40 €."""
     _verifier_droit(db, client, maintenant)
     verifier_place(db, client)
-    propre, commune = _controler(db, saisie, maintenant)
+    propre, commune = _controler(db, saisie, maintenant, client.id)
     # La même demande déjà ouverte (même titre, même métier) : pas de doublon (audit du 14/11/2026)
     if db.scalar(select(Demande.id).where(Demande.client_id == client.id, Demande.statut == "ouverte",
                                           Demande.metier_id == propre.metier_id,
@@ -183,7 +184,7 @@ def modifier(db: Session, client: Compte, demande: Demande, saisie: Saisie, main
         raise ErreurRegle("Cette demande n'est plus ouverte : publiez-en une nouvelle.")
     if db.scalar(select(ReponseDemande.id).where(ReponseDemande.demande_id == demande.id).limit(1)) is not None:
         raise ErreurRegle("Un prestataire a déjà répondu : fermez cette demande et publiez-en une autre pour la changer.")
-    propre, commune = _controler(db, saisie, maintenant)
+    propre, commune = _controler(db, saisie, maintenant, client.id)
     avant = {"titre": demande.titre, "metier_id": demande.metier_id, "commune_id": demande.commune_id}
     demande.metier_id, demande.commune_id = propre.metier_id, commune.id
     demande.titre, demande.description = propre.titre, propre.description

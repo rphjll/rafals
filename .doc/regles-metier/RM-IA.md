@@ -7,7 +7,7 @@
 ## 0. Ce qui existe aujourd'hui (vérifié dans le code le 30/11/2026)
 - **Une seule IA : Detoxify** (conteneur `moderation`, libre, gratuite, installée dans rafals). Elle note la toxicité d'un texte de 0 à 1 ; à 0,7 ou plus, le texte est refusé. Textes contrôlés : avis et réponses, avis sur les clients, messages, demandes, petite phrase de la carte de visite, retours (marqués « injurieux » sans refus). **DÉJÀ DÉVELOPPÉ.**
 - Le « métier trouvé » de « Publier une demande » n'est **pas** une IA : une liste de mots-clés dans le navigateur (65 métiers). **DÉJÀ DÉVELOPPÉ (sans IA).**
-- Aucune IA ne bloque un compte, ne produit d'alerte, ne conseille ni ne recommande.
+- Depuis le lot 19.13, un texte refusé peut suspendre le compte (§ 2.1). Aucune IA ne produit d'alerte, ne conseille ni ne recommande.
 
 ## 1. Coût — DÉCIDÉ
 - Le **moins d'IA possible**, tout en gardant les fonctions nécessaires.
@@ -18,10 +18,20 @@
 
 ## 2. Les IA spécialisées
 
-### 2.1 Modération — PARTIELLEMENT DÉVELOPPÉ
+### 2.1 Modération — CONSTRUIT au lot 19.13 (08/12/2026), sauf la notification sur le téléphone
+**Ce qui est construit** (choix de Claude, Raphael ayant demandé de tout faire sans question ; `services/suspensions.py`) :
+- **Cas « suffisamment graves »** (question ouverte n° 3, tranchée) : (1) une **menace**, repérée par une courte liste d'expressions et non par l'IA (Detoxify ne voit pas une menace polie) : « je vais te tuer / buter / égorger… », « je sais où tu habites », « t'es un homme mort », « va crever », « je vais brûler ta voiture », « je vais te retrouver… tu vas le regretter » ; (2) la **récidive** : **3 textes refusés en 24 h** (mots interdits ou IA ; réglages `SUSPENSION_REFUS_MAX`, `SUSPENSION_REFUS_FENETRE`). Liste volontairement étroite : « mon pneu est crevé » ou « je vais vous retrouver à 10 h » ne comptent pas, car une suspension annule les rendez-vous d'un prestataire.
+  - Ex. 1 : Marc écrit « Je sais où tu habites » à Karim → message refusé, compte de Marc « En attente de vérification ».
+  - Ex. 2 : Léa voit 2 avis refusés pour injure lundi à 20 h : rien ; un 3e à 21 h → compte en attente.
+- **Pendant l'attente** (question tranchée) : la personne se connecte, lit, télécharge ses données, ferme son compte ; elle **ne peut plus écrire** (messages, avis, réponses, demandes, petite phrase) **ni réserver, proposer, demander un devis ou devenir prestataire** (message : « Votre compte est en attente de vérification : vous ne pouvez ni écrire, ni réserver, ni publier pour le moment… »). Ses rendez-vous de **client** restent (le prestataire peut annuler). Un **prestataire** est retiré de la recherche et ses rendez-vous à venir sont annulés tout de suite (`RM-NOTIFICATIONS.md` § 3).
+- **Textes refusés gardés** (table `refus_texte`, schema_v43) pour compter la récidive et pour que l'administrateur lise ce qui a été écrit ; effacés après 24 h s'ils n'ont mené à rien, et dès que l'administrateur a décidé ; visibles dans « Télécharger mes données ».
+- **Décision humaine** : Administration › « Comptes à vérifier » : **[Lever la suspension]** (tout redevient normal ; un prestataire redevient visible ; les rendez-vous annulés ne reviennent pas) ou **[Confirmer la suspension]** (le compte reste suspendu, sans limite de durée). E-mail à la personne dans les deux cas. Délai pour décider : aucun délai imposé.
+- **Pas construit** : la notification sur le téléphone (Web Push, § 6) ; la suspension manuelle d'un client par l'administrateur (lot 19.17, fiches de comptes).
+
+**Règle d'origine (03/12/2026)** : l'IA peut
 **Ce qui change (PRÉVU)** : l'IA peut
 - **bloquer automatiquement** un contenu problématique (déjà le cas pour les textes refusés à l'envoi) ;
-- **suspendre ou bloquer un compte** quand le problème est **suffisamment grave** (aujourd'hui : NON DÉVELOPPÉ ; seuls des humains bloquent).
+- **suspendre ou bloquer un compte** quand le problème est **suffisamment grave** (construit au lot 19.13, ci-dessus).
 
 Chaque blocage ou suspension par l'IA déclenche :
 1. un **e-mail** à la personne ;
@@ -31,7 +41,7 @@ Chaque blocage ou suspension par l'IA déclenche :
 - La situation est **vérifiée par un humain avant une décision définitive** (qui vérifie : l'administrateur ; délai : À DÉCIDER).
 - Exemple 1 : un message contient une menace de mort et une insulte → le message est refusé ; le compte passe « En attente de vérification » ; e-mail + notification ; l'administrateur regarde et lève ou confirme.
 - Exemple 2 : un avis contient « connard » → **seul l'avis est bloqué** (§ 2.2) ; le compte n'est pas touché.
-- **À DÉCIDER** : ce qui est « suffisamment grave » (liste de cas) ; ce que la personne peut encore faire pendant l'attente (ses rendez-vous confirmés ? ses demandes ?) ; prévenir les clients d'un prestataire suspendu (règle décidée : `RM-NOTIFICATIONS.md` § 3).
+- ~~À DÉCIDER~~ : tranché au lot 19.13 (ci-dessus).
 - **Limite connue** : Detoxify ne repère pas une menace polie (« je vais te retrouver et tu vas le regretter » = 0,01). Une suspension automatique fiable demandera sans doute une 2e IA ou des règles : **À ÉTUDIER**.
 
 ### 2.2 Filtre des insultes dans les avis et les réponses — CONSTRUIT au lot 19.10 (08/12/2026)
@@ -99,7 +109,7 @@ Chaque blocage ou suspension par l'IA déclenche :
 ## 6. Questions ouvertes
 1. Quelles IA concrètement (taille, langue française, mémoire du serveur OVH) pour : métier, agent, sécurité. Le serveur prévu (VPS-1, ~7,79 €/mois) a peu de mémoire : à vérifier.
 2. « Notification par téléphone » : Web Push seulement (pas de SMS, décision de sécurité du 03/12/2026) ? Si l'utilisateur n'a pas activé les notifications, seul l'e-mail part.
-3. Liste des cas « suffisamment graves » pour une suspension automatique.
+3. ~~Liste des cas « suffisamment graves »~~ : tranchée au lot 19.13 (§ 2.1).
 4. Seuils de « baisse inhabituelle ».
 5. Stockage, durée et export de la mémoire de l'agent (MLD).
 

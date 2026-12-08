@@ -1,4 +1,4 @@
-"""Miroir exact des tables compte, session, jeton_mail, appareil_reconnu, code_connexion (db/schema_v2.sql, v3, v6, v32, v39, v40).
+"""Miroir exact des tables compte, session, jeton_mail, appareil_reconnu, code_connexion (db/schema_v2.sql, v3, v6, v32, v39, v40, v43), refus_texte (v43).
 Aucun calcul ici."""
 
 from datetime import date, datetime
@@ -34,6 +34,10 @@ class Compte(Base):
     abo_notif_retour: Mapped[bool] = mapped_column(Boolean, server_default="true")
     double_authentification: Mapped[bool] = mapped_column(Boolean, server_default="true")  # schema_v39
     email_secours: Mapped[str | None] = mapped_column(Text)  # schema_v40, confirmée par lien
+    # schema_v43 (lot 19.13) : "verification" (suspendu par l'IA) ou "confirmee" (par un administrateur) ; vide = normal
+    suspension: Mapped[str | None] = mapped_column(Text)
+    suspension_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspension_motif: Mapped[str | None] = mapped_column(Text)
 
 
 class SessionConnexion(Base):
@@ -90,3 +94,16 @@ class CodeConnexion(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     utilise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RefusTexte(Base):
+    """Un texte refusé par le filtre (schema_v43). Ex. Marc, « Votre message », « je sais où tu habites », grave."""
+
+    __tablename__ = "refus_texte"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    compte_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("compte.id"))
+    quoi: Mapped[str] = mapped_column(Text)
+    texte: Mapped[str] = mapped_column(Text)
+    grave: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

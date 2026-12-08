@@ -4,7 +4,7 @@ plus de signalement des avis depuis le lot 19.10 (décision de Raphael du 03/12/
 Un avis n'est jamais effacé ; la note n'est jamais enregistrée : elle se calcule à partir des avis visibles."""
 
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import and_, exists, func, select
 from sqlalchemy.orm import Session
@@ -15,7 +15,7 @@ from app.modeles.comptes import Compte
 from app.modeles.journal import JournalAction
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import journal, moderation
+from app.services import journal, moderation, suspensions
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
 from app.services.metiers import sans_accents
@@ -39,15 +39,21 @@ def mot_interdit_dans(db: Session, texte: str) -> str | None:
     return next((m for m in db.scalars(select(MotInterdit.mot)) if m in mots), None)
 
 
-def verifier_texte(db: Session, texte: str, mini: int, quoi: str, maxi: int = reglages.AVIS_TEXTE_MAX) -> str:
+def verifier_texte(db: Session, texte: str, mini: int, quoi: str, maxi: int = reglages.AVIS_TEXTE_MAX,
+                   auteur_id: int | None = None) -> str:
     """Le filtre commun à tout texte écrit par un utilisateur et lu par un autre (avis, réponses, messages, demandes) :
-    longueur, mots interdits, IA de modération. Rend le texte nettoyé de ses espaces autour."""
+    longueur, mots interdits, IA de modération. Rend le texte nettoyé de ses espaces autour.
+    Avec l'auteur (lot 19.13) : refus si son compte est suspendu ; un texte refusé est gardé et peut le suspendre."""
+    if auteur_id is not None:
+        suspensions.exiger_libre(db, auteur_id)
     texte = (texte or "").strip()
     if not mini <= len(texte) <= maxi:
         raise ErreurRegle(f"{quoi} doit faire entre {mini} et {maxi} caractères.")
     # Un seul message, que l'injure soit dans la liste ou repérée par l'IA (décision de Raphael du 03/12/2026, lot 19.10).
     # L'IA lit aussi le texte : une injure sans gros mot est refusée (ex. « un gros nul qui arnaque les vieux »)
-    if mot_interdit_dans(db, texte) or _toxique(texte):
+    if mot_interdit_dans(db, texte) or _toxique(texte) or suspensions.menace_dans(texte):
+        if auteur_id is not None:
+            suspensions.refuser(db, auteur_id, quoi, texte, datetime.now(UTC))
         raise ErreurRegle(f"{quoi} contient des mots injurieux. Veuillez modifier votre texte avant de le publier.")
     return texte
 
@@ -114,7 +120,7 @@ def laisser(db: Session, client: Compte, rdv: RendezVous, note: int, texte: str,
     if note not in range(1, 6):
         raise ErreurRegle("Choisissez une note de 1 à 5 étoiles.")
     avis = Avis(rendez_vous_id=rdv.id, client_id=client.id, prestataire_id=rdv.prestataire_id, note=note,
-                texte=_verifier_texte(db, texte, reglages.AVIS_TEXTE_MIN, "Votre avis"), cree_le=maintenant, modifie_le=maintenant)
+                texte=_verifier_texte(db, texte, reglages.AVIS_TEXTE_MIN, "Votre avis", auteur_id=client.id), cree_le=maintenant, modifie_le=maintenant)
     db.add(avis)
     db.flush()
     _noter(db, client.id, "laisser_avis", avis, maintenant, note=note)
@@ -137,7 +143,7 @@ def modifier(db: Session, client: Compte, avis_id: int, note: int, texte: str, m
         raise ErreurRegle("Les 30 jours sont passés : votre avis ne peut plus être modifié.")
     if note not in range(1, 6):
         raise ErreurRegle("Choisissez une note de 1 à 5 étoiles.")
-    avis.note, avis.texte = note, _verifier_texte(db, texte, reglages.AVIS_TEXTE_MIN, "Votre avis")
+    avis.note, avis.texte = note, _verifier_texte(db, texte, reglages.AVIS_TEXTE_MIN, "Votre avis", auteur_id=client.id)
     avis.modifie_le = maintenant
     _noter(db, client.id, "modifier_avis", avis, maintenant, note=note)
     return avis

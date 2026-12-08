@@ -25,9 +25,9 @@ def _noter(db: Session, auteur_id: int | None, action: str, avis: AvisClient, ma
                   apres=apres or None, maintenant=maintenant)
 
 
-def _texte(db: Session, texte: str) -> str:
+def _texte(db: Session, texte: str, auteur_id: int) -> str:
     mini, maxi = reglages.AVIS_CLIENT_TEXTE
-    return service_avis.verifier_texte(db, texte, mini, "Votre avis", maxi)
+    return service_avis.verifier_texte(db, texte, mini, "Votre avis", maxi, auteur_id)
 
 
 # ---------- Le prestataire : noter, modifier, retirer ----------
@@ -64,7 +64,7 @@ def laisser(db: Session, prestataire: Prestataire, rdv: RendezVous, note: int, t
     if note not in range(1, 6):
         raise ErreurRegle("Choisissez une note de 1 à 5 étoiles.")
     avis = AvisClient(rendez_vous_id=rdv.id, prestataire_id=prestataire.id, client_id=rdv.client_id, note=note,
-                      texte=_texte(db, texte), cree_le=maintenant, modifie_le=maintenant)
+                      texte=_texte(db, texte, prestataire.compte_id), cree_le=maintenant, modifie_le=maintenant)
     db.add(avis)
     db.flush()
     _noter(db, prestataire.compte_id, "noter_client", avis, maintenant, note=note)
@@ -90,7 +90,7 @@ def modifier(db: Session, prestataire: Prestataire, avis_id: int, note: int, tex
         raise ErreurRegle("Les 30 jours sont passés : votre avis ne peut plus être modifié.")
     if note not in range(1, 6):
         raise ErreurRegle("Choisissez une note de 1 à 5 étoiles.")
-    avis.note, avis.texte, avis.modifie_le = note, _texte(db, texte), maintenant
+    avis.note, avis.texte, avis.modifie_le = note, _texte(db, texte, prestataire.compte_id), maintenant
     _noter(db, prestataire.compte_id, "modifier_avis_client", avis, maintenant, note=note)
     return avis
 

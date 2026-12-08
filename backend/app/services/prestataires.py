@@ -12,7 +12,7 @@ from app.modeles.clients import Adresse
 from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, MetierSecondaire, PhotoPrestataire, Prestataire
-from app.services import abonnements, avis, droits, fichiers, journal
+from app.services import abonnements, avis, droits, fichiers, journal, suspensions
 from app.services import rendez_vous_communs as communs
 from app.services import siret as service_siret
 from app.services.erreurs import ErreurRegle
@@ -325,6 +325,7 @@ def devenir_prestataire(db: Session, compte: Compte, profil: Profil, maintenant:
     """« Proposer mes services ». Condition (RM-COMPTES) : adresse vérifiée ; accord des parents accepté avant 18 ans."""
     if compte.email_verifie_le is None:
         raise ErreurRegle("Vérifiez d'abord votre adresse mail (lien reçu par mail), puis revenez proposer vos services.", 403)
+    suspensions.exiger_libre(db, compte.id)  # compte suspendu (lot 19.13)
     if not droits.peut_reserver_ou_publier(db, compte, maintenant):
         raise ErreurRegle("Il faut d'abord que l'accord de tes parents soit accepté (voir « Mon profil »).", 403)
     if profil_de(db, compte) is not None:

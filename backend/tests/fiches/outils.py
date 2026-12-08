@@ -9,6 +9,11 @@ from sqlalchemy import ARRAY, Boolean, Date, DateTime, Float, Integer, Text, Tim
 from sqlalchemy.orm import Session
 
 
+# Rubriques limitées par la base à une liste de valeurs, pour TOUTES les fiches qui créent une telle ligne (sinon chaque
+# test qui crée un compte devrait l'imposer). Variante 1 → 1re valeur, variante 2 → 2e. Ex. compte.suspension (schema_v43).
+LISTES: dict[tuple[str, str], tuple[Any, Any]] = {("compte", "suspension"): ("verification", "confirmee")}
+
+
 def rubriques(modele: type) -> list[str]:
     """Toutes les colonnes sauf l'identifiant (PK)."""
     return [colonne.key for colonne in inspect(modele).columns if not colonne.primary_key]
@@ -25,6 +30,8 @@ def valeurs(modele: type, variante: int, imposees: dict[str, Any] | None = None)
             continue
         if colonne.key in imposees:
             resultat[colonne.key] = imposees[colonne.key]
+        elif (modele.__tablename__, colonne.key) in LISTES:
+            resultat[colonne.key] = LISTES[(modele.__tablename__, colonne.key)][variante - 1]
         elif isinstance(colonne.type, Text):
             # Marqué comme donnée d'essai, en minuscules (certaines colonnes l'exigent)
             resultat[colonne.key] = f"zztest.{colonne.key}.{variante}.{suffixe}@example.com"

@@ -12,6 +12,7 @@ import OngletMotsInterdits from '../components/admin/OngletMotsInterdits.vue'
 import OngletProblemesDevis from '../components/admin/OngletProblemesDevis.vue'
 import OngletPrestataires from '../components/admin/OngletPrestataires.vue'
 import OngletSignalements from '../components/admin/OngletSignalements.vue'
+import OngletSuspensions from '../components/admin/OngletSuspensions.vue'
 import OngletTableauDeBord from '../components/admin/OngletTableauDeBord.vue'
 import OngletTousLesPaiements from '../components/admin/OngletTousLesPaiements.vue'
 import OngletPropositions from '../components/admin/OngletPropositions.vue'
@@ -28,6 +29,7 @@ const onglets = [
   { id: 'accords', texte: 'Accords à vérifier', composant: OngletAccords },
   { id: 'comptes', texte: 'Comptes', composant: OngletComptes },
   { id: 'prestataires', texte: 'Prestataires', composant: OngletPrestataires },
+  { id: 'suspensions', texte: 'Comptes à vérifier', composant: OngletSuspensions },
   { id: 'absences', texte: 'Absences contestées', composant: OngletAbsences },
   { id: 'signalements', texte: 'Signalements', composant: OngletSignalements },
   { id: 'mots', texte: 'Mots interdits', composant: OngletMotsInterdits },
@@ -43,16 +45,17 @@ const onglet = computed(() => onglets.find((o) => o.id === ongletActif.value) ??
 const enAttente = ref<Record<string, number>>({})
 async function compter() {
   if (!compte.value?.est_administrateur) return
-  const [accords, propositions, contestations, problemes, signalements] = await Promise.all([
+  const [accords, propositions, contestations, problemes, signalements, suspensions] = await Promise.all([
     appelerServeur<unknown[]>('/api/admin/accords'),
     appelerServeur<unknown[]>('/api/admin/propositions'),
     appelerServeur<unknown[]>('/api/admin/contestations'),
     appelerServeur<unknown[]>('/api/admin/devis-problemes'),
     appelerServeur<unknown[]>('/api/admin/signalements'),
+    appelerServeur<unknown[]>('/api/admin/suspensions'),
   ])
   enAttente.value = {
     accords: accords.length, propositions: propositions.length, absences: contestations.length,
-    devis: problemes.length, signalements: signalements.length,
+    devis: problemes.length, signalements: signalements.length, suspensions: suspensions.length,
   }
 }
 onMounted(compter)

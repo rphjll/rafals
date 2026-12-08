@@ -117,7 +117,7 @@ def ecrire(db: Session, compte: Compte, avis: Avis | AvisClient, parent_id: int 
             raise ErreurRegle("Cette réponse n'existe pas.", 404)
         if parent.supprime_le is not None:
             raise ErreurRegle("Cette réponse a été supprimée : on ne peut plus y répondre.")
-    texte = verifier_texte(db, texte, reglages.REPONSE_TEXTE_MIN, QUOI)
+    texte = verifier_texte(db, texte, reglages.REPONSE_TEXTE_MIN, QUOI, auteur_id=compte.id)
     reponse = ReponseAvis(avis_id=avis.id if isinstance(avis, Avis) else None,
                           avis_client_id=avis.id if isinstance(avis, AvisClient) else None,
                           parent_id=parent_id, auteur_id=compte.id, texte=texte, cree_le=maintenant, modifie_le=maintenant)
@@ -138,7 +138,7 @@ def _ma_reponse(db: Session, compte: Compte, reponse_id: int) -> ReponseAvis:
 def modifier(db: Session, compte: Compte, reponse_id: int, texte: str, maintenant: datetime) -> ReponseAvis:
     """Seulement les siennes, à tout moment ; l'écran affiche alors « modifiée »."""
     reponse = _ma_reponse(db, compte, reponse_id)
-    reponse.texte = verifier_texte(db, texte, reglages.REPONSE_TEXTE_MIN, QUOI)
+    reponse.texte = verifier_texte(db, texte, reglages.REPONSE_TEXTE_MIN, QUOI, auteur_id=compte.id)
     reponse.modifie_le = maintenant
     journal.noter(db, auteur_id=compte.id, action="modifier_reponse_avis", table_cible="reponse_avis",
                   ligne_id=reponse.id, maintenant=maintenant)
