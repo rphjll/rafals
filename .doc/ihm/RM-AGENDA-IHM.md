@@ -1,5 +1,14 @@
 # Mon agenda — Interface
 
+## [Réglages] refaits, les 5 réglages cachés reviennent (08/12/2026 ; l'emporte sur les sections plus bas)
+
+Raphael, mot pour mot : « dans l'agenda le truc des réglages genre avant y'avait par exemple temps entre rdv et tout mais pk y'a plus tout ça ? », puis « A remet les 5 mais faut que ça soit facilement accessible bien présenté très compréhensible […] un peu comme les paramètres ». 🔎 À vérifier à l'écran.
+- Pourquoi ils revenaient : cachés le 15/11/2026 (audit C1) car sans effet quand le prestataire proposait lui-même l'heure ; depuis la réservation directe (26/11/2026), le calcul des créneaux libres s'en sert de nouveau (`services/agenda.py`, `horaires_libres`), mais ils n'étaient plus réglables.
+- Fenêtre « Réglages de mon agenda » (bouton [Réglages] à côté de [Semaine type]), une phrase en haut (« Ils valent pour tous vos métiers… »), puis deux parties en lignes courtes comme Paramètres (icône, nom en gras, exemple en gris qui change avec le choix, choix à droite ; sous 560 px le choix passe dessous) :
+  - **Réservations** : « Quand un client réserve » [⚡ Immédiat | Sur demande] (⚡ réservé au prémium, étiquette « 🔒 ⚡ Prémium » vers Ma formule) ; « Réserver au plus tôt » (Sans délai, 30 min… 7 jours avant ; ex. « Il est 14 h → premier créneau à 16 h 00. ») ; « Réserver au plus tard » (1, 2, 3, 6 mois, 1 an ; ex. « Aujourd'hui → rien après le 08/02/2027. ») ; « Annulation gratuite » (2, 12, 24, 48 h avant ; ex. « Rendez-vous samedi à 15 h → annulation sans frais jusqu'à vendredi 15 h. »).
+  - **Mon temps** : « Heures de début proposées » [15 min | 30 min | 1 h] (ex. « 9 h 00, 9 h 15, 9 h 30… ») ; « Pause entre deux rendez-vous » (Aucune, 15 min… 3 h ; ex. « Fini à 10 h → le suivant à 10 h 30 au plus tôt. ») ; avec plusieurs métiers seulement, « Un rendez-vous bloque mes autres métiers » (interrupteur).
+- [Enregistrer] envoie les deux séries (`/api/moi/prestataire/rendez-vous/reglages` et `/api/moi/agenda/reglages`, déjà existants). Fichiers : `components/agenda/FenetreReglages.vue`, `components/ui/AppSelection.vue` (option `cachee`).
+
 ## Réglages : « ⚡ Réservation immédiate » en prémium (08/12/2026 ; RM-PAIEMENTS § N15)
 
 🔎 À vérifier à l'écran. Chez un prestataire en gratuit, dans [Réglages], le choix « ⚡ Réservation immédiate » est grisé avec l'étiquette « 🔒 Prémium » (lien vers « Paramètres › Ma formule ») ; « Sur demande » est coché. Le serveur refuse de passer à ⚡ en gratuit, et un prestataire revenu au gratuit est traité « Sur demande ». Fichier : `components/agenda/FenetreReglages.vue`.
