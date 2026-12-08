@@ -356,6 +356,17 @@ def test_photo_jpg_acceptee_et_visible(fabrique_compte, profil_karim, client) ->
     assert vue.status_code == 200 and vue.content == JPG
 
 
+def test_photo_de_profil_dans_le_compte_pour_l_en_tete(fabrique_compte, profil_karim) -> None:
+    # Demande de Raphael du 08/12/2026 : la photo remplace le rond coloré à côté du prénom, en haut à droite
+    karim = fabrique_compte()
+    devenir(karim, profil_karim)
+    avant = karim.client.get("/api/moi").json()["photo_id"]
+
+    karim.client.post("/api/moi/prestataire/photo", files={"fichier": ("karim.jpg", JPG, "image/jpeg")})
+
+    assert avant is None and isinstance(karim.client.get("/api/moi").json()["photo_id"], int)
+
+
 def test_photos_de_travaux_ajout_rang_et_retrait(fabrique_compte, profil_karim, client) -> None:
     # RM-PRESTATAIRES § « Sans annonces » : des photos de son travail sur le profil, visibles par tous
     karim = fabrique_compte()

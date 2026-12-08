@@ -14,7 +14,7 @@ import { useRetour } from '../composables/useRetour'
 import AppBouton from './ui/AppBouton.vue'
 import AppFenetre from './ui/AppFenetre.vue'
 import AppIcone from './ui/AppIcone.vue'
-import AppInitiales from './ui/AppInitiales.vue'
+import AvatarCompte from './compte/AvatarCompte.vue'
 import FenetreRetour from './retours/FenetreRetour.vue'
 import PastilleAppareils from './compte/PastilleAppareils.vue'
 
@@ -79,7 +79,7 @@ async function deconnexion() {
       <div v-if="chargementFait" ref="zoneCompte" class="compte" @focusout="sortieCompte" @keydown.esc="menuOuvert = false">
         <template v-if="compte">
           <button type="button" class="compte-btn" :aria-expanded="menuOuvert" aria-controls="menu-compte" @click="menuOuvert = !menuOuvert">
-            <AppInitiales :nom="compte.prenom" />{{ compte.prenom }}
+            <AvatarCompte />{{ compte.prenom }}
           </button>
           <div v-if="menuOuvert" id="menu-compte" class="menu">
             <RouterLink to="/profil"><AppIcone nom="moi" />Mon profil</RouterLink>

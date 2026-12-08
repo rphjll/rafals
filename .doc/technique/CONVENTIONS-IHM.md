@@ -80,6 +80,7 @@ Un seul composant par élément répété (dossier `frontend/src/components/ui/`
 - Thème clair ou sombre : toujours par `frontend/src/composables/useTheme.ts` (page « Paramètres », 17/10/2026) ; `AppChoix` a un slot facultatif « avant » pour un petit dessin au-dessus du texte de chaque case (aperçus du thème).
 - `BoutonAbonnement` (dans `components/prestataire/`) — [S'abonner] / [Abonné ✓], le même sur les cartes de résultat (petit) et la page publique ; types, textes (« 12 abonnés ») et les 3 cases de la cloche : `frontend/src/outils/abonnements.ts` (21/10/2026).
 - `ApercuCarteVisite` (dans `components/prestataire/`) — aperçu d'une carte de visite, le même en grand et en petit sur la planche A4 (tailles en `cqw`, papier blanc même en mode sombre) (lot 10.4, 22/10/2026).
+- `AvatarCompte` (dans `components/compte/`) — rond de la personne connectée : sa photo de profil si elle en a une, sinon `AppInitiales` (en-tête, page « Moi » ; 08/12/2026).
 - `AppInitiales` — rond des initiales d'une personne sans photo, dans une teinte propre à son nom (`teinteDe`, `frontend/src/outils/noms.ts`) : en-tête, cartes des demandes, messages, mes clients, `AvatarPrestataire` (22/10/2026).
 - `FenetreRetour` (dans `components/retours/`) — « Un problème ? Une idée ? », ouverte depuis la liste du compte (`AppEntete`) (lot 13.1, 09/11/2026).
 - Dates : toujours par `frontend/src/outils/dates.ts` (« 28/09/2026 à 18 h 40 », heure de Paris ; âge).

@@ -59,9 +59,11 @@ class CompteVisible(BaseModel):
     peut_reserver_ou_publier: bool
     prestataire_id: int | None  # rempli quand la personne propose ses services (lot 2.3)
     double_authentification: bool  # code par e-mail sur un appareil nouveau (lot 19.8, « Paramètres »)
+    photo_id: int | None  # photo de profil d'un prestataire, montrée dans l'en-tête à la place de l'initiale (08/12/2026)
 
     @classmethod
     def depuis(cls, db: Session, compte: Compte, moment: datetime) -> "CompteVisible":
+        prestataire = db.execute(select(Prestataire.id, Prestataire.photo_id).where(Prestataire.compte_id == compte.id)).first()
         return cls(
             id=compte.id,
             email=compte.email,
@@ -73,8 +75,9 @@ class CompteVisible(BaseModel):
             est_administrateur=bool(compte.est_administrateur),
             accord_parental_necessaire=droits.accord_parental_necessaire(compte, moment),
             peut_reserver_ou_publier=droits.peut_reserver_ou_publier(db, compte, moment),
-            prestataire_id=db.scalar(select(Prestataire.id).where(Prestataire.compte_id == compte.id)),
+            prestataire_id=prestataire.id if prestataire else None,
             double_authentification=compte.double_authentification,
+            photo_id=prestataire.photo_id if prestataire else None,
         )
 
 

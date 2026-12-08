@@ -6,7 +6,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import AppIcone from '../components/ui/AppIcone.vue'
-import AppInitiales from '../components/ui/AppInitiales.vue'
+import AvatarCompte from '../components/compte/AvatarCompte.vue'
 import { useCompte } from '../composables/useCompte'
 import { useInstallation } from '../composables/useInstallation'
 import { useMessage } from '../composables/useMessage'
@@ -62,7 +62,7 @@ async function deconnexion() {
   <div v-if="compte" class="page">
     <div class="tete"><h1>Mon compte</h1></div>
     <div class="carte fiche p-[18px]">
-      <AppInitiales :nom="compte.prenom" taille="g" />
+      <AvatarCompte taille="g" />
       <div class="infos">
         <h2>{{ compte.prenom }} {{ compte.nom[0] }}.</h2>
         <span class="doux">{{ sousTitre }}</span>

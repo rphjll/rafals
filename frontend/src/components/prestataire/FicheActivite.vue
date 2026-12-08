@@ -5,6 +5,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
+import { useCompte } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
 import { type ProfilPrestataire, badgeSiret, badgeStatut, siretLisible } from '../../outils/prestataires'
 import { initialesDe } from '../../outils/noms'
@@ -27,6 +28,7 @@ import FenetreAjoutMetier from './FenetreAjoutMetier.vue'
 const props = defineProps<{ profil: ProfilPrestataire }>()
 const emit = defineEmits<{ maj: [profil: ProfilPrestataire]; modifier: [] }>()
 const { afficherMessage } = useMessage()
+const { chargerCompte } = useCompte()
 const routeur = useRouter()
 
 const bloque = computed(() => props.profil.statut === 'bloque')
@@ -43,6 +45,7 @@ async function envoyerPhoto(evenement: Event) {
   try {
     emit('maj', await appelerServeur<ProfilPrestataire>('/api/moi/prestataire/photo', formulaire))
     versionPhoto.value = Date.now()
+    chargerCompte() // le rond de l'en-tête montre la nouvelle photo
     afficherMessage('Photo enregistrée.')
   } catch (e) {
     afficherMessage(messageErreur(e), 'erreur')
