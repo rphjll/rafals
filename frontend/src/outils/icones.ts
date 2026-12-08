@@ -30,6 +30,10 @@ export const ICONES = {
   telecharger: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   photo: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
   // [Appeler] de la carte « Aujourd'hui » de Mon activité (25/11/2026)
+  // Appareils connectés (08/12/2026) : un mobile, une tablette, un écran d'ordinateur
+  mobile: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  tablette: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  ordinateur: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   telephone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   fusee: '<path d="M12 15c-2 0-3-1-3-3 0-5 3-9 9-9 0 6-4 9-9 9"/><path d="M9 15l-3 3M7 12H4l3-4h3M12 17v3l4-3v-3"/>',
 } as const

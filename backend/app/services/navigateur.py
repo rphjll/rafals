@@ -17,3 +17,13 @@ def appareil_et_navigateur(user_agent: str | None) -> tuple[str, str]:
     systeme = next((nom for marque, nom in _SYSTEMES if marque in ua), None)
     telephone = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
     return ("telephone" if telephone else "ordinateur"), (f"{navigateur} sur {systeme}" if systeme else navigateur)
+
+
+def type_appareil(user_agent: str | None) -> str:
+    """Pour l'icône des appareils connectés (demande de Raphael du 08/12/2026) : « telephone », « tablette » ou « ordinateur ».
+    Une tablette Android n'écrit pas « Mobile » ; un iPad écrit « iPad ». Ex. Galaxy Tab → tablette ; Pixel 8 → telephone.
+    (Les retours gardent seulement téléphone / ordinateur : leur table n'accepte que ces deux mots.)"""
+    ua = user_agent or ""
+    if re.search(r"iPad|Tablet", ua) or ("Android" in ua and "Mobile" not in ua):
+        return "tablette"
+    return "telephone" if re.search(r"Mobi|iPhone|Android", ua) else "ordinateur"

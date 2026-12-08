@@ -113,3 +113,15 @@ def test_appareil_et_navigateur_lus_dans_le_user_agent() -> None:
     assert appareil_et_navigateur(iphone) == ("telephone", "Safari sur iPhone")
     assert appareil_et_navigateur(edge) == ("ordinateur", "Edge sur Windows")
     assert appareil_et_navigateur("") == ("ordinateur", "Navigateur inconnu")
+
+
+def test_type_d_appareil_pour_les_appareils_connectes() -> None:
+    # Demande de Raphael du 08/12/2026 : l'icône suit l'appareil (téléphone, tablette, ordinateur)
+    from app.services.navigateur import type_appareil
+
+    pixel = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36"
+    galaxy_tab = "Mozilla/5.0 (Linux; Android 13; SM-X710) AppleWebKit/537.36 Chrome/130.0 Safari/537.36"
+    ipad = "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1"
+    pc = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36 Edg/130.0"
+    assert [type_appareil(ua) for ua in (pixel, galaxy_tab, ipad, pc, None)] == [
+        "telephone", "tablette", "tablette", "ordinateur", "ordinateur"]
