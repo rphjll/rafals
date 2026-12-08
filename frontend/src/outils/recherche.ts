@@ -79,6 +79,9 @@ export interface PrestatairePublic {
   reservation_immediate: boolean
   /** rafals prémium (RM-PAIEMENTS N15) */
   premium: boolean
+  /** Lot 19.15 : seulement s'il a choisi de les afficher (« Paramètres › Mes coordonnées ») */
+  telephone: string | null
+  email: string | null
 }
 
 /** 4.5 → « 4,5 » */

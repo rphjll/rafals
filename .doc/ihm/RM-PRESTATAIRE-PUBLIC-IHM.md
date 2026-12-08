@@ -45,6 +45,9 @@ Ouverte à tous, même sans compte. Visible seulement si l'activité du prestata
 5. Carte « Avis » (lot 4.8) : voir `RM-AVIS-IHM.md`.
 6. « Le téléphone et l'adresse sont donnés après une réservation. » — jamais de téléphone, de mail ni de rue sur cette page.
 
+## « Contact » (lot 19.15, 08/12/2026)
+Sous les pastilles, seulement si le prestataire l'a choisi (« Paramètres › Mes coordonnées ») : section « Contact », une carte avec « 📞 06 12 34 56 78 » (lien qui ouvre l'appel sur un téléphone) et / ou « ✉ karim@… » (lien qui ouvre la messagerie). Rien choisi : pas de section.
+
 ## [Signaler ce prestataire…] (lot 6.4, 04/10/2026)
 En bas de la page, à droite (absent sur son propre profil) : voir `RM-SIGNALEMENTS-IHM.md`.
 

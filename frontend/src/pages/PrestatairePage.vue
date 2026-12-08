@@ -22,6 +22,7 @@ import { euros } from '../outils/prix'
 import { VERROU_SIRET, lieuPourUnClient } from '../outils/prestataires'
 import { phraseReservation } from '../outils/reservations'
 import { type PrestatairePublic, adressePhotoTravail, noteLisible } from '../outils/recherche'
+import { formaterTelephone, lienTelephone } from '../outils/telephone'
 
 const route = useRoute()
 const routeur = useRouter()
@@ -149,6 +150,19 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
         </div>
       </section>
       <PastillesComportement :pastilles="prestataire.pastilles" />
+
+      <!-- Lot 19.15 : seulement ce que le prestataire a choisi d'afficher (« Paramètres › Mes coordonnées ») -->
+      <section v-if="prestataire.telephone || prestataire.email" class="section">
+        <h2>Contact</h2>
+        <div class="carte flex flex-wrap gap-x-6 gap-y-2 p-[18px]">
+          <a v-if="prestataire.telephone" :href="lienTelephone(prestataire.telephone)" class="inline-flex items-center gap-2 underline hover:text-primaire">
+            <AppIcone nom="telephone" />{{ formaterTelephone(prestataire.telephone) }}
+          </a>
+          <a v-if="prestataire.email" :href="`mailto:${prestataire.email}`" class="inline-flex items-center gap-2 underline hover:text-primaire">
+            <AppIcone nom="messages" />{{ prestataire.email }}
+          </a>
+        </div>
+      </section>
 
       <section v-if="prestataire.presentation" class="section">
         <h2>À propos</h2>

@@ -96,6 +96,8 @@ class PrestatairePublic(BaseModel):
     abonne: bool
     reservation_immediate: bool = False  # pastille « ⚡ Immédiat » / « Sur demande » (réservation directe, 26/11/2026)
     premium: bool = False  # rafals prémium : devis, abonnement… proposés (RM-PAIEMENTS N15)
+    telephone: str | None = None  # seulement s'il a choisi de l'afficher (lot 19.15)
+    email: str | None = None  # idem
 
 
 def cartes(db: Base, resultats: list[service.Resultat], compte: Compte | None) -> list[CarteResultat]:
@@ -195,6 +197,7 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
     metiers = [db.get_one(Metier, i) for i in service.metiers_montres(db, prestataire, aujourd_hui(maintenant_))]
     somme, nombre = service_avis.notes(db, [prestataire.id]).get(prestataire.id, (0, 0))
     note = somme / nombre if nombre else None
+    telephone, email = service_prestataires.coordonnees_publiques(db, prestataire)
     return PrestatairePublic(
         id=prestataire.id, nom_affiche=prestataire.nom_affiche, presentation=prestataire.presentation,
         a_une_photo=prestataire.photo_id is not None, ville=db.get_one(Commune, prestataire.commune_id).nom,
@@ -209,6 +212,7 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
         photos=[p.ordre for p in service_prestataires.photos_de(db, prestataire.id)],
         abonnes=service_abonnements.nombres(db, [prestataire.id]).get(prestataire.id, 0),
         abonne=prestataire.id in service_abonnements.suivis(db, compte, [prestataire.id]),
+        telephone=telephone, email=email,
     )
 
 

@@ -69,6 +69,9 @@ class Prestataire(Base):
     # rafals gratuit ou prémium (schema_v42, RM-PAIEMENTS N15)
     formule: Mapped[str] = mapped_column(Text, server_default="gratuit")
     retour_gratuit_le: Mapped[date | None] = mapped_column(Date)
+    # Coordonnées sur la page publique, au choix du prestataire (schema_v44, lot 19.15)
+    montrer_telephone: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    montrer_email: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
 
 class MetierSecondaire(Base):

@@ -344,3 +344,34 @@ def blocage(prestataire_id: int, donnees: Blocage, db: Base, admin: Administrate
     prestataire = service.bloquer(db, admin, prestataire_id, bloque=donnees.bloque, maintenant=maintenant())
     db.commit()
     return {"statut": prestataire.statut}
+
+
+# ---------- Coordonnées sur ma page publique (lot 19.15) ----------
+
+
+class Coordonnees(BaseModel):
+    """Ex. téléphone coché (« 0612345678 »), e-mail décoché (karim@…)."""
+
+    telephone: bool
+    email: bool
+    numero: str | None = None  # son numéro (« Mes informations ») ; vide = il faut d'abord l'ajouter
+    adresse: str = ""  # son e-mail
+
+
+def _coordonnees(db: Base, prestataire: Prestataire) -> Coordonnees:
+    compte = db.get_one(Compte, prestataire.compte_id)
+    return Coordonnees(telephone=prestataire.montrer_telephone, email=prestataire.montrer_email,
+                       numero=compte.telephone, adresse=compte.email)
+
+
+@routeur.get("/moi/prestataire/coordonnees")
+def mes_coordonnees(db: Base, compte: CompteConnecte) -> Coordonnees:
+    return _coordonnees(db, mon_profil_ou_404(db, compte))
+
+
+@routeur.post("/moi/prestataire/coordonnees")
+def regler_coordonnees(donnees: Coordonnees, db: Base, compte: CompteConnecte) -> Coordonnees:
+    prestataire = mon_profil_ou_404(db, compte)
+    service.regler_coordonnees(db, prestataire, telephone=donnees.telephone, email=donnees.email, maintenant=maintenant())
+    db.commit()
+    return _coordonnees(db, prestataire)

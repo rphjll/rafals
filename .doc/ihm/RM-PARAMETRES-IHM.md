@@ -1,5 +1,12 @@
 # Paramètres — Interface
 
+## Partie « Mes coordonnées » (prestataire seulement, lot 19.15, 08/12/2026 ; RM-PRESTATAIRES § « Coordonnées publiques du prestataire »)
+- **Menu** : choix « Mes coordonnées » (icône téléphone), après « Ma formule », seulement pour un prestataire ; adresse `/parametres?onglet=coordonnees`. Fichier : `components/prestataire/ReglagesCoordonnees.vue`.
+- Petit texte : « Ce que les clients voient sur votre page, en plus des messages. Rien n'est affiché sans votre accord. » Puis une carte à 2 lignes, chacune avec un interrupteur (coupé au départ) :
+  - « Téléphone » + son numéro (« 06 12 34 56 78 ») ; sans numéro : « Aucun numéro : ajoutez-le dans Mon profil » (lien) et l'interrupteur grisé ;
+  - « E-mail » + son adresse.
+- Effet immédiat : « Votre téléphone est affiché sur votre page. » / « Votre e-mail n'est plus affiché sur votre page. »
+
 ## Partie « Ma formule » (prestataire seulement, 08/12/2026 ; RM-PAIEMENTS § N15)
 
 Demande de Raphael : « oe voila peut on le mettree en place » (rafals gratuit / prémium, choix A : chaque prestataire choisit). 🔎 À vérifier à l'écran.

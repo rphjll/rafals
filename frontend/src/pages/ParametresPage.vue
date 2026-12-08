@@ -5,6 +5,7 @@
 // - « Mon compte » : e-mail, mot de passe, adresse de secours, code sur un nouvel appareil (lots 19.8 et 19.9).
 // - « Notifications » : nouvelles demandes (prestataire seulement), puis les prestataires suivis.
 // - « Ma formule » (prestataire seulement, 08/12/2026) : rafals gratuit ou prémium (RM-PAIEMENTS N15).
+// - « Mes coordonnées » (prestataire seulement, lot 19.15) : téléphone et e-mail affichés ou non sur sa page publique.
 // - « Apparence » : thème Automatique, Clair ou Sombre, gardé dans l'appareil. Seule partie sans être connecté.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,6 +13,7 @@ import ReglagesAbonnements from '../components/abonnements/ReglagesAbonnements.v
 import ReglagesAlertes from '../components/alertes/ReglagesAlertes.vue'
 import ReglagesSecurite from '../components/compte/ReglagesSecurite.vue'
 import ReglagesFormule from '../components/formule/ReglagesFormule.vue'
+import ReglagesCoordonnees from '../components/prestataire/ReglagesCoordonnees.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
 import AppSegment from '../components/ui/AppSegment.vue'
 import { useCompte } from '../composables/useCompte'
@@ -29,6 +31,7 @@ const PARTIES: { id: string; texte: string; picto: NomIcone; connecte: boolean; 
   { id: 'compte', texte: 'Mon compte', picto: 'moi', connecte: true },
   { id: 'notifications', texte: 'Notifications', picto: 'cloche', connecte: true },
   { id: 'formule', texte: 'Ma formule', picto: 'fusee', connecte: true, prestataire: true },
+  { id: 'coordonnees', texte: 'Mes coordonnées', picto: 'telephone', connecte: true, prestataire: true },
   { id: 'apparence', texte: 'Apparence', picto: 'reglages', connecte: false },
 ]
 const onglets = computed(() =>
@@ -73,6 +76,7 @@ function changer(nouveau: ChoixTheme) {
       <div class="min-w-0">
         <ReglagesSecurite v-if="onglet === 'compte'" />
         <ReglagesFormule v-else-if="onglet === 'formule'" />
+        <ReglagesCoordonnees v-else-if="onglet === 'coordonnees'" />
         <div v-else-if="onglet === 'notifications'" class="flex flex-col gap-6">
           <ReglagesAlertes v-if="compte?.prestataire_id" />
           <ReglagesAbonnements />

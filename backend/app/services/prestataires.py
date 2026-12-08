@@ -619,3 +619,25 @@ def bloquer(db: Session, administrateur: Compte, prestataire_id: int, *, bloque:
     elif not bloque and prestataire.statut == "bloque":
         _changer_statut(db, prestataire, "actif", administrateur.id, "debloquer_prestataire", maintenant)
     return prestataire
+
+
+# ---------- Coordonnées publiques (lot 19.15, RM-PRESTATAIRES.md § « Coordonnées publiques du prestataire ») ----------
+
+
+def coordonnees_publiques(db: Session, prestataire: Prestataire) -> tuple[str | None, str | None]:
+    """(téléphone, e-mail) montrés sur sa page publique : seulement ce qu'il a choisi d'afficher, rien sinon.
+    Ex. Karim a coché le téléphone seulement → (« 0612345678 », None)."""
+    compte = db.get_one(Compte, prestataire.compte_id)
+    return (compte.telephone if prestataire.montrer_telephone and compte.telephone else None,
+            compte.email if prestataire.montrer_email and compte.ferme_le is None else None)
+
+
+def regler_coordonnees(db: Session, prestataire: Prestataire, *, telephone: bool, email: bool, maintenant: datetime) -> None:
+    """Les deux cases de « Paramètres › Mes coordonnées ». Sans numéro dans « Mes informations », pas de téléphone."""
+    if telephone and not db.get_one(Compte, prestataire.compte_id).telephone:
+        raise ErreurRegle("Ajoutez d'abord votre numéro de téléphone dans « Mon profil › Mes informations ».")
+    avant = {"montrer_telephone": prestataire.montrer_telephone, "montrer_email": prestataire.montrer_email}
+    prestataire.montrer_telephone, prestataire.montrer_email = telephone, email
+    journal.noter(db, auteur_id=prestataire.compte_id, action="regler_coordonnees_publiques", table_cible="prestataire",
+                  ligne_id=prestataire.id, avant=avant,
+                  apres={"montrer_telephone": telephone, "montrer_email": email}, maintenant=maintenant)

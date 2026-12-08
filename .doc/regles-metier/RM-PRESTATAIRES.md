@@ -274,6 +274,7 @@ Réponse de Raphael, mot pour mot : « au lieux d'un bouton suprimer ce metier j
 - Le prestataire **choisit** d'afficher publiquement son **téléphone** et/ou son **e-mail** ; **rien sans son accord**.
 - Vérifié dans le code le 03/12/2026 : la page publique n'affiche **ni téléphone ni e-mail** ; le téléphone n'apparaît qu'en option sur la **carte de visite PDF** (« téléphone au choix », DÉJÀ DÉVELOPPÉ). Le choix d'affichage sur la fiche : PRÉVU (case à cocher par coordonnée ; changement de la base probable, MLD à valider).
 - Exemple : Karim coche « Afficher mon téléphone » et laisse « Afficher mon e-mail » décoché → sa fiche montre « 06 12 34 56 78 », pas son e-mail.
+- **Construit au lot 19.15 (08/12/2026)** : `prestataire.montrer_telephone` et `montrer_email` (`schema_v44.sql`, décochés pour tous au départ) ; réglage dans « Paramètres › Mes coordonnées » ; section « Contact » de la page publique. Choix de Claude : le numéro et l'adresse sont ceux du compte (« Mes informations »), pas une saisie à part ; sans numéro, la case du téléphone est refusée (« Ajoutez d'abord votre numéro de téléphone… ») ; gratuit pour tous (pas réservé au prémium). Ex. Léa n'a pas de numéro → seul l'e-mail peut s'afficher.
 
 ### Fermeture du compte — DÉCIDÉ
 Jamais automatique pour un prestataire ; seulement à sa demande ; bloquée tant que quelque chose reste à régler (liste dans `RM-CLIENTS.md`, 03/12/2026).
