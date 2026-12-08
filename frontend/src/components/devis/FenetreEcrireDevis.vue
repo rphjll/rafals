@@ -9,6 +9,7 @@ import { versCentimes } from '../../outils/prix'
 import type { DemandeVisible as DemandePublique } from '../../outils/demandes'
 import { type AvecPaiement, type DemandeVisible, TAUX_TVA, versCentiemes } from '../../outils/devis'
 import { montant } from '../../outils/paiements'
+import RecuApresCommission from '../formule/RecuApresCommission.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppChamp from '../ui/AppChamp.vue'
@@ -128,6 +129,7 @@ async function envoyer() {
           <span class="block text-[13px] text-texte-doux">TVA non applicable, art. 293 B du CGI</span>
         </template>
       </p>
+      <RecuApresCommission class="text-right" :centimes="total.ttc" />
       <div class="grid gap-2 sm:grid-cols-2">
         <AppChamp v-model="debut" etiquette="Travaux du" obligatoire type="date" />
         <AppChamp v-model="fin" etiquette="au" obligatoire type="date" />

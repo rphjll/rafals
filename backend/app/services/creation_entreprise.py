@@ -136,6 +136,20 @@ def empechement(db: Session, compte: Compte) -> str | None:
     profil = profil_de(db, compte)
     if profil is not None and profil.siret:
         return f"Vous avez déjà une entreprise (SIRET {profil.siret}) : il n'y a rien à créer."
+    return besoin_premium(db, compte)
+
+
+def besoin_premium(db: Session, compte: Compte) -> str | None:
+    """rafals prémium seulement (Raphael, 08/12/2026 : « mon auto entreprise on peut la créer que avec […] le premium »,
+    RM-PAIEMENTS N15). Le guide « Je préfère le faire moi-même » et « J'ai déjà un SIRET » restent ouverts à tous."""
+    from app.services import formules  # ici : formules charge prestataires, qui peut charger ce fichier
+
+    profil = profil_de(db, compte)
+    if profil is None:
+        return ("Créer son auto-entreprise avec rafals fait partie de rafals prémium : proposez d'abord vos services, "
+                "puis passez en prémium dans « Paramètres › Ma formule ».")
+    if not formules.a_le_premium_aujourdhui(profil):
+        return formules.MESSAGE_PREMIUM
     return None
 
 

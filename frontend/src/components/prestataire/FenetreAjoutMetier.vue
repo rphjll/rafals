@@ -10,6 +10,7 @@ import { type ProfilPrestataire, SECONDAIRES_MAX } from '../../outils/prestatair
 import { versCentimes } from '../../outils/prix'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
+import RecuApresCommission from '../formule/RecuApresCommission.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppElementChoisi from '../ui/AppElementChoisi.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
@@ -94,6 +95,7 @@ async function ajouter() {
       />
       <AlerteMetierSansSiret v-if="profil.siret_statut !== 'verifie'" :metier="choisi" @choisir="(m: MetierVisible) => (choisi = m)" />
       <AppChamp v-model="prix" etiquette="Votre prix de l’heure (€), facultatif" inputmode="decimal" placeholder="Ex. 40" aide="Montré sur votre carte dans « Trouver » : « 40 €/h »." />
+      <RecuApresCommission :saisie="prix" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </template>
     <template #pied>

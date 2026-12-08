@@ -211,6 +211,10 @@ def tout_en_premium(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPa
     if "formule_reelle" in request.keywords:
         return
     monkeypatch.setattr(formules, "formule_du_jour", lambda _prestataire, _maintenant: formules.PREMIUM)
+    # Créer son auto-entreprise (prémium) : les tests de la création partent d'un compte sans profil de prestataire
+    from app.services import creation_entreprise
+
+    monkeypatch.setattr(creation_entreprise, "besoin_premium", lambda _db, _compte: None)
 
 
 class FaussesNotifications:

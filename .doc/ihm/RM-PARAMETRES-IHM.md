@@ -5,7 +5,7 @@
 Demande de Raphael : « oe voila peut on le mettree en place » (rafals gratuit / prémium, choix A : chaque prestataire choisit). 🔎 À vérifier à l'écran.
 - **Menu** : 4ᵉ choix « Ma formule » (icône fusée), seulement pour un prestataire ; adresse `/parametres?onglet=formule`.
 - **Deux lignes** : « rafals gratuit · Le nécessaire pour travailler, carte et factures comprises, sans commission » et « rafals prémium · Tout rafals, sans abonnement : une commission sur ce que vous encaissez ». Sur la formule actuelle : étiquette verte « Votre formule ». Sinon : [Passer en prémium] (bouton vert) ou [Revenir au gratuit] (bouton blanc). Prémium pas encore ouvert (lancement) : étiquette grise « Bientôt ».
-- **« Le prémium ajoute »** : étiquettes grises Mes clients · Encaissé et TVA · Carte de visite · Déclarer à l'URSSAF · ⚡ Réservation immédiate.
+- **Tableau comparatif** (08/12/2026, demande de Raphael) : colonnes « Gratuit » et « Prémium », lignes rangées par groupe (Le prix · Travailler · Argent · Gérer et se faire connaître · Démarches), ✓ vert, — gris ou un texte (« 0 € », « 5 % », « Bientôt ») ; la colonne de sa formule est en vert clair. Liste : `outils/formules.ts`.
 - **Fenêtres** : « Passer en rafals prémium ? » (tout s'ouvre tout de suite, facture de commission chaque mois) ; « Revenir à rafals gratuit ? » (« Vous gardez le prémium jusqu'au 31/12/2026… »).
 - **Retour prévu** : bandeau orange « Vous repassez en rafals gratuit le 01/01/2027. » avec [Rester en prémium].
 - Fichiers : `components/formule/ReglagesFormule.vue`, `composables/useFormule.ts`, `pages/ParametresPage.vue`.

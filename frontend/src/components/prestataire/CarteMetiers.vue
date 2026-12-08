@@ -11,6 +11,7 @@ import { euros, versCentimes, versSaisie } from '../../outils/prix'
 import type { MetierExerce, ProfilPrestataire } from '../../outils/prestataires'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
+import RecuApresCommission from '../formule/RecuApresCommission.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppSection from '../ui/AppSection.vue'
@@ -130,6 +131,7 @@ async function enregistrerPrix(effacer = false) {
   />
   <AppFenetre :ouverte="aChiffrer !== null" :titre="`Prix de l'heure — ${aChiffrer?.nom}`" @fermer="aChiffrer = null">
     <AppChamp v-model="prixSaisi" etiquette="Votre prix de l’heure (€)" inputmode="decimal" placeholder="Ex. 45" aide="De 1 € à 1 000 €. Montré sur votre carte dans « Trouver » et sur votre page." />
+    <RecuApresCommission :saisie="prixSaisi" />
     <AppAlerte v-if="erreurPrix">{{ erreurPrix }}</AppAlerte>
     <template #pied>
       <AppBouton @click="enregistrerPrix()">Enregistrer</AppBouton>

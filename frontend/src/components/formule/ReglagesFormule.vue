@@ -10,6 +10,7 @@ import { useCompte } from '../../composables/useCompte'
 import { useFormule } from '../../composables/useFormule'
 import { useMessage } from '../../composables/useMessage'
 import { formaterDate } from '../../outils/dates'
+import { COMPARATIF } from '../../outils/formules'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
@@ -27,8 +28,8 @@ watch(() => compte.value?.prestataire_id ?? null, (id) => chargerFormule(id, tru
 const enPremium = computed(() => profil.value?.formule === 'premium')
 const retour = computed(() => profil.value?.retour_gratuit_le ?? null)
 
-// Ce que le prémium ajoute (RM-PAIEMENTS N15.3), en mots courts
-const AJOUTS = ['Mes clients', 'Encaissé et TVA', 'Carte de visite', 'Déclarer à l’URSSAF', '⚡ Réservation immédiate']
+// Le tableau comparatif gratuit / prémium (une ligne par fonction) : outils/formules.ts
+const marque = (valeur: boolean | string) => (valeur === true ? '✓' : valeur === false ? '—' : valeur)
 
 // Le dernier jour du mois en cours, pour « Vous gardez le prémium jusqu'au 31/05 »
 const finDuMois = computed(() => {
@@ -95,11 +96,25 @@ async function resterEnPremium() {
       </div>
     </div>
 
-    <div class="carte p-[18px]">
-      <b>Le prémium ajoute</b>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <span v-for="ajout in AJOUTS" :key="ajout" class="puce p-neutre">{{ ajout }}</span>
-      </div>
+    <!-- Comparatif ligne par ligne ; la colonne de sa formule est surlignée -->
+    <div class="carte overflow-x-auto p-[18px]">
+      <table class="comparatif w-full text-[14px]">
+        <thead>
+          <tr>
+            <th class="text-left font-semibold">Comparer</th>
+            <th :class="{ actuelle: !enPremium }">Gratuit</th>
+            <th :class="{ actuelle: enPremium }">Prémium</th>
+          </tr>
+        </thead>
+        <tbody v-for="groupe in COMPARATIF" :key="groupe.titre">
+          <tr><td colspan="3" class="groupe">{{ groupe.titre }}</td></tr>
+          <tr v-for="ligne in groupe.lignes" :key="ligne.texte">
+            <td>{{ ligne.texte }}</td>
+            <td :class="['valeur', { actuelle: !enPremium, oui: ligne.gratuit === true }]">{{ marque(ligne.gratuit) }}</td>
+            <td :class="['valeur', { actuelle: enPremium, oui: ligne.premium === true }]">{{ marque(ligne.premium) }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <AppFenetre
@@ -124,3 +139,32 @@ async function resterEnPremium() {
     </AppFenetre>
   </section>
 </template>
+
+<style scoped>
+.comparatif th,
+.comparatif td {
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--bord);
+}
+.comparatif th:not(:first-child),
+.comparatif .valeur {
+  width: 92px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--texte-doux);
+}
+.comparatif .oui {
+  color: var(--ok);
+}
+.comparatif .actuelle {
+  background: var(--primaire-doux);
+}
+.comparatif .groupe {
+  padding-top: 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texte-doux);
+}
+</style>

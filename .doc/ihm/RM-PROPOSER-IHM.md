@@ -1,5 +1,9 @@
 # Proposer mes services / Mon profil — Interface
 
+## « Vous recevrez … » sous les prix (08/12/2026 ; RM-PAIEMENTS § N15.8)
+
+🔎 À vérifier à l'écran. En rafals prémium seulement, sous un prix tapé : « Vous recevrez **99,75 €** (5 % pour rafals) » pour 105 €. Endroits : [Prix…] de « Mes métiers », l'ajout d'un métier, la fenêtre « Faire une proposition » (sous la grille prix / durée / jour / heure), le total d'un devis. Composant unique `components/formule/RecuApresCommission.vue` ; calcul `apresCommission` dans `outils/prix.ts` (même arrondi que le serveur).
+
 > **Changé le 09/10/2026** (lot 9.3, retrait des annonces) : dans la carte « Mes métiers », les phrases ne parlent plus d'annonces (« Vous n'apparaissez plus dans les recherches de ce métier. », « Coiffeur repris : vous apparaissez de nouveau dans ses recherches. ») ; carte « Paiement par carte » : « Vous pouvez accepter la carte dans vos propositions. »
 
 > **Renommé le 07/10/2026** (demande de Raphael : « l'onglet actuel mon activité il vas s'appeler mon profil ») : partout où ce document écrit « Mon activité » pour cette page, lire **« Mon profil »** (entrée du menu, titre de la page, fils d'Ariane, messages « page « Mon profil » »). « Mon activité » désigne maintenant la page d'ensemble `/mon-activite` (`RM-MON-ACTIVITE-IHM.md`). Le contenu de la page ne change pas.

@@ -20,6 +20,7 @@ import AppFenetre from '../components/ui/AppFenetre.vue'
 import AppSection from '../components/ui/AppSection.vue'
 import { useCompte } from '../composables/useCompte'
 import { useMessage } from '../composables/useMessage'
+import { ADRESSE_FORMULE } from '../outils/prestataires'
 import { CHEMIN, CLES_ETAPES, envoyerEtape, type ReglesMetiers, type Situation } from '../outils/creation'
 
 const routeur = useRouter()
@@ -127,7 +128,16 @@ async function effacer() {
 
     <!-- Le départ -->
     <template v-if="etape === 0 && (!dossier || dossier.statut === 'brouillon' || fini) && chargementFait">
-      <AppAlerte v-if="situation && !situation.peut_commencer" etat="ok">{{ situation.raison }}</AppAlerte>
+      <!-- rafals gratuit (08/12/2026) : faire la démarche avec rafals est prémium ; le guide et « J'ai déjà un SIRET » restent -->
+      <template v-if="situation?.premium_requis">
+        <AppAlerte etat="attente">
+          <span class="flex-1">🔒 {{ situation.raison }}</span>
+          <RouterLink v-if="situation.a_un_profil" :to="ADRESSE_FORMULE" class="btn btn-2 btn-petit">Ma formule</RouterLink>
+        </AppAlerte>
+        <div><AppBouton variante="secondaire" @click="routeur.push('/creer-mon-auto-entreprise/guide')">Je préfère le faire moi-même</AppBouton></div>
+        <CarteDejaEntreprise :a-un-profil="situation.a_un_profil" @enregistre="(s) => recu(s)" />
+      </template>
+      <AppAlerte v-else-if="situation && !situation.peut_commencer" etat="ok">{{ situation.raison }}</AppAlerte>
       <template v-else>
         <AppSection v-if="!fini" titre="rafals fait la démarche avec vous">
           <p>

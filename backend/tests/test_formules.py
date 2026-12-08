@@ -112,3 +112,24 @@ def test_commission_de_5_pourcent_seulement_en_premium() -> None:
     assert paiements.commission(10000, Prestataire(formule="premium"), moment) == 500  # rafals garde 5 €
     # Retour au gratuit arrivé : plus rien
     assert paiements.commission(10000, Prestataire(formule="premium", retour_gratuit_le=date(2027, 1, 1)), moment) == 0
+
+
+def test_creer_son_auto_entreprise_est_premium(fabrique_prestataire) -> None:  # noqa: F811
+    """Raphael, 08/12/2026 : « mon auto entreprise on peut la créer que avec […] le premium »."""
+    lea = fabrique_prestataire()
+    situation = lea.client.get("/api/moi/creation-entreprise").json()
+    assert (situation["peut_commencer"], situation["premium_requis"], situation["raison"]) == (False, True, formules.MESSAGE_PREMIUM)
+    refus = lea.client.post("/api/moi/creation-entreprise")
+    assert refus.status_code == 400 and refus.json()["detail"] == formules.MESSAGE_PREMIUM
+    choisir(lea, "premium")
+    assert lea.client.get("/api/moi/creation-entreprise").json()["peut_commencer"] is True
+
+
+def test_recu_apres_commission_comme_le_serveur() -> None:
+    """L'écran écrit « Vous recevrez 99,75 € » pour 105 € : même arrondi que paiements.commission."""
+    from app.modeles.prestataires import Prestataire
+    from app.services import paiements
+
+    karim, moment = Prestataire(formule="premium"), datetime(2027, 1, 15, 12, tzinfo=UTC)
+    assert 10500 - paiements.commission(10500, karim, moment) == 9975
+    assert 10526 - paiements.commission(10526, karim, moment) == 10000  # 105,26 € → 100,00 € pile

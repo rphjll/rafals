@@ -73,6 +73,8 @@ export interface Situation {
   /** « Vous avez déjà une entreprise (SIRET …) : il n'y a rien à créer. » */
   raison: string | null
   a_un_profil: boolean
+  /** Vrai si la raison est rafals gratuit (RM-PAIEMENTS N15) : le guide et « J'ai déjà un SIRET » restent ouverts */
+  premium_requis: boolean
   dossier: DossierCreation | null
 }
 

@@ -16,3 +16,13 @@ export function versCentimes(texte: string): number | null {
 export function versSaisie(centimes: number | null | undefined): string {
   return centimes ? String(centimes / 100).replace('.', ',') : ''
 }
+
+// ---------- Ce que le prestataire reçoit en rafals prémium (RM-PAIEMENTS N15, demande de Raphael du 08/12/2026) ----------
+
+/** Part de rafals en prémium (même valeur que COMMISSION_POURCENT dans backend/app/reglages.py) */
+export const COMMISSION_POURCENT = 5
+
+/** Arrondie au centime comme le serveur : 10 500 → 9 975 (105 € → 99,75 €) ; 5 000 → 4 750 */
+export function apresCommission(centimes: number): number {
+  return centimes - Math.floor((centimes * COMMISSION_POURCENT + 50) / 100)
+}

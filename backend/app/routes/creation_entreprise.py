@@ -84,6 +84,7 @@ class MaSituation(BaseModel):
     peut_commencer: bool
     raison: str | None  # « Vous avez déjà une entreprise (SIRET …) : il n'y a rien à créer. »
     a_un_profil: bool
+    premium_requis: bool  # la raison vient de rafals gratuit (RM-PAIEMENTS N15) : guide et « J'ai déjà un SIRET » restent
     dossier: DossierVisible | None
 
 
@@ -190,6 +191,7 @@ def _situation(db: Base, compte: Compte) -> MaSituation:
     raison = service.empechement(db, compte)
     dossier = service.dernier(db, compte)
     return MaSituation(peut_commencer=raison is None, raison=raison, a_un_profil=service.profil_de(db, compte) is not None,
+                       premium_requis=raison is not None and raison == service.besoin_premium(db, compte),
                        dossier=visible(db, dossier) if dossier else None)
 
 

@@ -97,7 +97,7 @@ def test_karim_cree_son_auto_entreprise(fabrique_compte, client, metiers, faux_g
     faux_guichet.valider(identifiant, SIRET_RECU)
     accepte = actualiser(karim)
 
-    assert depart == {"peut_commencer": True, "raison": None, "a_un_profil": False, "dossier": None}
+    assert depart == {"peut_commencer": True, "raison": None, "a_un_profil": False, "premium_requis": False, "dossier": None}
     assert pret["statut"] == "brouillon" and pret["metier_reglemente"] is True
     assert [p["sorte"] for p in pret["pieces"]] == ["identite", "diplome"] and not any(pret["manque"].values())
     assert envoye.status_code == 200 and envoye.json()["dossier"]["statut"] == "envoye"

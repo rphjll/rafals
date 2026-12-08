@@ -14,6 +14,7 @@ import { type ProfilPrestataire, VERROU_SIRET } from '../../outils/prestataires'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppCase from '../ui/AppCase.vue'
+import RecuApresCommission from '../formule/RecuApresCommission.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppSegment from '../ui/AppSegment.vue'
@@ -134,6 +135,7 @@ async function envoyer() {
         <AppChamp v-model="jour" etiquette="Jour" type="date" obligatoire :min="aujourdhuiIso()" />
         <AppChamp v-model="heure" etiquette="Heure de début" type="time" obligatoire step="900" />
       </div>
+      <RecuApresCommission :saisie="prix" />
       <div class="flex flex-col">
         <span class="text-[13px] font-semibold">Paiement accepté <span class="text-erreur" aria-hidden="true">*</span></span>
         <AppCase v-model="especes" texte="Espèces, le jour même" />

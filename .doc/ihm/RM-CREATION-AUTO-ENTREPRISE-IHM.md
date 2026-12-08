@@ -1,5 +1,9 @@
 # Créer mon auto-entreprise — Interface
 
+## rafals prémium seulement (08/12/2026 ; RM-PAIEMENTS § N15.8)
+
+Raphael : « mon auto entreprise on peut la créer que avec […] le premium ». 🔎 À vérifier à l'écran. En gratuit (ou sans profil de prestataire), au départ : bandeau orange « 🔒 Réservé à rafals prémium… » avec [Ma formule] (seulement si on a un profil), puis [Je préfère le faire moi-même] (le guide reste ouvert) et la carte « J'ai déjà un SIRET ». Un dossier déjà envoyé se suit toujours. La tuile de « Mon activité » reste sans cadenas : elle mène à cette page. Fichiers : `pages/CreerAutoEntreprisePage.vue`, `outils/creation.ts` (`premium_requis`).
+
 > Fichiers : `frontend/src/pages/CreerAutoEntreprisePage.vue` (départ, 5 étapes, suivi), `frontend/src/pages/GuideAutoEntreprisePage.vue` (le guide « je le fais moi-même », lot 6.2), `frontend/src/components/creation/` (`EtapesCreation`, `EtapeVous`, `EtapeActivite`, `EtapeChoix`, `EtapePapiers`, `LignePapier`, `EtapeEnvoi`, `SuiviDossier`, `CarteDejaEntreprise`), `frontend/src/components/ChampsAdresse.vue`, `frontend/src/outils/creation.ts`. Construit au lot 7.2 (04/10/2026). Maquette validée par Raphael : `maquette-lot-7.2-creation-auto-entreprise.html` (« oui je valide », avec l'ajout « j'ai déjà une entreprise »). Règles : `RM-CREATION-AUTO-ENTREPRISE.md`.
 
 ## Page « Créer mon auto-entreprise » (`/creer-mon-auto-entreprise`)
