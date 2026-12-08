@@ -138,7 +138,7 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
             </div>
             <button v-if="reservable" type="button" class="btn btn-1 w-full max-w-[420px]" @click="reserver">📅 Réserver</button>
             <div class="pp-btns">
-              <button type="button" class="btn" :class="reservable ? 'btn-2' : 'btn-1'" @click="ecrire"><AppIcone nom="messages" />Écrire à {{ prenom }}</button>
+              <button type="button" class="btn" :class="reservable ? 'btn-2' : 'btn-1'" @click="ecrire"><AppIcone nom="messages" />Poser une question à {{ prenom }}</button>
               <BoutonAbonnement :prestataire-id="prestataire.id" :nom="prestataire.nom_affiche" :abonne="prestataire.abonne" @change="Object.assign(prestataire, $event)" />
             </div>
             <div class="w-full max-w-[420px]">

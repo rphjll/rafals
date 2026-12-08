@@ -23,7 +23,7 @@
 - Exemple 1 : Marie a 3 non lues (en gras, en haut) et 12 lues dessous ; la pastille affiche « 3 » ; [Tout marquer comme lu] → « 0 ».
 - Exemple 2 : Karim clique [Tout supprimer] → « Supprimer vos 15 notifications ? » [Oui] / [Annuler].
 - ~~À DÉCIDER~~ **Tranché par Claude (08/12/2026, « tout faire sans question »)** : y vont les annonces de rafals qui ne sont pas une étape d'une demande ou d'une réservation : compte en attente de vérification, suspendu, suspension levée ; rendez-vous annulé parce que le prestataire est suspendu ou bloqué ; décisions de l'administrateur sur un signalement (profil bloqué, demande cachée, avertissement). Les étapes (nouvelle demande, proposition, réservation…) restent dans la Messagerie, les e-mails et le téléphone. Chaque notification part aussi sur le téléphone si la personne l'a activé (Web Push). **Conservation** : jusqu'à ce que la personne la supprime (pas d'effacement automatique). Table `notification` (`schema_v45.sql`) ; visibles dans « Télécharger mes données ».
-- Accès : une **cloche** dans l'en-tête, avec la pastille des non lues (le menu principal garde ses 5 entrées).
+- Accès : ~~une cloche dans l'en-tête~~ **sous-onglet « Notifications » de « Messages »** (Raphael, 08/12/2026 : « je veux que ca soit un sous onglet de la messagerie ») ; le compteur de « Messages » additionne conversations et notifications non lues. Le menu principal garde ses 5 entrées.
 
 ## 3. Prestataire suspendu ou banni — PRÉVU
 - Si un prestataire est suspendu ou banni (par l'administrateur **ou** par l'IA), **tous les clients ayant un rendez-vous confirmé avec lui** sont prévenus **dans l'onglet Notifications** (pas dans une conversation).

@@ -211,6 +211,7 @@ MESSAGE_MAIL_APRES = timedelta(minutes=15)  # mail seulement si le message n'est
 MESSAGE_MAIL_ECART = timedelta(hours=1)  # au plus un mail par conversation et par heure
 MESSAGE_MAIL_AU_PLUS_TARD = timedelta(days=2)  # au-delà, on ne prévient plus pour un vieux message
 MESSAGE_CONSERVATION = timedelta(days=3 * 365)  # une conversation sans message depuis 3 ans est effacée
+COORDONNEE_DONNEE_VISIBLE = timedelta(days=90)  # téléphone ou e-mail donné dans la messagerie : affiché 3 mois (lot 19.2)
 TACHE_MESSAGERIE_MINUTES = 5
 
 # Demandes publiées par les clients (RM-DEMANDES.md, validé par Raphael le 04/10/2026)

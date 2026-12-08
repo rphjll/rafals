@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Messages (.doc/ihm/RM-MESSAGES-IHM.md ; RM-MESSAGERIE.md) : /messages = la liste de mes conversations ;
-// /messages/12 = le fil avec Karim (ou Marie D.), ses propositions, et la zone pour écrire.
+// Messages (.doc/ihm/RM-MESSAGES-IHM.md ; RM-MESSAGERIE.md) : /messages = deux sous-onglets, « Conversations » (la liste)
+// et « Notifications » (ce que rafals annonce, lot 19.2) ; /messages/12 = le fil avec Karim (ou Marie D.), ses
+// propositions, et les messages tout faits (lot 19.2 : plus de texte libre ni de photo).
 // Comme la grande maquette (10/11/2026) : la liste sur une page, chaque conversation sur la sienne (« ‹ Messages »),
 // les bulles, puis la barre d'écriture collée en bas.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -16,6 +17,10 @@ import AppBadge from '../components/ui/AppBadge.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppFenetre from '../components/ui/AppFenetre.vue'
 import AppIcone from '../components/ui/AppIcone.vue'
+import AppOnglets from '../components/ui/AppOnglets.vue'
+import ListeNotifications from '../components/messagerie/ListeNotifications.vue'
+import { useCloche } from '../composables/useCloche'
+import { formaterTelephone, lienTelephone } from '../outils/telephone'
 import { useCompte } from '../composables/useCompte'
 import { useMessage } from '../composables/useMessage'
 import { useNonLus } from '../composables/useNonLus'
@@ -24,10 +29,9 @@ import { formaterDate, formaterDateHeure } from '../outils/dates'
 import { type DemandeVisible, texteBudget, texteQuand } from '../outils/demandes'
 import AppInitiales from '../components/ui/AppInitiales.vue'
 import {
-  type ANoter, type ConversationResumee, type ConversationVisible, type MessageVisible, type PropositionVisible, repeteUneCarte,
+  type ANoter, type ChoixToutFait, type ConversationResumee, type ConversationVisible, type MessageVisible, type PropositionVisible, repeteUneCarte,
 } from '../outils/messagerie'
 
-const PHOTOS_MAX = 5
 const RAFRAICHIR_MS = 15000 // le fil se relit tout seul : les nouveaux messages arrivent sans recharger la page
 
 const route = useRoute()
@@ -35,6 +39,14 @@ const routeur = useRouter()
 const { compte, chargementFait } = useCompte()
 const { afficherMessage } = useMessage()
 const { actualiserNonLus } = useNonLus()
+const { nonLues: notificationsNonLues } = useCloche()
+// Les deux sous-onglets de « Messages » (lot 19.2, demande de Raphael du 08/12/2026)
+const ONGLETS = [
+  { id: 'conversations', texte: 'Conversations' },
+  { id: 'notifications', texte: 'Notifications' },
+] as const
+const onglet = ref('conversations')
+const compteursOnglets = computed(() => ({ conversations: nonLues.value, notifications: notificationsNonLues.value }))
 
 const conversationId = computed(() => (route.params.id ? Number(route.params.id) : null))
 const liste = ref<ConversationResumee[] | null>(null)
@@ -53,9 +65,9 @@ watch([chargementFait, compte], () => {
 })
 const jourCourtDe = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' }) : '')
 
-const texte = ref('')
-const photos = ref<File[]>([])
-const champPhotos = ref<HTMLInputElement | null>(null)
+// Messages tout faits (lot 19.2) : la liste de ce que je peux envoyer ici, ouverte par [Envoyer un message]
+const choix = ref<ChoixToutFait[]>([])
+const choixOuverts = ref(false)
 const erreurEnvoi = ref('')
 const envoiEnCours = ref(false)
 const basDuFil = ref<HTMLElement | null>(null)
@@ -97,17 +109,19 @@ async function charger(defiler = false) {
     } else {
       const id = conversationId.value
       const avant = conversation.value?.messages.length ?? 0
-      const [lue, sesPropositions, sesDemandes, sesNotes] = await Promise.all([
+      const [lue, sesPropositions, sesDemandes, sesNotes, sesChoix] = await Promise.all([
         appelerServeur<ConversationVisible>(`/api/conversations/${id}`),
         appelerServeur<PropositionVisible[]>(`/api/conversations/${id}/propositions`),
         appelerServeur<DemandeVisible[]>(`/api/conversations/${id}/demandes`),
         appelerServeur<ANoter[]>(`/api/conversations/${id}/a-noter`),
+        appelerServeur<ChoixToutFait[]>(`/api/conversations/${id}/tout-faits`),
       ])
       if (id !== conversationId.value) return // on a changé de page pendant la lecture
       conversation.value = lue
       propositions.value = sesPropositions
       demandes.value = sesDemandes
       aNoter.value = sesNotes
+      choix.value = sesChoix
       if (defiler || lue.messages.length > avant) nextTick(() => basDuFil.value?.scrollIntoView({ block: 'end' }))
       // La liste de gauche, relue après le fil : la conversation ouverte n'y compte plus comme « non lue »
       liste.value = await appelerServeur<ConversationResumee[]>('/api/moi/conversations')
@@ -129,33 +143,25 @@ onBeforeUnmount(() => clearInterval(minuteur))
 watch([conversationId, compte], () => {
   conversation.value = null
   propositions.value = []
-  texte.value = erreurEnvoi.value = ''
-  photos.value = []
+  erreurEnvoi.value = ''
+  choixOuverts.value = false
   plusOuvert.value = false
   charger(true)
 })
 
-function choisirPhotos(evenement: Event) {
-  const champ = evenement.target as HTMLInputElement
-  erreurEnvoi.value = ''
-  photos.value = [...photos.value, ...Array.from(champ.files ?? [])].slice(0, PHOTOS_MAX)
-  champ.value = ''
-}
-
-async function envoyer() {
-  if (envoiEnCours.value || !conversation.value || (!texte.value.trim() && !photos.value.length)) return
+// Envoyer un message tout fait, ou répondre en un clic à une question de l'autre (repondA = la question)
+async function envoyer(code: string, repondA: number | null = null) {
+  if (envoiEnCours.value || !conversation.value) return
   erreurEnvoi.value = ''
   envoiEnCours.value = true
-  const formulaire = new FormData()
-  formulaire.append('texte', texte.value)
-  photos.value.forEach((photo) => formulaire.append('photos', photo))
   try {
-    conversation.value = await appelerServeur<ConversationVisible>(`/api/conversations/${conversation.value.id}/messages`, formulaire)
-    texte.value = ''
-    photos.value = []
+    conversation.value = await appelerServeur<ConversationVisible>(`/api/conversations/${conversation.value.id}/tout-faits`, {
+      code, repond_a_id: repondA,
+    })
+    choixOuverts.value = false
     nextTick(() => basDuFil.value?.scrollIntoView({ block: 'end' }))
   } catch (e) {
-    erreurEnvoi.value = messageErreur(e) // ex. « Votre message contient des mots injurieux. Veuillez modifier votre texte avant de le publier. »
+    erreurEnvoi.value = messageErreur(e) // ex. « Vous avez déjà posé cette question : attendez la réponse. »
   } finally {
     envoiEnCours.value = false
   }
@@ -264,8 +270,11 @@ onBeforeUnmount(() => {
     <template v-if="conversationId === null">
       <div class="tete">
         <h1>Messages</h1>
-        <p v-if="liste">{{ nonLues ? `${nonLues} conversation${nonLues > 1 ? 's' : ''} non lue${nonLues > 1 ? 's' : ''}.` : 'Tout est lu.' }}</p>
       </div>
+      <AppOnglets v-model="onglet" :onglets="ONGLETS" :compteurs="compteursOnglets" />
+      <ListeNotifications v-if="onglet === 'notifications'" />
+      <template v-else>
+      <p v-if="liste">{{ nonLues ? `${nonLues} conversation${nonLues > 1 ? 's' : ''} non lue${nonLues > 1 ? 's' : ''}.` : 'Tout est lu.' }}</p>
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <div v-if="liste?.length" class="liste">
         <RouterLink v-for="c in liste" :key="c.id" class="ligne" :to="`/messages/${c.id}`">
@@ -285,6 +294,7 @@ onBeforeUnmount(() => {
         :bouton="compte?.prestataire_id ? 'Voir les demandes' : 'Publier une demande'"
         :vers="compte?.prestataire_id ? '/demandes' : '/demandes/nouvelle'"
       />
+      </template>
     </template>
 
     <!-- ---------- Une conversation ---------- -->
@@ -360,6 +370,16 @@ onBeforeUnmount(() => {
               @pointercancel="lacher"
             >
               <span v-if="element.message.texte" class="break-words whitespace-pre-line">{{ element.message.texte }}</span>
+              <!-- Téléphone ou e-mail donné en réponse à « contact » : un lien qui appelle ou écrit (3 mois) -->
+              <a v-if="element.message.coordonnee" class="lien block font-bold"
+                :href="element.message.coordonnee.includes('@') ? `mailto:${element.message.coordonnee}` : lienTelephone(element.message.coordonnee)">
+                {{ element.message.coordonnee.includes('@') ? element.message.coordonnee : formaterTelephone(element.message.coordonnee) }}
+              </a>
+              <span v-if="element.message.repondu" class="doux petit block">Répondu</span>
+              <div v-if="element.message.reponses.length" class="mt-2 flex flex-wrap gap-2">
+                <AppBouton v-for="r in element.message.reponses" :key="r.code" petit variante="secondaire" :occupe="envoiEnCours"
+                  @click="envoyer(r.code, element.message!.id)">{{ r.texte }}</AppBouton>
+              </div>
               <div v-if="element.message.nombre_photos" class="mt-1.5 flex flex-wrap gap-2">
                 <a v-for="n in element.message.nombre_photos" :key="n" :href="`/api/messages/${element.message.id}/photos/${n}`" target="_blank" rel="noopener">
                   <img :src="`/api/messages/${element.message.id}/photos/${n}`" :alt="`Photo ${n} du message`" class="size-24 rounded-[12px] object-cover" />
@@ -370,43 +390,31 @@ onBeforeUnmount(() => {
               </small>
             </div>
           </template>
-          <p v-if="!fil.length" class="doux">Aucun message pour l'instant : écrivez le premier.</p>
+          <p v-if="!fil.length" class="doux">Aucun message pour l'instant : choisissez-en un ci-dessous.</p>
           <span ref="basDuFil" />
         </div>
 
         <AppAlerte v-if="conversation.bloquee" etat="neutre">Conversation bloquée : plus aucun message ne passe.</AppAlerte>
         <template v-else>
-          <div v-if="photos.length" class="btns">
-            <span v-for="(photo, rang) in photos" :key="rang" class="puce p-neutre">
-              {{ photo.name }}
-              <button type="button" class="font-bold" :aria-label="`Enlever ${photo.name}`" @click="photos.splice(rang, 1)">×</button>
-            </span>
-          </div>
           <AppAlerte v-if="erreurEnvoi">{{ erreurEnvoi }}</AppAlerte>
-          <!-- La barre d'écriture de la maquette, collée en bas : photo, texte, envoyer -->
-          <form class="ecrire" @submit.prevent="envoyer">
-            <button
-              v-if="photos.length < PHOTOS_MAX"
-              type="button"
-              class="btn btn-2"
-              style="padding: 0 14px"
-              :aria-label="`Joindre une photo (${photos.length} / ${PHOTOS_MAX})`"
-              @click="champPhotos?.click()"
-            >
-              <AppIcone nom="photo" />
-            </button>
-            <input id="message" v-model="texte" maxlength="2000" autocomplete="off" :placeholder="`Écrire à ${conversation.avec.split(' ')[0]}…`" aria-label="Votre message" />
-            <button type="submit" class="btn btn-1" :class="envoiEnCours ? 'cursor-wait opacity-70' : ''" :aria-busy="envoiEnCours || undefined" aria-label="Envoyer">
-              <AppIcone nom="envoyer" />
-            </button>
-            <input ref="champPhotos" type="file" accept="image/jpeg,image/png" multiple class="sr-only" aria-label="Photos à joindre" @change="choisirPhotos" />
-          </form>
+          <!-- Plus de texte libre (lot 19.2) : on choisit un message tout fait. Pour discuter librement : téléphone ou
+               e-mail, avec la question « Pouvez-vous me donner votre contact… ? ». -->
+          <div class="flex flex-col gap-2">
+            <div>
+              <AppBouton :variante="choixOuverts ? 'secondaire' : 'principal'" @click="choixOuverts = !choixOuverts">
+                <AppIcone nom="envoyer" />{{ choixOuverts ? 'Fermer la liste' : 'Envoyer un message' }}
+              </AppBouton>
+            </div>
+            <div v-if="choixOuverts" class="carte flex flex-wrap gap-2 p-3" role="group" aria-label="Messages tout faits">
+              <AppBouton v-for="c in choix" :key="c.code" petit variante="secondaire" :occupe="envoiEnCours" @click="envoyer(c.code)">{{ c.texte }}</AppBouton>
+            </div>
+          </div>
           <div v-if="conversation.cote === 'prestataire'">
             <AppBouton variante="accent" @click="fenetreProposition = true">Faire une proposition…</AppBouton>
           </div>
         </template>
-        <p v-if="conversation.coordonnees_masquees" class="doux petit">
-          Téléphone et mail sont masqués dans les messages tant qu'il n'y a pas de rendez-vous entre vous.
+        <p class="doux petit">
+          Pour discuter librement, demandez son contact : rafals ne transmet que des messages tout faits.
         </p>
       </template>
     </template>

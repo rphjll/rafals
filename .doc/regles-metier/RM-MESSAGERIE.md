@@ -1,5 +1,6 @@
 # Règle métier — Messagerie (sujet 19)
 
+> ✅ **08/12/2026 : lot 19.2 construit** (§ « Lot 19.2 » en fin de fichier) : plus de texte libre ni de photo, messages tout faits.
 > ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
 
 > Rédigé par Claude le 04/10/2026 sur le modèle d'AlloVoisins, corrigé avec Raphael sur la maquette `maquette-niveau-8-demandes.html` (8 versions), **validé par Raphael le 04/10/2026** (« oui »). Les lignes « (choix de Claude) » sont donc validées avec le reste.
@@ -127,3 +128,41 @@ Raphael, mot pour mot : « question toute fait comme par exemple pouvez vous me 
 - Exemple 2 : Léa refuse → Mme Dupont lit « Léa M. préfère ne pas donner ses coordonnées pour l'instant » et peut toujours réserver ou demander un devis.
 - **Choix de Claude, à confirmer** : le prestataire répond par [Donner mon téléphone], [Donner mon e-mail] ou [Refuser] (il garde la main sur ses coordonnées, comme décidé) ; la même question existe dans l'autre sens (le prestataire demande le contact du client, qui accepte ou refuse) ; les coordonnées données restent visibles 3 mois, comme celles d'un rendez-vous.
 - La liste complète des questions toutes faites reste À ÉTUDIER avec Claude.
+
+## Lot 19.2 — Messages tout faits (CONSTRUIT le 08/12/2026)
+Raphael, mot pour mot (08/12/2026) : « non je ne veux plus de messagerie a text libre et le mini onglet notif que tu m'a mis je veux que ca soit un sous onglet de la messagerie », puis « bah fait tout » (décisions laissées à Claude).
+
+**Ce que ça fait**
+- Personne n'écrit de texte libre ni n'envoie de photo. L'ancienne adresse d'envoi répond « Les messages libres n'existent plus : choisissez un message dans la liste. »
+- On choisit un message dans une liste écrite par rafals. Trois sortes :
+  - **question** : attend une réponse en un clic, donnée par l'autre (une seule réponse par question ; on ne repose pas la même question tant qu'elle n'a pas de réponse) ;
+  - **réponse** : seulement sous une question de l'autre, parmi les réponses prévues ;
+  - **mot simple** : sans réponse.
+- **Contact** : à la question « Pouvez-vous me donner votre contact pour que l'on puisse communiquer ? », l'autre répond [Voici mon téléphone.], [Voici mon e-mail.] ou [Je préfère ne pas donner mes coordonnées pour l'instant.]. Le numéro ou l'adresse est joint à la réponse et **visible 3 mois** (réglage `COORDONNEE_DONNEE_VISIBLE`), comme les coordonnées après un rendez-vous. Sans numéro dans « Mes informations » : refus « Ajoutez d'abord votre numéro… ou donnez votre e-mail. » La question existe dans les deux sens (choix de Claude du 03/12 confirmé par le « ok » du 08/12).
+- Les **anciens messages libres** restent lisibles (lecture seule), avec leurs photos et le masquage des coordonnées avant un rendez-vous ; on peut toujours les supprimer.
+- Inchangé : une conversation par couple, qui peut commencer, cartes de proposition, « a répondu », notes, bloquer, signaler (l'administrateur lit le fil signalé, coordonnée donnée comprise), mail après 15 minutes (aussi pour un message tout fait), effacement après 3 ans, « Télécharger mes données » (avec la coordonnée que j'ai donnée).
+- Le filtre des mots injurieux ne sert plus ici (aucun texte libre) ; les menaces écrites ailleurs (demandes, avis…) suspendent toujours (`RM-IA.md` § 2.1).
+
+**La liste (choix de Claude, 08/12/2026)**
+| Code | Texte | Qui l'envoie | Réponses |
+|---|---|---|---|
+| contact | Pouvez-vous me donner votre contact pour que l'on puisse communiquer ? | les deux | Voici mon téléphone. / Voici mon e-mail. / Je préfère ne pas donner mes coordonnées pour l'instant. |
+| disponible | Êtes-vous disponible dans les prochains jours ? | client | Oui : choisissez un créneau dans mon agenda. / Pas dans les prochains jours, désolé. |
+| deplacement | Vous déplacez-vous jusqu'à chez moi ? | client | Oui, je me déplace chez vous. / Non, je reçois seulement à mon adresse. |
+| devis | Pouvez-vous me faire un devis ? | client | Oui, je vous prépare un devis. / Non, désolé, pas de devis pour cela. |
+| photos | Pouvez-vous ajouter des photos à votre demande ? | prestataire | C'est fait : j'ai ajouté des photos à ma demande. / Je n'ai pas de photo à ajouter. |
+| details | Pouvez-vous ajouter des détails à votre demande ? | prestataire | C'est fait : j'ai complété ma demande. / Je n'ai rien à ajouter. |
+| autre_creneau | Ce créneau ne me convient pas : pouvez-vous en proposer un autre ? | les deux | D'accord, je vous propose un autre créneau. / Désolé, je n'ai pas d'autre créneau pour l'instant. |
+| merci | Merci ! | les deux | — |
+| bien_recu | Bien reçu, merci. | les deux | — |
+| en_route | Je suis en route. | les deux, après un rendez-vous confirmé | — |
+| retard | J'aurai un peu de retard, j'arrive dès que possible. | les deux, après un rendez-vous confirmé | — |
+
+Pour ajouter ou changer un message : une ligne dans `backend/app/services/messages_tout_faits.py`.
+
+- Exemple 1 : Mme Dupont demande à Léa « Vous déplacez-vous jusqu'à chez moi ? » ; Léa clique [Oui, je me déplace chez vous.] ; la question porte « Répondu ».
+- Exemple 2 : Karim demande le contact de Marie D. ; elle clique [Voici mon téléphone.] ; Karim voit « 06 12 34 56 78 » en lien d'appel jusqu'au 08/03/2027.
+
+**Points à étudier du 03/12 : tranchés par Claude** — (1) questions avant réservation : la liste ci-dessus ; (2) anciens messages : gardés en lecture seule ; (3) filtre des coordonnées et suppression : gardés pour les anciens messages ; (4) signaler une conversation : gardé.
+
+**Base** (`schema_v47.sql`) : `message.genre` accepte `tout_fait` ; nouvelles rubriques `code` (lequel), `repond_a_id` (la question, une seule réponse par question), `coordonnee` (téléphone ou e-mail donné). Ex. ligne 1 : Mme Dupont, `tout_fait`, `contact`, « Pouvez-vous me donner votre contact… ? » ; ligne 2 : Léa, `tout_fait`, `donner_telephone`, `repond_a_id` = la ligne 1, `0612345678`.

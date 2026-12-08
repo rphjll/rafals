@@ -134,9 +134,10 @@ def _conversations(db: Session, compte: Compte) -> list[dict[str, Any]]:
     return [
         {"avec": messagerie.nom_de_l_autre(db, compte, conversation),
          # Un message supprimé : son auteur le retrouve, marqué « supprimé » ; l'autre ne lit que « Message supprimé »
-         "messages": [{"de_moi": (mien := m.auteur_id == compte.id and m.genre == "texte"),
+         "messages": [{"de_moi": (mien := m.auteur_id == compte.id and m.genre in ("texte", "tout_fait")),
                        "texte": m.texte if mien or m.supprime_le is None else messagerie.SUPPRIME,
-                       "le": _date(m.cree_le), **({"supprime_le": _date(m.supprime_le)} if m.supprime_le else {})}
+                       "le": _date(m.cree_le), **({"coordonnee_donnee": m.coordonnee} if m.coordonnee and mien else {}),
+                       **({"supprime_le": _date(m.supprime_le)} if m.supprime_le else {})}
                       for m in messagerie.messages_de(db, conversation)]}
         for conversation in messagerie.mes_conversations(db, compte)
     ]

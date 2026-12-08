@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// « Notifications » (lot 19.3, .doc/ihm/RM-NOTIFICATIONS-IHM.md ; RM-NOTIFICATIONS.md § 2) : ce que rafals annonce.
+// Sous-onglet « Notifications » de « Messages » (lot 19.3, déplacé au lot 19.2 à la demande de Raphael ;
+// .doc/ihm/RM-NOTIFICATIONS-IHM.md ; RM-NOTIFICATIONS.md § 2) : ce que rafals annonce.
 // Non lues en gras et en premier ; un clic la marque lue (et ouvre son lien s'il y en a un) ; [Tout marquer comme lu] ;
 // supprimer une notification ou [Tout supprimer] (avec confirmation). On ne peut pas répondre.
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { appelerServeur, messageErreur } from '../api'
-import AppAlerte from '../components/ui/AppAlerte.vue'
-import AppBouton from '../components/ui/AppBouton.vue'
-import AppFenetre from '../components/ui/AppFenetre.vue'
-import { useMessage } from '../composables/useMessage'
-import { useCloche } from '../composables/useCloche'
-import { formaterDateHeure } from '../outils/dates'
+import { appelerServeur, messageErreur } from '../../api'
+import AppAlerte from '../ui/AppAlerte.vue'
+import AppBouton from '../ui/AppBouton.vue'
+import AppFenetre from '../ui/AppFenetre.vue'
+import { useMessage } from '../../composables/useMessage'
+import { useCloche } from '../../composables/useCloche'
+import { formaterDateHeure } from '../../outils/dates'
 
 interface NotificationVisible {
   id: number
@@ -56,10 +57,10 @@ async function toutSupprimer() {
 </script>
 
 <template>
-  <div class="page">
-    <div class="tete flex flex-wrap items-center justify-between gap-3">
-      <h1>Notifications</h1>
-      <div v-if="donnees?.notifications.length" class="flex flex-wrap gap-2">
+  <div class="flex flex-col gap-3">
+    <div v-if="donnees?.notifications.length" class="flex flex-wrap items-center justify-between gap-3">
+      <p>{{ donnees.non_lues ? `${donnees.non_lues} notification${donnees.non_lues > 1 ? 's' : ''} non lue${donnees.non_lues > 1 ? 's' : ''}.` : 'Tout est lu.' }}</p>
+      <div class="flex flex-wrap gap-2">
         <AppBouton v-if="donnees.non_lues" variante="secondaire" petit @click="appeler('/api/moi/notifications/tout-lire', {})">Tout marquer comme lu</AppBouton>
         <AppBouton variante="secondaire" petit @click="confirmerTout = true">Tout supprimer</AppBouton>
       </div>

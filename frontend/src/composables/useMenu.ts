@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import type { NomIcone } from '../outils/icones'
 import { useCompte } from './useCompte'
+import { useCloche } from './useCloche'
 import { useNonLus } from './useNonLus'
 
 /** Une entrée principale : « court » sert à la barre du bas sur téléphone */
@@ -36,14 +37,15 @@ export function useMenu() {
   const estSur = (vers: string) => estDans(route.path, vers)
 
   const { nonLus } = useNonLus()
+  const { nonLues } = useCloche()
   const entrees = computed<EntreeMenu[]>(() => [
     { vers: '/', texte: 'Accueil', court: 'Accueil', icone: 'accueil', actif: route.path === '/' },
     { vers: '/trouver', texte: 'Trouver', court: 'Trouver', icone: 'trouver', actif: estSur('/trouver') || estSur('/prestataires') },
     { vers: '/demandes', texte: 'Demandes', court: 'Demandes', icone: 'demandes', actif: estSur('/demandes') },
-    // Le compteur orange : nombre de conversations avec du nouveau
+    // Le compteur orange : conversations avec du nouveau + notifications non lues (sous-onglet de « Messages », lot 19.2)
     ...(compte.value
       ? [
-          { vers: '/messages', texte: 'Messages', court: 'Messages', icone: 'messages' as const, actif: estSur('/messages'), compteur: nonLus.value },
+          { vers: '/messages', texte: 'Messages', court: 'Messages', icone: 'messages' as const, actif: estSur('/messages'), compteur: nonLus.value + nonLues.value },
           { vers: PAGE_ACTIVITE, texte: 'Mon activité', court: 'Activité', icone: 'activite' as const, actif: PAGES_DE_L_ACTIVITE.some(estSur) },
         ]
       : []),

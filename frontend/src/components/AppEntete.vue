@@ -9,6 +9,7 @@ import { useCompte } from '../composables/useCompte'
 import { useInstallation } from '../composables/useInstallation'
 import { useMenu } from '../composables/useMenu'
 import { useMessage } from '../composables/useMessage'
+import { useCloche } from '../composables/useCloche'
 import { useNonLus } from '../composables/useNonLus'
 import { useRetour } from '../composables/useRetour'
 import AppBouton from './ui/AppBouton.vue'
@@ -16,7 +17,6 @@ import AppFenetre from './ui/AppFenetre.vue'
 import AppIcone from './ui/AppIcone.vue'
 import AvatarCompte from './compte/AvatarCompte.vue'
 import FenetreRetour from './retours/FenetreRetour.vue'
-import ClocheNotifications from './compte/ClocheNotifications.vue'
 import PastilleAppareils from './compte/PastilleAppareils.vue'
 
 const menuOuvert = ref(false)
@@ -27,7 +27,8 @@ const { compte, chargementFait, seDeconnecter } = useCompte()
 const { entrees: liens } = useMenu()
 const { afficherMessage } = useMessage()
 const { actualiserNonLus } = useNonLus()
-watch(compte, actualiserNonLus, { immediate: true })
+const { actualiserNotifications } = useCloche()
+watch(compte, () => (actualiserNonLus(), actualiserNotifications()), { immediate: true })
 watch(
   () => route.fullPath,
   () => (menuOuvert.value = false),
@@ -70,14 +71,12 @@ async function deconnexion() {
           <span
             v-if="lien.compteur"
             class="badge"
-            :aria-label="`${lien.compteur} conversation${lien.compteur > 1 ? 's' : ''} non lue${lien.compteur > 1 ? 's' : ''}`"
+            :aria-label="`${lien.compteur} nouveauté${lien.compteur > 1 ? 's' : ''} non lue${lien.compteur > 1 ? 's' : ''}`"
           >{{ lien.compteur }}</span>
         </RouterLink>
       </nav>
       <!-- Appareils connectés (lot 19.7) : aussi sur téléphone, où le compte passe dans la barre du bas -->
       <PastilleAppareils />
-      <!-- Notifications de rafals (lot 19.3) : la cloche et le nombre de non lues -->
-      <ClocheNotifications />
       <!-- Tant qu'on ne sait pas si quelqu'un est connecté, on n'affiche rien (évite un clignotement) -->
       <div v-if="chargementFait" ref="zoneCompte" class="compte" @focusout="sortieCompte" @keydown.esc="menuOuvert = false">
         <template v-if="compte">

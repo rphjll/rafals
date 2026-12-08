@@ -1,5 +1,5 @@
-"""Messagerie : une conversation par couple client / prestataire, messages, photos, coordonnées masquées avant le
-premier rendez-vous, lu / non lu, mail après 15 minutes, supprimer un message, bloquer, signaler, effacement après 3 ans.
+"""Messagerie : une conversation par couple client / prestataire, messages tout faits (lot 19.2 : plus de texte libre
+ni de photo ; les anciens messages libres restent lisibles, coordonnées masquées avant le premier rendez-vous), lu / non lu, mail après 15 minutes, supprimer un message, bloquer, signaler, effacement après 3 ans.
 Règles : .doc/regles-metier/RM-MESSAGERIE.md (validé par Raphael le 04/10/2026).
 Les messages ne sont lus que par les deux personnes ; l'administrateur ne lit qu'une conversation signalée."""
 
@@ -18,7 +18,8 @@ from app.modeles.messagerie import Conversation, Message, PhotoMessage
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.modeles.signalements import Signalement
-from app.services import avis, fichiers, journal, mails, notifications
+from app.services import journal, mails, notifications, suspensions
+from app.services import messages_tout_faits as tout_faits
 from app.services.erreurs import ErreurRegle
 
 # Un numéro de téléphone français (« 06 12 34 56 78 », « +33 6 12 34 56 78 », « 0612345678 ») ou une adresse mail
@@ -29,6 +30,7 @@ PARTI = "Personne ayant quitté rafals"
 
 @dataclass
 class Photo:
+    """Une photo envoyée par formulaire (servait aux anciens messages ; sert encore aux demandes)."""
     nom_fichier: str
     type_mime: str
     contenu: bytes
@@ -152,29 +154,44 @@ def _verifier_ouverte(db: Session, conversation: Conversation) -> None:
         raise ErreurRegle("Cette personne a quitté rafals : on ne peut plus lui écrire.")
 
 
-def envoyer(db: Session, compte: Compte, conversation: Conversation, texte: str, photos: list[Photo],
-            maintenant: datetime) -> Message:
-    """Un texte de 1 à 2000 caractères, ou des photos (5 au plus), ou les deux. Même filtre que les avis.
-    Ex. Karim : « Bonjour, la fuite vient du siphon ou du robinet ? »"""
-    cote(db, compte, conversation)
+def envoyer_tout_fait(db: Session, compte: Compte, conversation: Conversation, code: str, repond_a_id: int | None,
+                      maintenant: datetime) -> Message:
+    """Un message tout fait (lot 19.2 : plus de texte libre). Une question, un mot simple, ou la réponse en un clic à
+    une question de l'autre. Ex. Léa répond « donner_telephone » à « Pouvez-vous me donner votre contact… ? » :
+    son numéro est joint à la réponse et Mme Dupont le voit pendant 3 mois."""
+    mon_cote = cote(db, compte, conversation)
     _verifier_ouverte(db, conversation)
-    texte = (texte or "").strip()
-    if not texte and not photos:
-        raise ErreurRegle("Écrivez un message.")
-    if len(photos) > reglages.MESSAGE_PHOTOS_MAX:
-        raise ErreurRegle(f"Au plus {reglages.MESSAGE_PHOTOS_MAX} photos par message.")
-    if texte:
-        texte = avis.verifier_texte(db, texte, 1, "Votre message", reglages.MESSAGE_TEXTE_MAX, compte.id)
-    for photo in photos:
-        fichiers.verifier(photo.contenu, photo.type_mime, types_acceptes=reglages.PHOTO_TYPES_ACCEPTES,
-                          taille_max_octets=reglages.PHOTO_TAILLE_MAX_OCTETS)
-    message = Message(conversation_id=conversation.id, auteur_id=compte.id, texte=texte, genre="texte", cree_le=maintenant)
+    suspensions.exiger_libre(db, compte.id)
+    modele = tout_faits.TOUT_FAITS.get(code)
+    if modele is None or mon_cote not in modele.qui:
+        raise ErreurRegle("Choisissez un message dans la liste.")
+    coordonnee = None
+    if modele.reponse:
+        question = db.get(Message, repond_a_id) if repond_a_id is not None else None
+        if (question is None or question.conversation_id != conversation.id or question.supprime_le is not None
+                or not tout_faits.est_question(question.code) or code not in tout_faits.TOUT_FAITS[question.code].reponses):
+            raise ErreurRegle("Cette réponse ne correspond à aucune question.")
+        if question.auteur_id == compte.id:
+            raise ErreurRegle("Vous ne pouvez pas répondre à votre propre question.")
+        if reponse_a(db, question.id) is not None:
+            raise ErreurRegle("Vous avez déjà répondu à cette question.")
+        if modele.donne == "telephone":
+            coordonnee = compte.telephone
+            if not coordonnee:
+                raise ErreurRegle("Ajoutez d'abord votre numéro dans « Mon profil › Mes informations », ou donnez votre e-mail.")
+        elif modele.donne == "email":
+            coordonnee = compte.email
+    else:
+        if repond_a_id is not None:
+            raise ErreurRegle("Ce message n'est pas une réponse.")
+        if modele.apres_rendez_vous and not rendez_vous_ensemble(db, conversation):
+            raise ErreurRegle("Ce message sert seulement quand vous avez un rendez-vous ensemble.")
+        if modele.reponses and question_en_attente(db, conversation, compte.id, code):
+            raise ErreurRegle("Vous avez déjà posé cette question : attendez la réponse.")
+    message = Message(conversation_id=conversation.id, auteur_id=compte.id, texte=modele.texte, genre="tout_fait",
+                      code=code, repond_a_id=repond_a_id if modele.reponse else None, coordonnee=coordonnee,
+                      cree_le=maintenant)
     db.add(message)
-    db.flush()
-    for ordre, photo in enumerate(photos, start=1):
-        fichier = fichiers.enregistrer(db, compte, nom_fichier=photo.nom_fichier, type_mime=photo.type_mime,
-                                       contenu=photo.contenu, maintenant=maintenant, photo=True)
-        db.add(PhotoMessage(message_id=message.id, fichier_id=fichier.id, ordre=ordre))
     conversation.dernier_message_le = maintenant
     _marquer_lu(db, compte, conversation, maintenant)  # celui qui écrit a forcément lu ce qui précède
     # Notification tout de suite à l'autre (lot 8.7), sans recopier le message : « Karim vous a écrit »
@@ -184,6 +201,25 @@ def envoyer(db: Session, compte: Compte, conversation: Conversation, texte: str,
                            f"/messages/{conversation.id}", maintenant)
     db.flush()
     return message
+
+
+def reponse_a(db: Session, question_id: int) -> Message | None:
+    return db.scalar(select(Message).where(Message.repond_a_id == question_id))
+
+
+def question_en_attente(db: Session, conversation: Conversation, auteur_id: int, code: str) -> bool:
+    """La même question, déjà posée par la même personne et encore sans réponse ?"""
+    reponses = select(Message.repond_a_id).where(Message.repond_a_id.is_not(None))
+    return bool(db.scalar(select(exists().where(
+        Message.conversation_id == conversation.id, Message.auteur_id == auteur_id, Message.code == code,
+        Message.supprime_le.is_(None), Message.id.not_in(reponses)))))
+
+
+def coordonnee_visible(message: Message, maintenant: datetime) -> str | None:
+    """Le téléphone ou l'e-mail donné en réponse : affiché 3 mois, puis caché (comme après un rendez-vous)."""
+    if message.coordonnee and maintenant - message.cree_le <= reglages.COORDONNEE_DONNEE_VISIBLE:
+        return message.coordonnee
+    return None
 
 
 SUPPRIME = "Message supprimé"
@@ -198,7 +234,7 @@ def supprimer(db: Session, compte: Compte, message_id: int, maintenant: datetime
     if message is None:
         raise ErreurRegle("Ce message n'existe pas.", 404)
     conversation_ou_404(db, compte, message.conversation_id)
-    if message.auteur_id != compte.id or message.genre != "texte":
+    if message.auteur_id != compte.id or message.genre not in ("texte", "tout_fait"):
         raise ErreurRegle("Vous ne pouvez supprimer que vos propres messages.", 403)
     if message.supprime_le is not None:
         raise ErreurRegle("Ce message est déjà supprimé.")
@@ -336,7 +372,7 @@ def prevenir_par_mail(db: Session, maintenant: datetime) -> int:
     """Message pas lu au bout de 15 minutes → un mail « Karim vous a écrit sur rafals » (sans recopier le message),
     au plus un mail par conversation et par heure. Rend le nombre de mails envoyés."""
     en_attente = db.scalars(select(Message).where(
-        Message.genre == "texte", Message.mail_envoye_le.is_(None), Message.supprime_le.is_(None),  # supprimé : pas de mail
+        Message.genre.in_(("texte", "tout_fait")), Message.mail_envoye_le.is_(None), Message.supprime_le.is_(None),  # supprimé : pas de mail
         Message.cree_le <= maintenant - reglages.MESSAGE_MAIL_APRES,
         Message.cree_le > maintenant - reglages.MESSAGE_MAIL_AU_PLUS_TARD,
     ).order_by(Message.cree_le)).all()

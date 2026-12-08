@@ -31,12 +31,14 @@ def test_fiche_conversation_message_photo(base: Session, decor) -> None:  # noqa
     relire_et_comparer(base, Conversation, conversation.id, modification)
 
     # Fiche liée : un message
-    ajout_message = valeurs(Message, 1, {"conversation_id": conversation.id, "auteur_id": client.id, "genre": "texte"})
+    ajout_message = valeurs(Message, 1, {"conversation_id": conversation.id, "auteur_id": client.id, "genre": "tout_fait",
+                                         "code": "merci", "repond_a_id": None})
     message = Message(**ajout_message)
     base.add(message)
     base.commit()
     relire_et_comparer(base, Message, message.id, ajout_message)
-    modification_message = valeurs(Message, 2, {"conversation_id": conversation.id, "auteur_id": compte.id, "genre": "information"})
+    modification_message = valeurs(Message, 2, {"conversation_id": conversation.id, "auteur_id": compte.id, "genre": "information",
+                                                "code": None, "repond_a_id": None})
     for rubrique, valeur in modification_message.items():
         setattr(message, rubrique, valeur)
     base.commit()

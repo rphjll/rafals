@@ -1,4 +1,4 @@
-// La pastille de la cloche (onglet « Notifications », lot 19.3, RM-NOTIFICATIONS.md § 2) : nombre de non lues.
+// Nombre de notifications non lues (sous-onglet « Notifications » de « Messages », lots 19.3 et 19.2) : ajouté au compteur de « Messages ».
 // Relue toutes les minutes, et après chaque action sur la page « Notifications ». Même façon que useNonLus (useNotifications.ts, lui, règle les notifications sur le téléphone).
 import { ref } from 'vue'
 import { appelerServeur } from '../api'

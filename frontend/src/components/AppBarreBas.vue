@@ -21,7 +21,7 @@ const { entreesBas } = useMenu()
         <span
           v-if="entree.compteur"
           class="badge"
-          :aria-label="`${entree.compteur} conversation${entree.compteur > 1 ? 's' : ''} non lue${entree.compteur > 1 ? 's' : ''}`"
+          :aria-label="`${entree.compteur} nouveauté${entree.compteur > 1 ? 's' : ''} non lue${entree.compteur > 1 ? 's' : ''}`"
         >{{ entree.compteur }}</span>
       </RouterLink>
     </nav>

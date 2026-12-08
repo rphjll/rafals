@@ -106,8 +106,8 @@ Sous 768 px, les entrées principales quittent le menu ☰ et vont dans une barr
 - [Déconnecter] sur un autre appareil : message « Chrome sur Android est déconnecté. », la liste se met à jour. Sur cet appareil : déconnexion ordinaire, retour à la page de connexion.
 - Composant : `components/compte/PastilleAppareils.vue` ; style `.pastille-appareils` dans `style.css`.
 
-## Cloche « Notifications » (lot 19.3, 08/12/2026)
-- Juste après la pastille « Appareils connectés » : cloche + pastille orange du nombre de non lues ; ouvre `/notifications` (détail : `RM-NOTIFICATIONS-IHM.md`).
+## Notifications (lot 19.3, puis lot 19.2 le 08/12/2026)
+- **Plus de cloche dans l'en-tête** (retirée le 08/12/2026 à la demande de Raphael) : les notifications sont un sous-onglet de « Messages ». Le compteur orange de « Messages » (en-tête et barre du bas) compte les conversations non lues **plus** les notifications non lues (ex. 2 + 3 → « 5 », lu à l'écran « 5 nouveautés non lues ») ; détail : `RM-NOTIFICATIONS-IHM.md`.
 
 ## Bandeau « En attente de vérification » (lot 19.13, 08/12/2026)
 - Compte suspendu par l'IA de modération (`RM-IA.md` § 2.1) : bandeau orange en haut de **chaque page**, sous l'en-tête (`App.vue`) : « ⏳ Votre compte est en attente de vérification : vous ne pouvez ni écrire, ni réserver, ni publier pour le moment. Un administrateur regarde votre situation. » ; après confirmation par l'administrateur : « ⏳ Votre compte est suspendu : vous ne pouvez plus écrire, réserver ni publier sur rafals. » Le texte vient du serveur (`/api/moi`, champ `suspension`).

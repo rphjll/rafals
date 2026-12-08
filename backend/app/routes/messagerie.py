@@ -1,9 +1,7 @@
 """Adresses de la messagerie (lot 8.1 ; écrans au lot 8.2). Règles : RM-MESSAGERIE.md."""
 
 from datetime import datetime
-from typing import Annotated
-
-from fastapi import APIRouter, Form, Response, UploadFile
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from app.modeles.comptes import Compte
@@ -15,6 +13,7 @@ from app.routes.prestataires import mon_profil_ou_404
 from app.services import avis as service_avis
 from app.services import avis_clients
 from app.services import messagerie as service
+from app.services import messages_tout_faits as tout_faits
 from app.services import stockage
 from app.services.erreurs import ErreurRegle
 
@@ -32,6 +31,17 @@ class Motif(BaseModel):
     motif: str
 
 
+class Choix(BaseModel):
+    """Un message tout fait proposé : ex. {« contact », « Pouvez-vous me donner votre contact… ? »}."""
+    code: str
+    texte: str
+
+
+class EnvoiToutFait(BaseModel):
+    code: str
+    repond_a_id: int | None = None  # une réponse : la question à laquelle elle répond
+
+
 class MessageVisible(BaseModel):
     id: int
     de_moi: bool
@@ -41,6 +51,10 @@ class MessageVisible(BaseModel):
     lu: bool  # mes messages : l'autre les a-t-il lus ?
     nombre_photos: int
     supprime: bool = False  # supprimé par son auteur : texte « Message supprimé », aucune photo
+    code: str | None = None  # message tout fait (lot 19.2)
+    coordonnee: str | None = None  # téléphone ou e-mail donné en réponse, affiché 3 mois
+    reponses: list[Choix] = []  # une question de l'autre, encore sans réponse : les boutons pour répondre
+    repondu: bool = False  # une question qui a déjà sa réponse
 
 
 class ConversationResumee(BaseModel):
@@ -93,18 +107,32 @@ def _resumee(db: Base, compte: Compte, conversation: Conversation) -> Conversati
     )
 
 
+def _message_visible(db: Base, compte: Compte, conversation: Conversation, m: Message, masque: bool,
+                     repondues: set[int], quand: datetime) -> MessageVisible:
+    question = tout_faits.est_question(m.code) and m.supprime_le is None
+    a_moi_de_repondre = (question and m.id not in repondues and m.auteur_id != compte.id
+                         and conversation.bloquee_le is None)
+    mon_cote = service.cote(db, compte, conversation)
+    return MessageVisible(
+        id=m.id, de_moi=m.auteur_id == compte.id and m.genre in ("texte", "tout_fait"), genre=m.genre,
+        texte=_texte(m, masque), cree_le=m.cree_le, lu=service.lu_par_l_autre(db, compte, conversation, m),
+        nombre_photos=0 if m.supprime_le else len(service.photos_de(db, m.id)), supprime=m.supprime_le is not None,
+        code=m.code, coordonnee=None if m.supprime_le else service.coordonnee_visible(m, quand),
+        reponses=[Choix(code=c, texte=tout_faits.TOUT_FAITS[c].texte) for c in tout_faits.TOUT_FAITS[m.code].reponses
+                  if mon_cote in tout_faits.TOUT_FAITS[c].qui] if a_moi_de_repondre else [],
+        repondu=question and m.id in repondues,
+    )
+
+
 def _visible(db: Base, compte: Compte, conversation: Conversation) -> ConversationVisible:
     masque = not service.rendez_vous_ensemble(db, conversation)
+    messages = service.messages_de(db, conversation)
+    repondues = {m.repond_a_id for m in messages if m.repond_a_id is not None}
+    quand = maintenant()
     return ConversationVisible(
         **_resumee(db, compte, conversation).model_dump(),
         bloquee_par_moi=conversation.bloquee_par_id == compte.id, coordonnees_masquees=masque,
-        messages=[
-            MessageVisible(
-                id=m.id, de_moi=m.auteur_id == compte.id and m.genre == "texte", genre=m.genre, texte=_texte(m, masque),
-                cree_le=m.cree_le, lu=service.lu_par_l_autre(db, compte, conversation, m),
-                nombre_photos=0 if m.supprime_le else len(service.photos_de(db, m.id)), supprime=m.supprime_le is not None,
-            ) for m in service.messages_de(db, conversation)
-        ],
+        messages=[_message_visible(db, compte, conversation, m, masque, repondues, quand) for m in messages],
     )
 
 
@@ -146,13 +174,23 @@ def lire(conversation_id: int, db: Base, compte: CompteConnecte) -> Conversation
 
 
 @routeur.post("/conversations/{conversation_id}/messages", status_code=201)
-async def ecrire(conversation_id: int, db: Base, compte: CompteConnecte, texte: Annotated[str, Form()] = "",
-                 photos: list[UploadFile] | None = None) -> ConversationVisible:
-    """Un formulaire (pas du JSON) : « texte » et jusqu'à 5 fichiers « photos »."""
+def ecrire(conversation_id: int) -> None:
+    """Plus de texte libre ni de photo depuis le lot 19.2 (décision de Raphael) : adresse fermée."""
+    raise ErreurRegle("Les messages libres n'existent plus : choisissez un message dans la liste.", 410)
+
+
+@routeur.get("/conversations/{conversation_id}/tout-faits")
+def tout_faits_proposes(conversation_id: int, db: Base, compte: CompteConnecte) -> list[Choix]:
+    """Les questions et mots simples que je peux envoyer ici (les réponses se donnent sous la question)."""
     conversation = service.conversation_ou_404(db, compte, conversation_id)
-    jointes = [service.Photo(nom_fichier=p.filename or "photo", type_mime=p.content_type or "", contenu=await p.read())
-               for p in photos or []]
-    service.envoyer(db, compte, conversation, texte, jointes, maintenant())
+    rendez_vous = service.rendez_vous_ensemble(db, conversation)
+    return [Choix(code=code, texte=t.texte) for code, t in tout_faits.proposables(service.cote(db, compte, conversation), rendez_vous)]
+
+
+@routeur.post("/conversations/{conversation_id}/tout-faits", status_code=201)
+def envoyer_tout_fait(conversation_id: int, donnees: EnvoiToutFait, db: Base, compte: CompteConnecte) -> ConversationVisible:
+    conversation = service.conversation_ou_404(db, compte, conversation_id)
+    service.envoyer_tout_fait(db, compte, conversation, donnees.code, donnees.repond_a_id, maintenant())
     db.commit()
     return _visible(db, compte, conversation)
 
@@ -230,6 +268,6 @@ def lire_signalee(conversation_id: int, db: Base, _admin: Administrateur) -> Con
     return ConversationAdministree(
         id=conversation.id, client=noms[client.id], prestataire=prestataire.nom_affiche,
         messages=[MessageAdministre(auteur="rafals" if m.genre == "information" else noms.get(m.auteur_id, "?"),
-                                    genre=m.genre, texte=m.texte, cree_le=m.cree_le, supprime_le=m.supprime_le)
+                                    genre=m.genre, texte=f"{m.texte} ({m.coordonnee})" if m.coordonnee else m.texte, cree_le=m.cree_le, supprime_le=m.supprime_le)
                   for m in service.messages_de(db, conversation)],
     )

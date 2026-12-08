@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.services import boite_notifications
 from tests.test_agenda import MARDI, lea  # noqa: F401 (fixtures)
-from tests.test_messagerie import commencer, ecrire
+from tests.test_suspensions import ecrire
 from tests.test_prestataires import fabrique_prestataire, metiers  # noqa: F401 (fixtures)
 from tests.test_rendez_vous import a, dupont, reserver  # noqa: F401 (fixtures)
 
@@ -43,9 +43,7 @@ def test_on_ne_touche_pas_aux_notifications_des_autres(dupont, fabrique_compte, 
 
 def test_prestataire_suspendu_ses_clients_sont_prevenus(lea, dupont) -> None:
     assert reserver(dupont, lea, a(MARDI, 10)).status_code == 201
-    conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Bonjour")
-    ecrire(lea, conversation["id"], "Je vais vous tuer")
+    ecrire(lea, "Je vais vous tuer si vous ne payez pas")
 
     cliente = miennes(dupont)
     prestataire = miennes(lea)

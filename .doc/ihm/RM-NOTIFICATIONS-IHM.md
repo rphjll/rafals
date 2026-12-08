@@ -1,13 +1,11 @@
-# Notifications — Interface (lot 19.3, 08/12/2026)
+# Notifications — Interface (lot 19.3, 08/12/2026 ; sous-onglet de « Messages » depuis le lot 19.2)
 
-Règles : `.doc/regles-metier/RM-NOTIFICATIONS.md` § 2 et § 3. Fichiers : `pages/NotificationsPage.vue`, `components/compte/ClocheNotifications.vue`, `composables/useCloche.ts`.
+Règles : `.doc/regles-metier/RM-NOTIFICATIONS.md` § 2 et § 3. Fichiers : `components/messagerie/ListeNotifications.vue` (dans `pages/MessagesPage.vue`), `composables/useCloche.ts`.
 
-## La cloche (en-tête)
-- Dans l'en-tête, juste après la pastille « Appareils connectés », pour une personne connectée (ordinateur et téléphone) : une cloche dans une pastille ronde ; pastille orange avec le nombre de non lues (« 3 ») ; rien s'il n'y en a pas. Un clic ouvre `/notifications`. Nombre relu chaque minute et après chaque action sur la page.
-- Le menu principal ne change pas (5 entrées de la grande maquette).
+> **Changé le 08/12/2026 (lot 19.2)** — Raphael, mot pour mot : « le mini onglet notif que tu m'a mis je veux que ca soit un sous onglet de la messagerie ». Avant : une cloche dans l'en-tête ouvrait une page `/notifications`. Maintenant : **plus de cloche** ; « Messages » a deux sous-onglets, **« Conversations »** et **« Notifications »**, chacun avec son compteur orange. Le compteur de l'entrée « Messages » du menu (en-tête et barre du bas) additionne les conversations non lues et les notifications non lues (ex. 2 + 3 → « 5 »). L'ancienne adresse `/notifications` (liens des téléphones) mène à `/messages?onglet=notifications`.
 
-## La page « Notifications » (`/notifications`)
-- Titre « Notifications » ; à droite [Tout marquer comme lu] (s'il y a des non lues) et [Tout supprimer].
+## Le sous-onglet « Notifications » (`/messages?onglet=notifications`)
+- En haut : « 3 notifications non lues. » (ou « Tout est lu. ») ; à droite [Tout marquer comme lu] (s'il y a des non lues) et [Tout supprimer].
 - Une carte avec une ligne par notification : point orange si non lue ; titre (en gras épais si non lue), texte, date « 08/12/2026 à 21 h 04 » ; bouton « × » à droite pour la supprimer.
 - Non lues en premier, puis les lues ; la plus récente d'abord dans chaque groupe.
 - Un clic sur une notification la marque lue et ouvre son lien s'il y en a un (ex. « Rendez-vous annulé » → « Mon agenda », calendrier du client ; « Demande cachée » → « Mes demandes »).

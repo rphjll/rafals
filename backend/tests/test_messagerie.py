@@ -1,5 +1,7 @@
-"""Messagerie (RM-MESSAGERIE.md ; lot 8.1) : une conversation par couple, qui peut commencer, messages et photos,
-coordonnées masquées avant le premier rendez-vous, lu / non lu, mail après 15 minutes, bloquer, signaler."""
+"""Messagerie (RM-MESSAGERIE.md ; lot 8.1, puis lot 19.2 : messages tout faits, plus de texte libre) : une conversation
+par couple, qui peut commencer, questions et réponses en un clic, coordonnées données 3 mois, anciens messages libres
+(toujours lisibles, coordonnées masquées avant le premier rendez-vous), lu / non lu, mail après 15 minutes, bloquer,
+signaler."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -7,11 +9,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import reglages
-from app.services import messagerie
+from app.db import moteur
+from app.modeles.comptes import Compte
+from app.modeles.messagerie import Conversation, Message, PhotoMessage
+from app.services import fichiers, messagerie
 from tests.conftest import MOT_DE_PASSE_TEST
 from tests.test_agenda import MARDI, lea  # noqa: F401 (fixtures)
 from tests.test_prestataires import fabrique_prestataire, metiers  # noqa: F401 (fixtures)
-from tests.test_prestataires import JPG, PDF
+from tests.test_prestataires import JPG
 from tests.test_rendez_vous import a, dupont, reserver  # noqa: F401 (fixtures)
 
 
@@ -26,9 +31,26 @@ def commencer(client_compte, prestataire_compte) -> dict:
     return reponse.json()
 
 
-def ecrire(compte, conversation_id: int, texte: str = "", photos: list[tuple] | None = None):
-    fichiers = [("photos", (nom, contenu, type_mime)) for nom, contenu, type_mime in photos or []]
-    return compte.client.post(f"/api/conversations/{conversation_id}/messages", data={"texte": texte}, files=fichiers or None)
+def envoyer(compte, conversation_id: int, code: str, repond_a_id: int | None = None):
+    """Un message tout fait (lot 19.2) : ex. « merci », « contact », ou une réponse à une question."""
+    return compte.client.post(f"/api/conversations/{conversation_id}/tout-faits", json={"code": code, "repond_a_id": repond_a_id})
+
+
+def ancien(compte, conversation_id: int, texte: str = "", photos: list[tuple] | None = None) -> dict:
+    """Un message libre écrit AVANT le lot 19.2 : on ne peut plus en écrire, mais ceux de la base restent lisibles.
+    Inséré directement dans la base ; rend la conversation vue par son auteur."""
+    quand = datetime.now(UTC)
+    with Session(moteur) as db:
+        message = Message(conversation_id=conversation_id, auteur_id=compte.id, texte=texte, genre="texte", cree_le=quand)
+        db.add(message)
+        db.flush()
+        for ordre, (nom, contenu, type_mime) in enumerate(photos or [], start=1):
+            fichier = fichiers.enregistrer(db, db.get_one(Compte, compte.id), nom_fichier=nom, type_mime=type_mime,
+                                           contenu=contenu, maintenant=quand, photo=True)
+            db.add(PhotoMessage(message_id=message.id, fichier_id=fichier.id, ordre=ordre))
+        db.get_one(Conversation, conversation_id).dernier_message_le = quand
+        db.commit()
+    return lire(compte, conversation_id)
 
 
 def lire(compte, conversation_id: int) -> dict:
@@ -58,7 +80,7 @@ def test_une_seule_conversation_par_couple(lea, dupont) -> None:
 
 def test_le_prestataire_voit_le_client_sans_son_nom_complet(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Faites-vous les chignons de mariage ?")
+    ancien(dupont, conversation["id"], "Faites-vous les chignons de mariage ?")
 
     vue = lea.client.get("/api/moi/conversations").json()[0]
 
@@ -89,59 +111,111 @@ def test_un_autre_ne_lit_pas_ma_conversation(lea, dupont, fabrique_compte) -> No
     curieux = fabrique_compte()
 
     assert curieux.client.get(f"/api/conversations/{conversation['id']}").status_code == 404
-    assert ecrire(curieux, conversation["id"], "Bonjour").status_code == 404
+    assert envoyer(curieux, conversation["id"], "merci").status_code == 404
     assert curieux.client.get("/api/moi/conversations").json() == []
     assert fabrique_compte().client.get("/api/conversations/999999").status_code == 404
 
 
-# ---------- Écrire ----------
+# ---------- Messages tout faits (lot 19.2 : plus de texte libre) ----------
 
 
-def test_ecrire_lire_et_compteur_rouge(lea, dupont) -> None:
+def test_plus_de_texte_libre_ni_de_photo(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
-    envoi = ecrire(dupont, conversation["id"], "  Bonjour, êtes-vous libre samedi ?  ")
-    avant = lea.client.get("/api/moi/conversations/non-lues").json()["nombre"]
-    pas_encore_lu = lire(dupont, conversation["id"])["messages"][0]["lu"]
-    vue_par_lea = lire(lea, conversation["id"])  # ouvrir = lire
-    apres = lea.client.get("/api/moi/conversations/non-lues").json()["nombre"]
-    ecrire(lea, conversation["id"], "Oui, à 10 h.")
-    fil = lire(dupont, conversation["id"])["messages"]
 
-    assert envoi.status_code == 201 and envoi.json()["messages"][0]["texte"] == "Bonjour, êtes-vous libre samedi ?"
-    assert (avant, apres) == (1, 0) and pas_encore_lu is False
-    assert vue_par_lea["messages"][0]["de_moi"] is False
-    assert [(m["de_moi"], m["texte"]) for m in fil] == [(True, "Bonjour, êtes-vous libre samedi ?"), (False, "Oui, à 10 h.")]
-    assert fil[0]["lu"] is True  # Léa a ouvert la conversation
+    libre = dupont.client.post(f"/api/conversations/{conversation['id']}/messages", data={"texte": "Bonjour"})
+    inconnu = envoyer(dupont, conversation["id"], "bonjour_libre")
+    pas_pour_lui = envoyer(dupont, conversation["id"], "photos")  # une question réservée au prestataire
 
-
-def test_message_vide_trop_long_ou_injurieux_refuse(lea, dupont, base: Session) -> None:
-    conversation = commencer(dupont, lea)
-    base.execute(text("INSERT INTO mot_interdit (mot) VALUES ('zzgrosmot') ON CONFLICT DO NOTHING"))
-    base.commit()
-
-    vide = ecrire(dupont, conversation["id"], "   ")
-    trop_long = ecrire(dupont, conversation["id"], "a" * (reglages.MESSAGE_TEXTE_MAX + 1))
-    gros_mot = ecrire(dupont, conversation["id"], "Vous êtes une zzgrosmot")
-    injure = ecrire(dupont, conversation["id"], "Une arnaqueuse ZZINJURE qui profite des vieux")
-
-    assert vide.status_code == 400 and "Écrivez un message" in vide.json()["detail"]
-    assert trop_long.status_code == 400 and "2000" in trop_long.json()["detail"]
-    assert gros_mot.status_code == 400 and "contient des mots injurieux" in gros_mot.json()["detail"]
-    assert injure.status_code == 400 and "injurieux" in injure.json()["detail"]
+    assert libre.status_code == 410 and "n'existent plus" in libre.json()["detail"]
+    assert inconnu.status_code == 400 and pas_pour_lui.status_code == 400 and "dans la liste" in inconnu.json()["detail"]
     assert lire(dupont, conversation["id"])["messages"] == []
 
 
-def test_photos_cinq_au_plus_vues_par_les_deux_seulement(lea, dupont, fabrique_compte) -> None:
+def test_la_liste_depend_du_cote_et_du_rendez_vous(lea, dupont) -> None:
+    conversation = commencer(dupont, lea)
+    codes = lambda compte: [c["code"] for c in compte.client.get(f"/api/conversations/{conversation['id']}/tout-faits").json()]  # noqa: E731
+
+    client_avant, prestataire_avant = codes(dupont), codes(lea)
+    en_route_trop_tot = envoyer(lea, conversation["id"], "en_route")
+    reserver(dupont, lea, a(MARDI, 10))
+
+    assert {"contact", "disponible", "deplacement", "devis", "merci"} <= set(client_avant)
+    assert "photos" not in client_avant and "donner_telephone" not in client_avant  # une réponse ne s'envoie pas seule
+    assert {"contact", "photos", "details", "merci"} <= set(prestataire_avant) and "devis" not in prestataire_avant
+    assert "en_route" not in prestataire_avant and "en_route" in codes(lea)
+    assert en_route_trop_tot.status_code == 400 and "rendez-vous ensemble" in en_route_trop_tot.json()["detail"]
+
+
+def test_question_puis_reponse_en_un_clic_et_compteur_rouge(lea, dupont) -> None:
+    conversation = commencer(dupont, lea)
+    envoi = envoyer(dupont, conversation["id"], "deplacement")
+    question = envoi.json()["messages"][0]
+    avant = lea.client.get("/api/moi/conversations/non-lues").json()["nombre"]
+    vue_par_lea = lire(lea, conversation["id"])["messages"][0]  # ouvrir = lire
+    apres = lea.client.get("/api/moi/conversations/non-lues").json()["nombre"]
+    deux_fois = envoyer(dupont, conversation["id"], "deplacement")
+    soi_meme = envoyer(dupont, conversation["id"], "oui_deplacement", question["id"])
+    mauvaise = envoyer(lea, conversation["id"], "oui_devis", question["id"])
+
+    reponse = envoyer(lea, conversation["id"], "oui_deplacement", question["id"])
+    encore = envoyer(lea, conversation["id"], "non_deplacement", question["id"])
+    fil = lire(dupont, conversation["id"])["messages"]
+
+    assert envoi.status_code == 201 and question["texte"] == "Vous déplacez-vous jusqu'à chez moi ?" and question["de_moi"]
+    assert question["reponses"] == []  # pas de boutons chez celui qui demande
+    assert [r["code"] for r in vue_par_lea["reponses"]] == ["oui_deplacement", "non_deplacement"]
+    assert (avant, apres) == (1, 0)
+    assert deux_fois.status_code == 400 and "attendez la réponse" in deux_fois.json()["detail"]
+    assert soi_meme.status_code == 400 and mauvaise.status_code == 400
+    assert reponse.status_code == 201 and encore.status_code == 400 and "déjà répondu" in encore.json()["detail"]
+    assert [(m["de_moi"], m["texte"]) for m in fil] == [(True, "Vous déplacez-vous jusqu'à chez moi ?"),
+                                                        (False, "Oui, je me déplace chez vous.")]
+    assert fil[0]["repondu"] is True and fil[0]["lu"] is True
+    assert envoyer(dupont, conversation["id"], "deplacement").status_code == 201  # répondue : on peut redemander
+
+
+def test_donner_son_contact_visible_3_mois(lea, dupont, base: Session) -> None:
+    conversation = commencer(dupont, lea)
+    question = envoyer(dupont, conversation["id"], "contact").json()["messages"][0]
+    base.execute(text("UPDATE compte SET telephone = NULL WHERE id = :id"), {"id": lea.id})
+    base.commit()
+    sans_numero = envoyer(lea, conversation["id"], "donner_telephone", question["id"])
+    base.execute(text("UPDATE compte SET telephone = '0612345678' WHERE id = :id"), {"id": lea.id})
+    base.commit()
+
+    donne = envoyer(lea, conversation["id"], "donner_telephone", question["id"])
+    chez_dupont = lire(dupont, conversation["id"])["messages"][1]
+    base.execute(text("UPDATE message SET cree_le = cree_le - interval '91 days' WHERE repond_a_id = :q"), {"q": question["id"]})
+    base.commit()
+    plus_tard = lire(dupont, conversation["id"])["messages"][1]
+
+    assert sans_numero.status_code == 400 and "Mes informations" in sans_numero.json()["detail"]
+    assert donne.status_code == 201 and chez_dupont["texte"] == "Voici mon téléphone." and chez_dupont["coordonnee"] == "0612345678"
+    assert plus_tard["coordonnee"] is None
+
+
+def test_refuser_de_donner_son_contact(lea, dupont) -> None:
+    conversation = commencer(dupont, lea)
+    question = envoyer(lea, conversation["id"], "contact").json()["messages"][0]  # le prestataire demande aussi
+
+    refus = envoyer(dupont, conversation["id"], "refuser_contact", question["id"])
+
+    assert refus.status_code == 201
+    assert lire(lea, conversation["id"])["messages"][1]["texte"] == "Je préfère ne pas donner mes coordonnées pour l'instant."
+    assert lire(lea, conversation["id"])["messages"][1]["coordonnee"] is None
+
+
+# ---------- Anciens messages libres (écrits avant le lot 19.2 : toujours lisibles) ----------
+
+
+def test_anciennes_photos_vues_par_les_deux_seulement(lea, dupont, fabrique_compte) -> None:
     conversation = commencer(dupont, lea)
     photo = lambda n: (f"fuite{n}.jpg", JPG + bytes([n]), "image/jpeg")  # noqa: E731
 
-    seule = ecrire(dupont, conversation["id"], "", [photo(1), photo(2)])  # des photos sans texte : accepté
-    six = ecrire(dupont, conversation["id"], "Voilà", [photo(n) for n in range(10, 16)])
-    pdf = ecrire(dupont, conversation["id"], "Voilà", [("devis.pdf", PDF, "application/pdf")])
-    message = seule.json()["messages"][0]
+    seule = ancien(dupont, conversation["id"], "", [photo(1), photo(2)])  # des photos sans texte
+    message = seule["messages"][0]
 
-    assert seule.status_code == 201 and message["nombre_photos"] == 2 and seule.json()["apercu"] == "Photo"
-    assert six.status_code == 400 and "5 photos" in six.json()["detail"] and pdf.status_code == 400
+    assert message["nombre_photos"] == 2 and seule["apercu"] == "Photo"
     assert lea.client.get(f"/api/messages/{message['id']}/photos/2").content == JPG + bytes([2])
     assert fabrique_compte().client.get(f"/api/messages/{message['id']}/photos/1").status_code == 404
     assert dupont.client.get(f"/api/messages/{message['id']}/photos/3").status_code == 404
@@ -152,7 +226,7 @@ def test_photos_cinq_au_plus_vues_par_les_deux_seulement(lea, dupont, fabrique_c
 
 def test_coordonnees_masquees_puis_visibles_apres_la_reservation(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(lea, conversation["id"], "Appelez-moi au 06 12 34 56 78 ou écrivez à lea@exemple.fr, merci")
+    ancien(lea, conversation["id"], "Appelez-moi au 06 12 34 56 78 ou écrivez à lea@exemple.fr, merci")
 
     avant = lire(dupont, conversation["id"])
     apercu_avant = dupont.client.get("/api/moi/conversations").json()[0]["apercu"]
@@ -181,7 +255,7 @@ def test_masquer_les_formes_courantes() -> None:
 def test_mail_seulement_si_pas_lu_au_bout_de_15_minutes(lea, dupont, base: Session, mails_envoyes) -> None:
     recus = lambda: [m for m in mails_envoyes if m["a"] == lea.email and "vous a écrit" in m["sujet"]]  # noqa: E731
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Bonjour, êtes-vous libre samedi ?")
+    ancien(dupont, conversation["id"], "Bonjour, êtes-vous libre samedi ?")
     maintenant = datetime.now(UTC)
 
     messagerie.prevenir_par_mail(base, maintenant)
@@ -201,18 +275,18 @@ def test_pas_de_mail_si_le_message_est_lu_ni_deux_dans_l_heure(lea, dupont, base
     # (la base de test contient aussi les conversations des autres tests : on compte les mails reçus par Léa)
     recus = lambda: len([m for m in mails_envoyes if m["a"] == lea.email and "vous a écrit" in m["sujet"]])  # noqa: E731
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Bonjour")
+    envoyer(dupont, conversation["id"], "merci")
     lire(lea, conversation["id"])  # Léa lit tout de suite
     vieillir(base, conversation["id"], 20)
     messagerie.prevenir_par_mail(base, datetime.now(UTC))
     lu = recus()
 
-    ecrire(dupont, conversation["id"], "Vous êtes là ?")
+    envoyer(dupont, conversation["id"], "bien_recu")
     vieillir(base, conversation["id"], 20)
     messagerie.prevenir_par_mail(base, datetime.now(UTC))
     base.commit()
     premier = recus()
-    ecrire(dupont, conversation["id"], "Allô ?")
+    envoyer(dupont, conversation["id"], "merci")
     vieillir(base, conversation["id"], 20)
     messagerie.prevenir_par_mail(base, datetime.now(UTC))
     dans_l_heure = recus()
@@ -232,7 +306,7 @@ def supprimer(compte, message_id: int):
 def test_supprimer_mon_message_chez_les_deux(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
     photo = ("evier.jpg", JPG + bytes([7]), "image/jpeg")
-    message = ecrire(dupont, conversation["id"], "Je passe demain à 9h", [photo]).json()["messages"][0]
+    message = ancien(dupont, conversation["id"], "Je passe demain à 9h", [photo])["messages"][0]
 
     reponse = supprimer(dupont, message["id"])
     chez_lea = lire(lea, conversation["id"])["messages"][0]
@@ -249,7 +323,7 @@ def test_supprimer_mon_message_chez_les_deux(lea, dupont) -> None:
 
 def test_on_ne_supprime_que_ses_propres_messages(lea, dupont, fabrique_compte, base: Session) -> None:
     conversation = commencer(dupont, lea)
-    message = ecrire(dupont, conversation["id"], "Bonjour Léa").json()["messages"][0]
+    message = ancien(dupont, conversation["id"], "Bonjour Léa")["messages"][0]
     information = messagerie.informer(base, base.get_one(messagerie.Conversation, conversation["id"]), lea.id,
                                       "Essai Z. a refusé la proposition", datetime.now(UTC))
     base.commit()
@@ -266,7 +340,7 @@ def test_on_ne_supprime_que_ses_propres_messages(lea, dupont, fabrique_compte, b
 def test_un_vieux_message_se_supprime_aussi(lea, dupont, base: Session) -> None:
     """À tout moment (choix de Raphael) : même 6 mois après."""
     conversation = commencer(dupont, lea)
-    message = ecrire(dupont, conversation["id"], "Vous êtes une radine").json()["messages"][0]
+    message = ancien(dupont, conversation["id"], "Vous êtes une radine")["messages"][0]
     vieillir(base, conversation["id"], 60 * 24 * 180)
 
     assert supprimer(dupont, message["id"]).status_code == 200
@@ -275,7 +349,7 @@ def test_un_vieux_message_se_supprime_aussi(lea, dupont, base: Session) -> None:
 def test_message_supprime_ni_compte_rouge_ni_mail(lea, dupont, base: Session, mails_envoyes) -> None:
     recus = lambda: len([m for m in mails_envoyes if m["a"] == lea.email and "vous a écrit" in m["sujet"]])  # noqa: E731
     conversation = commencer(dupont, lea)
-    message = ecrire(dupont, conversation["id"], "Oups, pas pour vous").json()["messages"][0]
+    message = ancien(dupont, conversation["id"], "Oups, pas pour vous")["messages"][0]
     supprimer(dupont, message["id"])
     vieillir(base, conversation["id"], 20)
 
@@ -287,7 +361,7 @@ def test_message_supprime_ni_compte_rouge_ni_mail(lea, dupont, base: Session, ma
 
 def test_l_administrateur_lit_encore_un_message_supprime_si_signale(lea, dupont, fabrique_compte) -> None:
     conversation = commencer(dupont, lea)
-    message = ecrire(lea, conversation["id"], "Vous êtes une radine").json()["messages"][0]
+    message = ancien(lea, conversation["id"], "Vous êtes une radine")["messages"][0]
     supprimer(lea, message["id"])
     dupont.client.post(f"/api/conversations/{conversation['id']}/signaler", json={"motif": "Il m'a insultée puis effacé"})
 
@@ -298,7 +372,7 @@ def test_l_administrateur_lit_encore_un_message_supprime_si_signale(lea, dupont,
 
 def test_message_supprime_dans_telecharger_mes_donnees(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
-    message = ecrire(lea, conversation["id"], "Je passe à 9h").json()["messages"][0]
+    message = ancien(lea, conversation["id"], "Je passe à 9h")["messages"][0]
     supprimer(lea, message["id"])
 
     chez_lea = lea.client.get("/api/moi/donnees").json()["conversations"][0]["messages"][0]
@@ -314,20 +388,20 @@ def test_message_supprime_dans_telecharger_mes_donnees(lea, dupont) -> None:
 def test_bloquer_arrete_les_messages_dans_les_deux_sens(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
     bloquee = dupont.client.post(f"/api/conversations/{conversation['id']}/bloquer").json()
-    de_lea = ecrire(lea, conversation["id"], "Bonjour")
-    de_dupont = ecrire(dupont, conversation["id"], "Bonjour")
+    de_lea = envoyer(lea, conversation["id"], "merci")
+    de_dupont = envoyer(dupont, conversation["id"], "merci")
     par_l_autre = lea.client.post(f"/api/conversations/{conversation['id']}/debloquer")
     debloquee = dupont.client.post(f"/api/conversations/{conversation['id']}/debloquer").json()
 
     assert bloquee["bloquee"] is True and bloquee["bloquee_par_moi"] is True
     assert de_lea.status_code == 400 and de_dupont.status_code == 400 and "bloquée" in de_lea.json()["detail"]
     assert par_l_autre.status_code == 403 and debloquee["bloquee"] is False
-    assert ecrire(lea, conversation["id"], "Bonjour").status_code == 201
+    assert envoyer(lea, conversation["id"], "merci").status_code == 201
 
 
 def test_l_administrateur_ne_lit_qu_une_conversation_signalee(lea, dupont, fabrique_compte, mails_envoyes) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(lea, conversation["id"], "Payez-moi 50 € avant que je vienne, au 06 12 34 56 78")
+    ancien(lea, conversation["id"], "Payez-moi 50 € avant que je vienne, au 06 12 34 56 78")
     admin = fabrique_compte(administrateur=True)
     adresse = f"/api/admin/conversations/{conversation['id']}"
 
@@ -354,7 +428,7 @@ def test_l_administrateur_ne_lit_qu_une_conversation_signalee(lea, dupont, fabri
 
 def test_un_prestataire_signale_un_client(lea, dupont, fabrique_compte, mails_envoyes) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Vous venez gratuitement, sinon je mets un mauvais avis")
+    ancien(dupont, conversation["id"], "Vous venez gratuitement, sinon je mets un mauvais avis")
     lea.client.post(f"/api/conversations/{conversation['id']}/signaler", json={"motif": "Le client me menace d'un mauvais avis"})
     admin = fabrique_compte(administrateur=True)
 
@@ -372,7 +446,7 @@ def test_un_prestataire_signale_un_client(lea, dupont, fabrique_compte, mails_en
 
 def test_conversation_effacee_apres_3_ans_sans_message(lea, dupont, base: Session) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Bonjour", [("a.jpg", JPG, "image/jpeg")])
+    ancien(dupont, conversation["id"], "Bonjour", [("a.jpg", JPG, "image/jpeg")])
     maintenant = datetime.now(UTC)
 
     trop_tot = messagerie.effacer_les_anciennes(base, maintenant + reglages.MESSAGE_CONSERVATION - timedelta(days=1))
@@ -386,11 +460,11 @@ def test_conversation_effacee_apres_3_ans_sans_message(lea, dupont, base: Sessio
 
 def test_compte_ferme_les_messages_restent_sans_le_nom(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Bonjour, merci pour tout")
+    ancien(dupont, conversation["id"], "Bonjour, merci pour tout")
     dupont.client.post("/api/moi/fermer", json={"mot_de_passe": MOT_DE_PASSE_TEST})
 
     vue = lire(lea, conversation["id"])
-    refus = ecrire(lea, conversation["id"], "Au revoir")
+    refus = envoyer(lea, conversation["id"], "merci")
 
     assert vue["avec"] == "Personne ayant quitté rafals" and vue["messages"][0]["texte"] == "Bonjour, merci pour tout"
     assert refus.status_code == 400 and "a quitté rafals" in refus.json()["detail"]
@@ -398,7 +472,7 @@ def test_compte_ferme_les_messages_restent_sans_le_nom(lea, dupont) -> None:
 
 def test_mes_conversations_dans_telecharger_mes_donnees(lea, dupont) -> None:
     conversation = commencer(dupont, lea)
-    ecrire(dupont, conversation["id"], "Bonjour, êtes-vous libre samedi ?")
+    ancien(dupont, conversation["id"], "Bonjour, êtes-vous libre samedi ?")
 
     donnees = dupont.client.get("/api/moi/donnees").json()
 

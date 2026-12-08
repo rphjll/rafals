@@ -22,14 +22,29 @@ export interface ConversationResumee {
 export interface MessageVisible {
   id: number
   de_moi: boolean
-  /** « information » : une ligne écrite par rafals (ex. « Marie D. a refusé la proposition de 35,00 € ») */
-  genre: 'texte' | 'information'
+  /** « information » : une ligne écrite par rafals (ex. « Marie D. a refusé la proposition de 35,00 € ») ;
+   *  « tout_fait » : un message choisi dans la liste (lot 19.2) ; « texte » : un ancien message libre */
+  genre: 'texte' | 'information' | 'tout_fait'
   texte: string
   cree_le: string
   lu: boolean
   nombre_photos: number
   /** Supprimé par son auteur (clic droit ou appui long › Supprimer) : texte « Message supprimé », plus de photo */
   supprime: boolean
+  /** Lot 19.2 : le code du message tout fait (ex. « contact ») */
+  code: string | null
+  /** Téléphone ou e-mail donné en réponse à « contact », affiché 3 mois */
+  coordonnee: string | null
+  /** Une question de l'autre encore sans réponse : les boutons pour répondre en un clic */
+  reponses: ChoixToutFait[]
+  /** Une question qui a déjà sa réponse */
+  repondu: boolean
+}
+
+/** Un message tout fait proposé, ex. { code: 'contact', texte: 'Pouvez-vous me donner votre contact… ?' } */
+export interface ChoixToutFait {
+  code: string
+  texte: string
 }
 
 export interface ConversationVisible extends ConversationResumee {

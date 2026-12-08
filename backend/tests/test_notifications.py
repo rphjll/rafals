@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app import config
 from tests.conftest import MOT_DE_PASSE_TEST
 from tests.test_demandes import pelouse, publier
-from tests.test_messagerie import commencer, ecrire
+from tests.test_messagerie import commencer, envoyer
 from tests.test_prestataires import fabrique_prestataire, metiers  # noqa: F401 (fixtures)
 from tests.test_propositions import accepter, fuite, proposition_de_karim  # noqa: F401 (fixtures)
 
@@ -70,7 +70,7 @@ def test_message_et_proposition(fabrique_prestataire, fuite, notifications_envoy
 
     proposition = proposition_de_karim(karim, fuite)
     conversation = proposition["conversation_id"]
-    ecrire(fuite, conversation, "Bonjour, vous passez par le garage ?")
+    envoyer(fuite, conversation, "deplacement")
     accepter(fuite, proposition["id"])
 
     pour_dupont = notifications_envoyees.pour(fuite.id)
@@ -79,7 +79,7 @@ def test_message_et_proposition(fabrique_prestataire, fuite, notifications_envoy
     assert any(t.endswith("vous fait une proposition") for t in pour_dupont)
     # Le message n'est jamais recopié, ni le nom complet
     ecrit = next(n for n in notifications_envoyees.envoyees if n["compte_id"] == karim.id and n["texte"].endswith("vous a écrit"))
-    assert "garage" not in ecrit["texte"] and ecrit["lien"] == f"/messages/{conversation}"
+    assert "déplacez" not in ecrit["texte"] and ecrit["lien"] == f"/messages/{conversation}"
     assert any(t.startswith(ecrit["texte"].split(" vous")[0] + " a accepté votre proposition") for t in pour_karim)
 
 
@@ -91,7 +91,7 @@ def test_appareil_disparu_et_compte_ferme(fabrique_compte, fabrique_prestataire,
     notifications_envoyees.disparues.add(f"https://zztest.example.com/push/{karim.id}-1")
 
     conversation = commencer(dupont, karim)["id"]
-    ecrire(dupont, conversation, "Bonjour")
+    envoyer(dupont, conversation, "merci")
     reste_a_karim = appareils(base, karim)
     ferme = dupont.client.post("/api/moi/fermer", json={"mot_de_passe": MOT_DE_PASSE_TEST})
 

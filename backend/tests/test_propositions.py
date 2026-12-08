@@ -96,8 +96,8 @@ def test_repondre_ouvre_la_conversation_une_seule_fois(fabrique_prestataire, fui
     assert [d["id"] for d in fuite.client.get(f"/api/conversations/{conversation}/demandes").json()] == [fuite.demande]
     assert karim.client.get(f"/api/conversations/{conversation}/demandes").json()[0]["titre"] == "Fuite sous l'évier"
     assert fabrique_prestataire().client.get(f"/api/conversations/{conversation}/demandes").status_code == 404
-    # Il peut maintenant écrire à la cliente, sans rendez-vous ni devis
-    assert karim.client.post(f"/api/conversations/{conversation}/messages", data={"texte": "Bonjour, le siphon est en PVC ?"}).status_code == 201
+    # Il peut maintenant écrire à la cliente, sans rendez-vous ni devis (message tout fait, lot 19.2)
+    assert karim.client.post(f"/api/conversations/{conversation}/tout-faits", json={"code": "photos"}).status_code == 201
 
 
 def test_pas_de_reponse_a_sa_propre_demande(fabrique_prestataire, metiers) -> None:  # noqa: F811
@@ -380,7 +380,7 @@ def test_conversation_de_3_ans_videe_mais_gardee_avec_sa_proposition(fabrique_pr
     karim = fabrique_prestataire()
     proposition = proposition_de_karim(karim, fuite)
     conversation = proposition["conversation_id"]
-    karim.client.post(f"/api/conversations/{conversation}/messages", data={"texte": "Bonjour, le siphon est en PVC ?"})
+    karim.client.post(f"/api/conversations/{conversation}/tout-faits", json={"code": "details"})
     dans_3_ans = datetime.now(UTC) + reglages.MESSAGE_CONSERVATION + timedelta(days=1)
 
     premier_passage = messagerie.effacer_les_anciennes(base, dans_3_ans)
