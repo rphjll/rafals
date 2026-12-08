@@ -91,7 +91,7 @@ Le nom et l'adresse du client sont recopiés sur la facture au moment où elle e
 
 ### Fermeture des comptes — DÉCIDÉ
 - **Un compte prestataire n'est jamais fermé automatiquement** après 3 ans d'inactivité ; seulement à sa demande.
-  - Aujourd'hui (DÉJÀ DÉVELOPPÉ) : la tâche quotidienne ne ferme pas un prestataire **en activité** ; elle pourrait fermer un compte dont l'activité est en pause ou arrêtée. **À corriger** par un futur lot.
+  - Aujourd'hui (DÉJÀ DÉVELOPPÉ) : la tâche quotidienne ne ferme pas un prestataire **en activité** ; elle pourrait fermer un compte dont l'activité est en pause ou arrêtée. **Corrigé au lot 19.16 (08/12/2026)** : tout compte qui a un profil prestataire, quel que soit son état, n'est ni prévenu ni fermé automatiquement.
   - **À DÉCIDER** : la fermeture automatique après 3 ans **des comptes seulement clients** est-elle gardée ? (La décision du 03/12/2026 ne parle que des prestataires ; la règle des 3 ans venait de la CNIL.)
     - **TRANCHÉ par Raphael le 03/12/2026 : « Fermer après 3 ans »** pour les comptes **seulement clients** (règle actuelle gardée : mail à 3 ans, fermeture 30 jours après). Tout compte qui a un profil prestataire, même en pause ou arrêté, n'est **jamais** fermé automatiquement. Ex. M. Petit, client, sans connexion depuis janvier 2027 → mail en janvier 2030, fermé en février 2030 ; Karim, prestataire en pause depuis 2027 → jamais fermé automatiquement.
 - La fermeture est **bloquée tant que quelque chose reste à régler**. Liste examinée par Claude :
@@ -101,8 +101,8 @@ Le nom et l'adresse du client sont recopiés sur la facture au moment où elle e
 | Rendez-vous confirmé à venir ou en cours | Oui (client et « Arrêter mon activité ») | — |
 | Devis accepté, travaux non terminés, solde dû | Oui pour « accepté » et « terminé non payé » (`RM-DEVIS.md`) | Solde dû après la fin |
 | Réclamation ou litige en cours | Non (réclamations pas construites) | Aucun dossier ouvert, ni chez le service externe |
-| Paiement en attente (pas encore versé) | Non | Aucun paiement « payé » non versé (48 h) |
-| Remboursement à faire ou échoué | Non | Aucun remboursement en attente |
+| Paiement en attente (pas encore versé) | **Oui depuis le lot 19.16 (08/12/2026)** : paiement par carte « payé », ni versé ni remboursé, d'un rendez-vous ou d'un devis où le compte est client ou prestataire → « Un paiement par carte n'est pas encore terminé (versement au prestataire ou remboursement en cours, 48 h environ) : réessayez dans quelques jours. » | — |
+| Remboursement à faire ou échoué | **Oui** (même contrôle : un remboursement en attente laisse le paiement « payé ») | Remboursement échoué : avec 17.5 |
 | Contestation bancaire non résolue | Non (pas construit) | Aucune contestation ouverte (elles peuvent arriver ~120 jours après le paiement : à étudier) |
 | Facture ou document encore à établir | Non | Tous les documents créés |
 | Commission de rafals due | Non | Facture de commission du mois en cours établie et payée |

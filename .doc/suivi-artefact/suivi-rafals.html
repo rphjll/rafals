@@ -52,17 +52,25 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 05/12/2026. 124 lots, du niveau 0 au niveau 19, et 18 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 08/12/2026. 124 lots, du niveau 0 au niveau 19, et 20 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="53 faits, 43 à vérifier, 0 en cours, 46 à faire">
-    <span class="fait" style="width:37.32394366197183%"></span><span class="verifier" style="width:30.28169014084507%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:32.3943661971831%"></span>
+  <div class="barre" role="img" aria-label="53 faits, 48 à vérifier, 0 en cours, 43 à faire">
+    <span class="fait" style="width:36.80555555555556%"></span><span class="verifier" style="width:33.33333333333333%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:29.86111111111111%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
-    <button type="button" data-f="tout" aria-pressed="true">Tout <b>142</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>46</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>43</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
+    <button type="button" data-f="tout" aria-pressed="true">Tout <b>144</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>43</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>48</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">rafals gratuit et rafals prémium</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 08/12/2026 : « oe voila peut on le mettree en place » (chaque prestataire choisit sa formule, retour au gratuit permis), puis « le payement doit etre dans le gratuit facturation automatique enfin tout ce qu’il y a dans argent ». Fait le 08/12/2026 : schema_v42 (formule du prestataire, 32 prestataires passés en prémium), « Paramètres › Ma formule », cadenas prémium sur Mes clients, encaissé et TVA, carte de visite, URSSAF, ⚡ immédiat ; carte, devis et factures dans le gratuit ; interrupteur PREMIUM_OUVERT. 67 tests passent. Puis : aucune commission en gratuit, 5 % en prémium ; création d’auto-entreprise en prémium ; « Vous recevrez … » sous les prix ; tableau comparatif des formules.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Trouver plus simple, façon Getaround</span><span class="type">Écrans</span><p>Demande du 08/12/2026 : « améliore moi la page trouver qui bug […] les ronds on sais pas trop ce que c […] fait un peu comme getarond ». Fait le 08/12/2026 : « Quoi ? » + « Où ? » en haut, un seul bouton [Filtres], cartes avec le prix en bas à droite, clic = la fiche, le plan ne bouge plus au survol, plus de ronds à chiffres ni de cercles, légende Professionnel / Particulier. Aucune table ni serveur touchés.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">—</td>
   <td><span class="titre">Documentation mise à jour (décisions du 03/12)</span><span class="type">Documentation</span><p>Demande du 03/12/2026 : mettre toute la documentation à jour avec les nouvelles décisions (demandes publiques, messagerie sans texte libre, commission mensuelle, réclamations, IA, sécurité, avis, promotions, agences). Fait : audit (révision 3, § 18 et 19) et sa copie en ligne, présentation, suivis, 17 règles, 3 nouvelles règles (IA, promotions, notifications), 22 fiches d’écran, niveau 19. Aucun code, aucune configuration, aucune base modifiés. À relire par Raphael.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
@@ -606,14 +614,14 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">19.8</td>
   <td><span class="titre">Double authentification, mot de passe et e-mail</span><span class="type">Base + Serveur + Écrans</span><p><b>Double authentification</b> par défaut ; changer son mot de passe et son e-mail une fois connecté ; e-mail à chaque nouvel appareil</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.9</td>
-  <td><span class="titre">Récupérer son compte sans e-mail</span><span class="type">Règles</span><p><b>Récupérer son compte sans accès à l'e-mail</b> (à la manière de Google, sans SMS ni codes)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+  <td><span class="titre">Récupérer son compte sans e-mail</span><span class="type">Base + Serveur + Écrans</span><p><b>Récupérer son compte sans accès à l'e-mail</b> : adresse de secours (sans SMS ni codes)</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">19.10</td>
   <td><span class="titre">Avis : fils de réponses, vraie moyenne</span><span class="type">Base + Serveur + Écrans</span><p><b>Avis</b> : réponses en fils, « Avis supprimé », plus de signalement, vraie moyenne sans avis fictifs, nouveau message d'injure (<code>RM-AVIS.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">19.11</td>
   <td><span class="titre">Pastilles de comportement</span><span class="type">Serveur + Écrans</span><p><b>Pastilles de comportement</b> positives (prestataires et clients)</p></td>
@@ -634,10 +642,10 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">19.15</td>
   <td><span class="titre">Téléphone et e-mail publics au choix</span><span class="type">Base + Serveur + Écrans</span><p><b>Coordonnées publiques au choix du prestataire</b> (téléphone, e-mail)</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.16</td>
-  <td><span class="titre">Fermeture des comptes</span><span class="type">Serveur + Écrans</span><p><b>Fermeture des comptes</b> : jamais automatique pour un prestataire ; bloquée tant que quelque chose reste à régler (<code>RM-CLIENTS.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td><span class="titre">Fermeture des comptes</span><span class="type">Serveur</span><p><b>Fermeture des comptes</b> : jamais automatique pour un prestataire ; bloquée tant que quelque chose reste à régler (<code>RM-CLIENTS.md</code>)</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">19.17</td>
   <td><span class="titre">Écrans d’administration manquants</span><span class="type">Écrans</span><p><b>Écrans d'administration</b> manquants : journal, conversations signalées, retours, alertes IA, fiches de comptes, demandes et réservations, statistiques (<code>RM-ADMINISTRATION.md</code>)</p></td>

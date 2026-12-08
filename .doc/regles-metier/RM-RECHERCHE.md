@@ -49,7 +49,7 @@ Comment un client trouve un prestataire : un métier + une ville, et l'ordre des
 - Exemple : « plombier + Talence » → 1) Sophie 4,8 ★ (12 avis) ; 2) Marc 4,2 ★ (30 avis) ; 3) Karim, badge « Nouveau sur rafals ».
 **Pourquoi :** Karim reste visible sans passer devant ceux qui ont fait leurs preuves.
 
-## La note ET le nombre d'avis comptent (décidé le 30/09/2026)
+## La note ET le nombre d'avis comptent (décidé le 30/09/2026 ; **REMPLACÉ au lot 19.10** par la vraie moyenne, voir « Décisions de Raphael du 03/12/2026 » plus bas)
 Réponse de Raphael, mot pour mot : « faudra faire plein de calcules pour savoir qui est premier mais ou c'est en fonction des 2 mais dans l'exemple c sophie qui est devant mais faudra faire des calcules ».
 Calcul proposé par Claude et validé (« note pondérée ») : **note de classement = (somme des notes reçues + 5 avis fictifs à 4 ★) ÷ (nombre d'avis + 5)** ; le 5 et le 4 sont des réglages.
 - Julie, 1 avis à 5 ★ : (5 + 20) ÷ 6 = 4,17.
@@ -120,8 +120,10 @@ Remplace en partie le paragraphe précédent (« repère sur l'adresse ») :
 - « Disponible aujourd'hui / cette semaine » : au moins un créneau d'une heure libre dans le calendrier de son métier principal (lecture seule de l'agenda).
 
 ## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
-- **REMPLACÉ** : la note de classement pondérée « (somme + 5 avis fictifs à 4 ★) ÷ (nombre d'avis + 5) ». Désormais la moyenne utilise **seulement les vrais avis** ; à égalité : vraie note, puis nombre d'avis (`RM-AVIS.md`, 03/12/2026). Le code utilise encore les avis fictifs (`reglages.RECHERCHE_AVIS_FICTIFS`) : PRÉVU, NON DÉVELOPPÉ.
-- **À ÉTUDIER** : avec la vraie moyenne, un prestataire à 5,0 ★ sur 1 avis passe devant un autre à 4,9 ★ sur 80 avis. C'est la conséquence directe de la décision ; à montrer à Raphael avec des exemples réels avant de construire.
+- **REMPLACÉ** : la note de classement pondérée « (somme + 5 avis fictifs à 4 ★) ÷ (nombre d'avis + 5) ». Désormais la moyenne utilise **seulement les vrais avis** ; à égalité : vraie note, puis nombre d'avis (`RM-AVIS.md`, 03/12/2026). **Construit au lot 19.10 (08/12/2026)** : réglages `RECHERCHE_AVIS_FICTIFS` et `RECHERCHE_NOTE_FICTIVE` retirés ; `services/recherche.py`, `_cle_avis`.
+  - Ex. 1 : Julie (1 avis à 5 ★) passe devant Sophie (40 avis à 4,8 ★).
+  - Ex. 2 : Paul (3 avis à 5 ★) passe devant Julie (1 avis à 5 ★) : même note, plus d'avis.
+- **À VÉRIFIER par Raphael à l'écran** : avec la vraie moyenne, un prestataire à 5,0 ★ sur 1 avis passe devant un autre à 4,9 ★ sur 80 avis (conséquence directe de la décision, construite telle quelle).
 - Badge « Nouveau » gardé : il veut dire « aucun avis » (vérifié dans le code).
 - Pastilles de comportement positives : influence sur le classement À ÉTUDIER (`RM-AVIS.md`).
 - Agent côté client (recherche en langage naturel, comparaison, explications) : PRÉVU (`RM-IA.md` § 3.3).

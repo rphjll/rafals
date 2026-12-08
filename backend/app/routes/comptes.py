@@ -59,6 +59,7 @@ class CompteVisible(BaseModel):
     peut_reserver_ou_publier: bool
     prestataire_id: int | None  # rempli quand la personne propose ses services (lot 2.3)
     double_authentification: bool  # code par e-mail sur un appareil nouveau (lot 19.8, « Paramètres »)
+    email_secours: str | None  # adresse de secours confirmée (lot 19.9)
     photo_id: int | None  # photo de profil d'un prestataire, montrée dans l'en-tête à la place de l'initiale (08/12/2026)
 
     @classmethod
@@ -77,6 +78,7 @@ class CompteVisible(BaseModel):
             peut_reserver_ou_publier=droits.peut_reserver_ou_publier(db, compte, moment),
             prestataire_id=prestataire.id if prestataire else None,
             double_authentification=compte.double_authentification,
+            email_secours=compte.email_secours,
             photo_id=prestataire.photo_id if prestataire else None,
         )
 
@@ -229,6 +231,37 @@ def changer_email(donnees: ChangementEmail, db: Base, compte: CompteConnecte) ->
                                       maintenant=maintenant())
     db.commit()
     return Message(message="Un lien vient d'être envoyé à la nouvelle adresse : cliquez-le pour finir (valable 24 heures).")
+
+
+class AjoutEmailSecours(BaseModel):
+    mot_de_passe: str
+    adresse: str
+
+
+class MotDePasseSeul(BaseModel):
+    mot_de_passe: str
+
+
+@routeur.post("/moi/email-secours")
+def ajouter_email_secours(donnees: AjoutEmailSecours, db: Base, compte: CompteConnecte) -> Message:
+    service.ajouter_email_secours(db, compte, mot_de_passe=donnees.mot_de_passe, adresse=donnees.adresse,
+                                  maintenant=maintenant())
+    db.commit()
+    return Message(message="Un lien vient d'être envoyé à l'adresse de secours : cliquez-le pour finir (valable 24 heures).")
+
+
+@routeur.post("/moi/email-secours/retirer")
+def retirer_email_secours(donnees: MotDePasseSeul, db: Base, compte: CompteConnecte) -> CompteVisible:
+    service.retirer_email_secours(db, compte, mot_de_passe=donnees.mot_de_passe, maintenant=maintenant())
+    db.commit()
+    return CompteVisible.depuis(db, compte, maintenant())
+
+
+@routeur.post("/comptes/email-secours")
+def confirmer_email_secours(donnees: Jeton, db: Base) -> Message:
+    compte = service.confirmer_email_secours(db, donnees.jeton, maintenant())
+    db.commit()
+    return Message(message=f"C'est fait : {compte.email_secours} est votre adresse de secours.")
 
 
 @routeur.post("/comptes/changer-email")

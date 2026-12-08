@@ -1,4 +1,4 @@
-"""Miroir exact des tables compte, session, jeton_mail, appareil_reconnu, code_connexion (db/schema_v2.sql, v3, v6, v32, v39).
+"""Miroir exact des tables compte, session, jeton_mail, appareil_reconnu, code_connexion (db/schema_v2.sql, v3, v6, v32, v39, v40).
 Aucun calcul ici."""
 
 from datetime import date, datetime
@@ -33,6 +33,7 @@ class Compte(Base):
     abo_notif_nouveaute: Mapped[bool] = mapped_column(Boolean, server_default="true")
     abo_notif_retour: Mapped[bool] = mapped_column(Boolean, server_default="true")
     double_authentification: Mapped[bool] = mapped_column(Boolean, server_default="true")  # schema_v39
+    email_secours: Mapped[str | None] = mapped_column(Text)  # schema_v40, confirmée par lien
 
 
 class SessionConnexion(Base):

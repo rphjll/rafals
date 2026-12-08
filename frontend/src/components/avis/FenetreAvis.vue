@@ -48,7 +48,7 @@ async function publier() {
     afficherMessage(c.avis ? 'Votre avis est modifié.' : 'Merci : votre avis est publié.')
     emit('enregistre')
   } catch (e) {
-    erreur.value = messageErreur(e) // ex. « Votre avis semble injurieux : reformulez-le calmement… »
+    erreur.value = messageErreur(e) // ex. « Votre avis contient des mots injurieux. Veuillez modifier votre texte avant de le publier. »
   } finally {
     envoiEnCours.value = false
   }

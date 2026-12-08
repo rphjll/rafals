@@ -50,9 +50,7 @@ AGENDA_PAUSE_MAX_MINUTES = 180
 RESERVATION_DELAI_MIN_MAX_MINUTES = 7 * 24 * 60
 RESERVATION_DELAI_MAX_MAX_MOIS = 12
 
-# Recherche (RM-RECHERCHE.md, validé le 30/09/2026) : note pondérée = (somme + 5 × 4 ★) ÷ (nombre d'avis + 5)
-RECHERCHE_AVIS_FICTIFS = 5
-RECHERCHE_NOTE_FICTIVE = 4
+# Recherche (RM-RECHERCHE.md) : depuis le lot 19.10, la vraie moyenne des avis (plus d'avis fictifs, décision du 03/12/2026)
 RECHERCHE_RESULTATS_PAR_PAGE = 30
 RECHERCHE_METIERS_VOISINS = 5
 # « Trouver un prestataire » par service (RM-RECHERCHE § « Une rubrique par dossier », 07/10/2026)
@@ -200,6 +198,8 @@ APPAREIL_RECONNU_DUREE = timedelta(days=365)
 NOM_COOKIE_APPAREIL = "rafals_appareil"
 # Changer son adresse e-mail une fois connecté : lien envoyé à la nouvelle adresse
 LIEN_CHANGER_EMAIL_DUREE = timedelta(hours=24)
+# Adresse de secours (lot 19.9, décision de Raphael du 08/12/2026) : lien de confirmation envoyé à cette adresse
+LIEN_EMAIL_SECOURS_DUREE = timedelta(hours=24)
 
 # Messagerie (RM-MESSAGERIE.md, validé par Raphael le 04/10/2026)
 MESSAGE_TEXTE_MAX = 2000

@@ -174,7 +174,7 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
             <small class="doux">{{ prestataire.nombre_avis }} avis</small>
           </div>
           <div class="pp-liste">
-            <div v-for="a in avis.slice(0, nombreAffiches)" :key="a.id" class="avis"><AvisAffiche :avis="a" :nom-prestataire="prenom" /></div>
+            <div v-for="a in avis.slice(0, nombreAffiches)" :key="a.id" class="avis"><AvisAffiche :avis="a" /></div>
             <p v-if="!avis.length" class="doux">Pas encore d'avis : seuls les clients qui ont eu un rendez-vous peuvent en laisser un.</p>
             <button v-if="avis.length > nombreAffiches" type="button" class="btn btn-2 btn-petit" @click="nombreAffiches += AVIS_PAR_PAGE">Voir plus d'avis</button>
           </div>

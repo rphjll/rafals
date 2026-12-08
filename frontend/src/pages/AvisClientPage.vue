@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Page publique d'un client (.doc/ihm/RM-AVIS-CLIENTS-IHM.md ; RM-AVIS.md § « Notation dans les deux sens ») :
-// « Marie D. », membre depuis, sa moyenne, et les avis que des prestataires lui ont laissés. Jamais le nom complet, la
+// « Marie D. », membre depuis, sa moyenne, et les avis que des prestataires lui ont laissés, avec leurs fils de réponses
+// (lot 19.10 : tout compte vérifié peut répondre). Jamais le nom complet, la
 // ville, l'adresse, le téléphone ni le mail. La page demande aux moteurs de recherche de ne pas l'enregistrer.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -8,7 +9,8 @@ import { appelerServeur, messageErreur } from '../api'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppSection from '../components/ui/AppSection.vue'
-import { type ClientPublic, etoiles, texteNote } from '../outils/avis'
+import AvisAffiche from '../components/avis/AvisAffiche.vue'
+import { type ClientPublic, texteNote } from '../outils/avis'
 import AppInitiales from '../components/ui/AppInitiales.vue'
 
 const route = useRoute()
@@ -49,16 +51,7 @@ onBeforeUnmount(() => balise.remove())
       </AppSection>
       <AppSection titre="Les avis des prestataires">
         <ul v-if="client.avis.length" class="flex flex-col gap-4">
-          <li v-for="avis in client.avis" :key="avis.id" class="flex flex-col gap-1">
-            <span>
-              <b class="text-accent" :aria-label="`${avis.note} sur 5`">{{ etoiles(avis.note) }}</b>
-              <span class="text-[14px] text-texte-doux"> · {{ avis.auteur }} · {{ avis.mois }}</span>
-            </span>
-            <p class="whitespace-pre-line">{{ avis.texte }}</p>
-            <p v-if="avis.reponse" class="rounded-rafals bg-fond px-3 py-2 text-[14px]">
-              <b>Réponse de {{ client.nom }} :</b> {{ avis.reponse }}
-            </p>
-          </li>
+          <li v-for="avis in client.avis" :key="avis.id"><AvisAffiche :avis="avis" sorte="client" /></li>
         </ul>
         <p v-else class="text-texte-doux">Aucun avis pour l'instant.</p>
       </AppSection>

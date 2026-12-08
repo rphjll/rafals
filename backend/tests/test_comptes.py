@@ -593,3 +593,106 @@ def test_on_ne_prend_pas_l_adresse_d_un_autre_compte(client, mails_envoyes) -> N
     reponse = client.post("/api/moi/email", json={"mot_de_passe": MOT_DE_PASSE_TEST, "nouvel_email": paul})
 
     assert reponse.status_code == 409
+
+
+# ---------- Lot 19.9 : adresse de secours (décision de Raphael du 08/12/2026 : seul moyen de récupération) ----------
+
+
+def _ajouter_secours(client: TestClient, mails_envoyes, secours: str) -> None:
+    reponse = client.post("/api/moi/email-secours", json={"mot_de_passe": MOT_DE_PASSE_TEST, "adresse": secours})
+    assert reponse.status_code == 200, reponse.text
+    lien = next(m for m in reversed(mails_envoyes) if m["a"] == secours)
+    assert "/confirmer-email?secours=1&jeton=" in lien["texte"]
+    assert client.post("/api/comptes/email-secours", json={"jeton": jeton_du_mail(lien)}).status_code == 200
+
+
+def test_ajouter_une_adresse_de_secours(client, mails_envoyes, base: Session) -> None:
+    email, secours = email_essai(), email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+
+    faux = client.post("/api/moi/email-secours", json={"mot_de_passe": "mauvais", "adresse": secours})
+    la_meme = client.post("/api/moi/email-secours", json={"mot_de_passe": MOT_DE_PASSE_TEST, "adresse": email})
+    reponse = client.post("/api/moi/email-secours", json={"mot_de_passe": MOT_DE_PASSE_TEST, "adresse": secours})
+
+    assert faux.status_code == 400 and la_meme.status_code == 400
+    assert reponse.status_code == 200
+    assert client.get("/api/moi").json()["email_secours"] is None  # rien avant le clic
+    prevenu = next(m for m in mails_envoyes if m["a"] == email and "secours" in m["sujet"])
+    assert "•••@example.com" in prevenu["texte"]
+    lien = next(m for m in mails_envoyes if m["a"] == secours)
+    assert client.post("/api/comptes/email-secours", json={"jeton": jeton_du_mail(lien)}).status_code == 200
+    assert client.get("/api/moi").json()["email_secours"] == secours
+    note = base.execute(text("SELECT apres FROM journal_action WHERE action = 'email_secours' AND apres->>'email_secours' = :e"),
+                        {"e": secours}).scalar_one()
+    assert note == {"email_secours": secours}
+
+
+def test_mot_de_passe_oublie_avec_l_adresse_de_secours(client, mails_envoyes) -> None:
+    # Julie n'a plus accès à son adresse principale : elle tape son adresse de secours, le lien y arrive
+    email, secours = email_essai(), email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+    _ajouter_secours(client, mails_envoyes, secours)
+    mails_avant = len(mails_envoyes)
+
+    client.post("/api/mot-de-passe/oubli", json={"email": secours.upper()})
+
+    nouveaux = mails_envoyes[mails_avant:]
+    assert sorted(m["a"] for m in nouveaux) == sorted([email, secours])  # aux deux adresses
+    lien = next(m for m in nouveaux if m["a"] == secours)
+    assert client.post("/api/mot-de-passe/nouveau", json={"jeton": jeton_du_mail(lien), "mot_de_passe": "marmotte"}).status_code == 200
+    assert connexion(client, email, "marmotte").status_code == 200
+
+
+def test_le_code_de_connexion_part_aussi_a_l_adresse_de_secours(client, mails_envoyes, monkeypatch) -> None:
+    from app import reglages
+    from app.main import app
+
+    email, secours = email_essai(), email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+    _ajouter_secours(client, mails_envoyes, secours)
+    client.post("/api/moi/double-authentification", json={"active": True})
+    ami = TestClient(app)
+
+    attente = connexion(ami, email).json()["attente"]
+
+    code = next(m for m in reversed(mails_envoyes) if m["a"] == secours)
+    assert "code de connexion" in code["sujet"]
+    assert ami.post("/api/connexion/code", json={"attente": attente, "code": _code_du_mail(code)}).status_code == 200
+
+
+def test_retirer_l_adresse_de_secours(client, mails_envoyes) -> None:
+    email, secours = email_essai(), email_essai()
+    reponse_inscription(client, email)
+    connexion(client, email)
+    _ajouter_secours(client, mails_envoyes, secours)
+
+    faux = client.post("/api/moi/email-secours/retirer", json={"mot_de_passe": "mauvais"})
+    bon = client.post("/api/moi/email-secours/retirer", json={"mot_de_passe": MOT_DE_PASSE_TEST})
+
+    assert faux.status_code == 400
+    assert bon.status_code == 200 and bon.json()["email_secours"] is None
+    assert mails_envoyes[-1]["a"] == email and mails_envoyes[-1]["sujet"] == "rafals : adresse de secours retirée"
+    mails_avant = len(mails_envoyes)
+    client.post("/api/mot-de-passe/oubli", json={"email": secours})
+    assert len(mails_envoyes) == mails_avant  # l'ancienne adresse de secours ne sert plus
+
+
+def test_une_adresse_ne_sert_qu_a_un_compte(client, mails_envoyes) -> None:
+    marie, paul, secours = email_essai(), email_essai(), email_essai()
+    reponse_inscription(client, paul)
+    reponse_inscription(client, marie)
+    connexion(client, marie)
+    _ajouter_secours(client, mails_envoyes, secours)
+
+    principale_de_paul = client.post("/api/moi/email-secours", json={"mot_de_passe": MOT_DE_PASSE_TEST, "adresse": paul})
+    client.post("/api/deconnexion")
+    connexion(client, paul)
+    secours_de_marie = client.post("/api/moi/email-secours", json={"mot_de_passe": MOT_DE_PASSE_TEST, "adresse": secours})
+    devenir_principale = client.post("/api/moi/email", json={"mot_de_passe": MOT_DE_PASSE_TEST, "nouvel_email": secours})
+
+    assert principale_de_paul.status_code == 409
+    assert secours_de_marie.status_code == 409
+    assert devenir_principale.status_code == 409

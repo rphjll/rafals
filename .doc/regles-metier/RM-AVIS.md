@@ -1,6 +1,6 @@
 # Règle métier — Avis (sujet 09)
 
-> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
+> ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. **Construites au lot 19.10 (08/12/2026)**, sauf les pastilles de comportement (lot 19.11).
 
 > Validé et formalisé le 30/09/2026 (lot 4.0).
 
@@ -86,13 +86,13 @@ Demandé par Raphael le 04/10/2026 (« je veux faire le 1,2,3,5,6 »). Sur AlloV
 | Action | Qui | Condition |
 |---|---|---|
 | Laisser, modifier un avis | Client | Rendez-vous tenu, dans les 30 jours |
-| Retirer son avis | Client | À tout moment |
-| Répondre une fois | Prestataire | Sur un avis le concernant |
-| Signaler un avis | Prestataire | Sur un avis le concernant |
+| Supprimer son avis | Client (ou prestataire pour un avis sur un client) | À tout moment |
+| Répondre en fil, sans limite (lot 19.10) | Tout compte connecté et vérifié | Avis visible ; sous un avis supprimé, seulement aux réponses déjà là |
+| Modifier, supprimer ses réponses (lot 19.10) | L'auteur de la réponse | À tout moment |
+| ~~Signaler un avis~~ | — | Retiré au lot 19.10 |
 | Noter un client (sujet 20) | Prestataire | Rendez-vous tenu avec lui, dans les 30 jours |
 | Voir la moyenne et les avis d'un client | Tout le monde, même sans compte | Compte du client pas fermé |
-| Répondre une fois, signaler un avis reçu | Client | Sur un avis le concernant |
-| Cacher un avis, modifier la liste des gros mots, effacer un nom dans un texte | Administrateur | — |
+| Modifier la liste des gros mots, effacer un nom dans un texte | Administrateur | — |
 
 ## Questions ouvertes
 - (aucune)
@@ -125,7 +125,7 @@ Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le ren
 - Chacun **modifie ou supprime ses propres réponses**.
 - **REMPLACÉ** : « une seule réponse par avis » (prestataire et client).
 - **À DÉCIDER** : « tout le monde » = toute personne **connectée** (proposition de Claude : oui, il faut un compte pour écrire) ; profondeur des fils (réponse à une réponse : sans limite ?).
-  - **TRANCHÉ par Raphael le 03/12/2026 : « Compte obligatoire »**. Tout le monde lit les réponses ; pour en écrire, il faut un compte connecté avec une adresse mail vérifiée ; nom affiché « Prénom N. ». Ex. un visiteur sans compte voit le fil sous l'avis de Thomas mais lit « Connectez-vous pour répondre ». Profondeur des fils : toujours À DÉCIDER.
+  - **TRANCHÉ par Raphael le 03/12/2026 : « Compte obligatoire »**. Tout le monde lit les réponses ; pour en écrire, il faut un compte connecté avec une adresse mail vérifiée ; nom affiché « Prénom N. ». Ex. un visiteur sans compte voit le fil sous l'avis de Thomas mais lit « Connectez-vous pour répondre ». Profondeur des fils : **TRANCHÉ par Raphael (lot 19.10) : « Sans limite »** (une réponse à une réponse à une réponse…, comme sur Reddit).
 
 ### Supprimer un avis — PRÉVU
 - Le client peut **modifier ou supprimer** son avis **dans les 30 jours**, même s'il a des réponses.
@@ -155,3 +155,17 @@ Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le ren
 - Influence sur le classement des prestataires : **À ÉTUDIER** (piste de Claude : départager seulement à note égale, pour ne pas écraser les avis).
 - **Contradiction signalée (À DÉCIDER)** : aujourd'hui le compteur « N absences sans prévenir » est **affiché publiquement** sur la page d'un prestataire et montré aux prestataires pour un client (`RM-RENDEZ-VOUS.md`, DÉJÀ DÉVELOPPÉ). C'est un avertissement public négatif, contraire à « positives uniquement ».
   - **TRANCHÉ par Raphael le 03/12/2026** : compteurs d'absences **retirés partout** ; seule la pastille positive « Respecte ses rendez-vous » en tient compte.
+
+## Construit au lot 19.10 (08/12/2026) — structure et précisions choisies par Claude (décision de Raphael du 04/12/2026 : plus de MLD à valider)
+- **Table `reponse_avis`** (`db/schema_v41.sql`) : une ligne par réponse ; `avis_id` (avis sur un prestataire) **ou** `avis_client_id` (avis sur un client), jamais les deux ; `parent_id` vide = réponse directe à l'avis, rempli = réponse à une autre réponse ; `auteur_id`, `texte`, `cree_le`, `modifie_le`, `supprime_le`. Rien n'est effacé : une réponse supprimée garde son texte dans la base (jamais montré).
+  - Ex. 1 : Karim répond à l'avis de Thomas → `avis_id = 12, parent_id = vide, auteur = Karim`.
+  - Ex. 2 : Thomas répond à Karim → `avis_id = 12, parent_id = (la réponse de Karim), auteur = Thomas`.
+- Les anciennes réponses uniques (`avis.reponse`, `avis_client.reponse`) sont recopiées dans `reponse_avis` ; les anciennes colonnes restent (historique), plus lues par le code. (Il n'y en avait aucune dans la base au 08/12/2026.)
+- **Mêmes fils sous les deux sortes d'avis** (sur un prestataire, sur un client).
+- **Répondre** : compte connecté avec adresse vérifiée, sinon « Confirmez d'abord votre adresse e-mail (lien reçu à l'inscription) pour répondre. » ; texte de 2 à 1000 caractères, même filtre d'injures que les avis. Nom affiché « Prénom N. » ; une étiquette « Prestataire » ou « Client » quand c'est une des deux personnes de l'avis. Pas de mail envoyé à chaque réponse (fonction nouvelle : à demander à Raphael si besoin).
+- **Modifier, supprimer ses réponses** : à tout moment ; « modifiée » s'affiche à côté de la date. Supprimée avec des réponses dessous : « Réponse supprimée », les réponses restent ; sans réponse dessous, elle disparaît. On ne répond plus à une réponse supprimée.
+- **Supprimer son avis** (l'ancien « Retirer ») : à tout moment ; sa note ne compte plus. Avec des réponses : « Avis supprimé » (sans note, sans texte, sans nom) reste affiché avec le fil, mais on ne peut plus répondre directement à l'avis, seulement aux réponses déjà là. Sans réponse : il disparaît.
+- **Plus de signalement des avis** : adresses `/signaler` et onglet « Avis signalés » retirés ; les anciens avis cachés par l'administrateur restent cachés (colonnes gardées).
+- **Message d'injure** : « Votre avis (Votre réponse) contient des mots injurieux. Veuillez modifier votre texte avant de le publier. », que l'injure vienne de la liste ou de l'IA.
+- **Vraie moyenne** dans la recherche ; à égalité, le plus d'avis (`RM-RECHERCHE.md`).
+- « Télécharger mes données » : les réponses écrites par la personne (`mes_reponses_aux_avis`).

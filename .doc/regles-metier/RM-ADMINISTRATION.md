@@ -24,7 +24,7 @@ L'administrateur (Raphael) surveille rafals et règle ce que les règles automat
 - Accords des parents à vérifier (lot 1.3) ; comptes et rôle d'administrateur (lot 1.4).
 - Prestataires : SIRET validé à la main, blocage et déblocage (lots 2.4, 2.5).
 - Métiers et propositions de métiers (lot 2.2).
-- Absences contestées (lot 4.5), avis signalés et mots interdits (lot 4.7), problèmes de devis (lot 5.3).
+- Absences contestées (lot 4.5), avis signalés (retiré au lot 19.10) et mots interdits (lot 4.7), problèmes de devis (lot 5.3).
 
 ## Validation des prestataires 🟡
 Pas de validation avant publication : un prestataire est visible dès sa première annonce (règle déjà en place, `RM-PRESTATAIRES.md`). L'administrateur agit **après coup** : blocage, sur signalement ou de lui-même.
@@ -105,7 +105,7 @@ Chaque décision de l'administrateur est déjà inscrite au journal des actions 
 | Alertes IA et textes marqués injurieux | Rien (aucune trace des refus ; seuls les retours gardent « injurieux ») | Écran + garder une trace des refus et suspensions de l'IA | PRÉVU |
 | Journal des actions | Tout est écrit (`journal_action`, 1 101 lignes au 30/11) | Écran de consultation | PARTIELLEMENT DÉVELOPPÉ |
 | Communications aux utilisateurs | Rien | Envoi, historique (`RM-NOTIFICATIONS.md`) | PRÉVU |
-| Avis signalés | Onglet existant | **À retirer** : plus de signalement des avis (`RM-AVIS.md`, 03/12/2026) | REMPLACÉ |
+| Avis signalés | Onglet existant | **Retiré au lot 19.10 (08/12/2026)** : plus de signalement des avis (`RM-AVIS.md`, 03/12/2026) | REMPLACÉ |
 | Paiements | Liste en lecture seule | Contestations, versements échoués, outil pour **appliquer** un remboursement décidé | PARTIELLEMENT DÉVELOPPÉ |
 
 ### Notifications des clients d'un prestataire suspendu

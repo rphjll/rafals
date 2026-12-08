@@ -20,7 +20,7 @@ Dès qu'un rendez-vous entre les deux personnes est passé (et pendant 30 jours)
 Ouverte à tous, même sans compte ; elle demande aux moteurs de recherche de ne pas l'enregistrer. Contenu centré, 760 px au plus.
 1. [‹ Retour].
 2. Un cadre : un rond avec les initiales, « Marie D. » en titre, « Membre depuis septembre 2026 », puis en gras « 5,0 ★ · 1 avis » (ou « Aucun avis pour l'instant »).
-3. Cadre « Les avis des prestataires » : pour chaque avis, les étoiles en orange, « Karim Benali · octobre 2026 », le texte, et dans un encadré gris « Réponse de Marie D. : … » s'il y en a une. Sans avis : « Aucun avis pour l'instant. »
+3. Cadre « Les avis des prestataires » : pour chaque avis, le même affichage que sur la page d'un prestataire (lot 19.10, composant `AvisAffiche`) : rond des initiales, « **Karim Benali** » et les étoiles, le texte, le mois, puis le fil des réponses (`RM-AVIS-IHM.md` § « Fil des réponses ») où Marie D. et tout compte vérifié peuvent répondre. Avis supprimé qui a des réponses : « Avis supprimé ». Sans avis : « Aucun avis pour l'instant. »
 4. Compte fermé ou numéro inconnu : bandeau rouge « Cette personne n'est pas (ou plus) sur rafals. »
 
 Jamais affichés : le nom complet, la ville, l'adresse, le téléphone, le mail, les demandes, les rendez-vous.
@@ -29,17 +29,16 @@ Jamais affichés : le nom complet, la ville, l'adresse, le téléphone, le mail,
 « Mon activité » → « Mes avis reçus », pour tout le monde. Contenu centré, 760 px au plus.
 1. Titre « Mes avis reçus » et, à droite, [Voir ma page publique].
 2. « Après un rendez-vous, le prestataire peut vous noter, comme vous le notez. Ces avis sont visibles de tous, avec votre prénom et l'initiale de votre nom. »
-3. Une carte par avis, le plus récent en haut : étoiles, « Karim Benali · octobre 2026 · « Fuite sous l'évier » », un badge orange « signalé » ou gris « caché par l'administrateur », le texte, « Votre réponse : … » s'il y en a une, puis [Répondre…] (une seule fois) et [Signaler…] (rouge). Un avis caché affiche « Cet avis n'est plus affiché ni compté. Motif : « … ». », sans bouton.
-4. [Répondre…] et [Signaler…] ouvrent la fenêtre à un seul texte → « Réponse publiée. » / « Avis signalé : l'administrateur va le regarder. »
+3. Une carte par avis, le plus récent en haut : « Rendez-vous « Fuite sous l'évier » » en gris (+ badge gris « caché par l'administrateur » pour un ancien avis caché), puis l'avis avec son fil de réponses, comme sur la page publique (lot 19.10 : on répond autant qu'on veut, plus de [Signaler…]). Un ancien avis caché affiche le bandeau « Avis caché par rafals : « … ». », sans fil.
+4. Un avis supprimé par le prestataire disparaît, sauf s'il a des réponses : « Avis supprimé » et le fil restent.
 5. Liste vide : « Aucun avis pour l'instant. » ; pas connecté : « Connectez-vous pour voir vos avis reçus. » et [Se connecter].
 
 ## Pas encore fait
 - (Fait le 12/10/2026 : dans « Mon activité », la tuile « Mes avis reçus » porte une pastille rouge avec le nombre d'avis arrivés depuis la dernière visite.)
 - Le bouton [Noter Marie D.] sur la ligne du rendez-vous passé dans « Mon agenda › Rendez-vous » (la carte de la conversation le fait déjà).
 - Pour le prestataire : modifier ou retirer son avis depuis l'écran (le serveur sait le faire).
-- (Fait le 12/10/2026 : Administration › Avis signalés montre aussi les avis sur un client signalés, avec le badge « avis sur un client, signalé » ; [Le laisser] ou [Le cacher…], le motif part au prestataire qui l'a écrit.)
+- (Fait le 12/10/2026, puis retiré au lot 19.10 avec tout le signalement des avis : Administration › Avis signalés.)
 
-## Écrans : changements décidés le 03/12/2026 (pas construits)
-> Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
-- Mêmes changements que `RM-AVIS-IHM.md` : fils de réponses, plus de « Signaler », message d'injure, « Avis supprimé » (`RM-AVIS.md`, 03/12/2026).
+## Écrans : changements décidés le 03/12/2026
+- **Construit au lot 19.10 (08/12/2026)** : mêmes changements que `RM-AVIS-IHM.md` : fils de réponses, plus de « Signaler », message d'injure, « Avis supprimé ».
 - Pastilles clients positives (ex. « Annule rarement ») ; le compteur public d'absences est à revoir (contradiction signalée).

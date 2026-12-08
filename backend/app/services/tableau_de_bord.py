@@ -15,7 +15,7 @@ from app.modeles.metiers import PropositionMetier
 from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, avis, devis, signalements
+from app.services import absences, devis, signalements
 
 PARIS = reglages.FUSEAU_AFFICHAGE
 PAYES = ("paye", "verse")  # paiements par carte gardés (ni abandonnés, ni remboursés)
@@ -28,7 +28,6 @@ class ATraiter:
 
     accords: int
     absences: int
-    avis: int
     devis: int
     propositions: int
     signalements: int
@@ -50,14 +49,13 @@ class Activite:
 
 
 def a_traiter(db: Session) -> ATraiter:
-    """Ex. « 2 accords, 1 absence contestée, 0 avis signalé »."""
+    """Ex. « 2 accords, 1 absence contestée, 0 problème de devis » (plus d'avis signalés depuis le lot 19.10)."""
     def compter(requete) -> int:
         return db.scalar(requete) or 0
 
     return ATraiter(
         accords=compter(select(func.count()).select_from(AccordParental).where(AccordParental.statut == "en_attente")),
         absences=len(absences.contestations_a_trancher(db)),
-        avis=len(avis.avis_signales(db)),
         devis=len(devis.problemes_a_traiter(db)),
         propositions=compter(select(func.count()).select_from(PropositionMetier).where(PropositionMetier.statut == "en_attente")),
         signalements=len(signalements.a_traiter(db)),

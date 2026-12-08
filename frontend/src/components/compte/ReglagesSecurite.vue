@@ -2,7 +2,8 @@
 // « Paramètres › Mon compte » (lot 19.8, présenté en lignes courtes le 08/12/2026, .doc/ihm/RM-PARAMETRES-IHM.md ; RM-COMPTES.md) :
 // - code par e-mail sur un appareil nouveau (activé par défaut ; le couper demande le mot de passe) ;
 // - [Changer mon mot de passe] : les autres appareils sont déconnectés, celui-ci reste connecté ;
-// - [Changer mon adresse e-mail] : lien envoyé à la nouvelle adresse, rien ne change avant le clic.
+// - [Changer mon adresse e-mail] : lien envoyé à la nouvelle adresse, rien ne change avant le clic ;
+// - adresse de secours (lot 19.9) : seul moyen de récupérer son compte sans son adresse principale.
 import { computed, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useCompte, type CompteVisible } from '../../composables/useCompte'
@@ -14,7 +15,7 @@ import AppFenetre from '../ui/AppFenetre.vue'
 import AppIcone from '../ui/AppIcone.vue'
 import AppInterrupteur from '../ui/AppInterrupteur.vue'
 
-type Fenetre = 'couper' | 'mot-de-passe' | 'email' | null
+type Fenetre = 'couper' | 'mot-de-passe' | 'email' | 'secours' | 'retirer-secours' | null
 
 const { compte } = useCompte()
 const { afficherMessage } = useMessage()
@@ -28,6 +29,8 @@ const titres: Record<Exclude<Fenetre, null>, string> = {
   couper: 'Couper le code sur un nouvel appareil ?',
   'mot-de-passe': 'Changer mon mot de passe',
   email: 'Changer mon adresse e-mail',
+  secours: 'Adresse de secours',
+  'retirer-secours': "Retirer l'adresse de secours ?",
 }
 const titre = computed(() => (fenetre.value ? titres[fenetre.value] : ''))
 
@@ -62,6 +65,15 @@ function changerInterrupteur(active: boolean) {
 
 function valider() {
   if (fenetre.value === 'couper') return envoyer(() => regler(false, motDePasse.value))
+  if (fenetre.value === 'secours')
+    return envoyer(async () =>
+      (await appelerServeur<{ message: string }>('/api/moi/email-secours', { mot_de_passe: motDePasse.value, adresse: nouvelEmail.value })).message,
+    )
+  if (fenetre.value === 'retirer-secours')
+    return envoyer(async () => {
+      compte.value = await appelerServeur<CompteVisible>('/api/moi/email-secours/retirer', { mot_de_passe: motDePasse.value })
+      return 'Adresse de secours retirée.'
+    })
   if (fenetre.value === 'mot-de-passe')
     return envoyer(async () =>
       (await appelerServeur<{ message: string }>('/api/moi/mot-de-passe', { actuel: motDePasse.value, nouveau: nouveau.value })).message,
@@ -87,6 +99,17 @@ function valider() {
         <AppBouton variante="secondaire" petit @click="ouvrir('mot-de-passe')">Changer</AppBouton>
       </div>
       <div class="ligne-reglage">
+        <span class="ico-rond"><AppIcone nom="site" /></span>
+        <div class="txt">
+          <b>Adresse de secours <span v-if="!compte.email_secours" class="puce p-att">Conseillé</span></b>
+          <span>{{ compte.email_secours ?? 'Aucune' }}</span>
+        </div>
+        <div class="boutons">
+          <AppBouton variante="secondaire" petit @click="ouvrir('secours')">{{ compte.email_secours ? 'Changer' : 'Ajouter' }}</AppBouton>
+          <AppBouton v-if="compte.email_secours" variante="secondaire" petit @click="ouvrir('retirer-secours')">Retirer</AppBouton>
+        </div>
+      </div>
+      <div class="ligne-reglage">
         <span class="ico-rond"><AppIcone nom="telephone" /></span>
         <div class="txt"><b>Code sur un nouvel appareil</b><span>Un code par e-mail avant d'ouvrir votre compte</span></div>
         <AppInterrupteur
@@ -99,6 +122,13 @@ function valider() {
 
     <AppFenetre :ouverte="fenetre !== null" :titre="titre" @fermer="fenetre = null">
       <form class="flex flex-col gap-4" @submit.prevent="valider">
+        <p v-if="fenetre === 'secours'" class="doux">
+          Une autre adresse à vous (ex. julie.m@gmail.com). Si un jour vous n'avez plus accès à {{ compte.email }}, le lien
+          « mot de passe oublié » et le code de connexion y arriveront aussi.
+        </p>
+        <p v-if="fenetre === 'retirer-secours'" class="doux">
+          Sans adresse de secours, si vous perdez l'accès à {{ compte.email }}, votre compte ne pourra pas être récupéré.
+        </p>
         <p v-if="fenetre === 'mot-de-passe'" class="doux">Vos autres appareils devront se reconnecter ; celui-ci reste connecté.</p>
         <p v-if="fenetre === 'couper'" class="doux">
           Sans ce code, quelqu'un qui connaît votre mot de passe peut ouvrir votre compte depuis n'importe où. Vous recevrez seulement un e-mail.
@@ -120,6 +150,15 @@ function valider() {
           aide="Au moins 6 caractères."
         />
         <AppChamp
+          v-if="fenetre === 'secours'"
+          v-model="nouvelEmail"
+          etiquette="Adresse de secours"
+          type="email"
+          obligatoire
+          autocomplete="email"
+          aide="Un lien de confirmation y sera envoyé ; elle ne servira qu'après le clic."
+        />
+        <AppChamp
           v-if="fenetre === 'email'"
           v-model="nouvelEmail"
           etiquette="Nouvelle adresse e-mail"
@@ -129,7 +168,7 @@ function valider() {
           aide="Un lien de confirmation y sera envoyé ; votre adresse actuelle sera prévenue."
         />
         <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-        <AppBouton type="submit" pleine-largeur :occupe="enCours">{{ fenetre === 'couper' ? 'Couper le code' : 'Valider' }}</AppBouton>
+        <AppBouton type="submit" pleine-largeur :occupe="enCours">{{ fenetre === 'couper' ? 'Couper le code' : fenetre === 'retirer-secours' ? 'Retirer' : 'Valider' }}</AppBouton>
       </form>
     </AppFenetre>
   </section>

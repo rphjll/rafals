@@ -317,3 +317,17 @@ def test_revenu_sans_payer_le_client_annule_sans_prevenir_le_prestataire(lea_car
 
 def test_delai_de_paiement_dans_les_reglages() -> None:
     assert reglages.PAIEMENT_DELAI == timedelta(minutes=30) and reglages.VERSEMENT_APRES_FIN == timedelta(hours=48)
+
+
+def test_fermeture_refusee_tant_qu_un_paiement_par_carte_est_en_cours(paye, dupont, lea_carte, base: Session) -> None:
+    # Lot 19.16 (RM-CLIENTS) : rendez-vous passé, 50 € payés par carte mais pas encore versés → fermeture refusée
+    from tests.conftest import MOT_DE_PASSE_TEST
+
+    passe(base, paye)
+    refus = dupont.client.post("/api/moi/fermer", json={"mot_de_passe": MOT_DE_PASSE_TEST})
+    base.execute(text("UPDATE paiement SET statut = 'verse', verse_le = now() WHERE rendez_vous_id = :id"), {"id": paye})
+    base.commit()
+    ok = dupont.client.post("/api/moi/fermer", json={"mot_de_passe": MOT_DE_PASSE_TEST})
+
+    assert refus.status_code == 400 and "paiement par carte n'est pas encore terminé" in refus.json()["detail"]
+    assert ok.status_code == 200

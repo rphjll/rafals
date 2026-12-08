@@ -70,6 +70,7 @@ def decor(base: Session):
         "declaration_periodicite": None, "lieu": "chez_client", "alerte_mail": "chaque_demande",
         "carte_couleur": "vert", "carte_phrase": None,  # schema_v33 : une des 6 couleurs seulement
         "metier_principal_prix_centimes": None,  # schema_v35 : vide ou de 1 € à 1 000 €
+        "formule": "premium",  # schema_v42 : « gratuit » ou « premium » (date de retour au gratuit : premium seulement)
     }))
     base.add(prestataire)
     base.commit()

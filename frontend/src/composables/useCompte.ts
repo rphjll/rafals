@@ -17,6 +17,7 @@ export interface CompteVisible {
   peut_reserver_ou_publier: boolean
   prestataire_id: number | null
   double_authentification: boolean // code par e-mail sur un appareil nouveau (lot 19.8)
+  email_secours: string | null // adresse de secours confirmée (lot 19.9)
   photo_id: number | null // photo de profil d'un prestataire (rond de l'en-tête, 08/12/2026) ; change quand la photo change
 }
 

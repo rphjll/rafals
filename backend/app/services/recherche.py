@@ -2,8 +2,9 @@
 Règles : .doc/regles-metier/RM-RECHERCHE.md (validé le 30/09/2026 ; « Sans annonces » et « Une rubrique par dossier », 07/10/2026).
 
 Qui apparaît : un prestataire actif, qui exerce le métier, et dont le rayon couvre la ville du client (plus besoin d'annonce).
-Ordre : métier principal d'abord ; puis les prestataires notés, du meilleur au moins bon selon la note pondérée ;
-puis les nouveaux (sans avis, badge « Nouveau ») ; à égalité, le plus proche, puis le plus ancien sur rafals.
+Ordre : métier principal d'abord ; puis les prestataires notés, du meilleur au moins bon selon la vraie moyenne de
+leurs avis (lot 19.10 : plus d'avis fictifs) ; à note égale, celui qui a le plus d'avis ; puis les nouveaux (sans avis,
+badge « Nouveau ») ; à égalité, le plus proche, puis le plus ancien sur rafals.
 Aucune table : tout se calcule à partir des prestataires, de leurs avis et des communes."""
 
 import hashlib
@@ -36,9 +37,8 @@ class Resultat:
     distance_km: float
     principal: bool  # le métier cherché (ou montré) est son métier principal
     metier_id: int  # le métier écrit sur sa carte
-    note: float | None = None  # vraie note moyenne, montrée au client
+    note: float | None = None  # vraie note moyenne : montrée au client et sert à l'ordre
     nombre_avis: int = 0
-    note_classement: float | None = None  # note pondérée, sert seulement à l'ordre
 
     @property
     def nouveau(self) -> bool:
@@ -60,13 +60,6 @@ class Rubrique:
 
     dossier: CategorieMetier
     resultats: list[Resultat]
-
-
-def note_ponderee(somme_des_notes: int, nombre_avis: int) -> float:
-    """(somme des notes + 5 avis fictifs à 4 ★) ÷ (nombre d'avis + 5). Ex. Sophie, 40 avis à 4,8 ★ → 4,71 ;
-    Julie, 1 avis à 5 ★ → 4,17 : un seul avis ne suffit pas pour être premier."""
-    fictifs = reglages.RECHERCHE_AVIS_FICTIFS
-    return (somme_des_notes + fictifs * reglages.RECHERCHE_NOTE_FICTIVE) / (nombre_avis + fictifs)
 
 
 def _avis(db: Session, prestataires: list[Prestataire]) -> dict[int, tuple[int, int]]:
@@ -119,15 +112,20 @@ def _noter(db: Session, resultats: list[Resultat]) -> None:
         somme, nombre = notes.get(r.prestataire.id, (0, 0))
         r.nombre_avis = nombre
         r.note = somme / nombre if nombre else None
-        r.note_classement = note_ponderee(somme, nombre) if nombre else None
+
+
+def _cle_avis(r: Resultat) -> tuple:
+    """Vraie moyenne, puis nombre d'avis (décision de Raphael du 03/12/2026). Ex. Julie, 1 avis à 5 ★, passe avant
+    Sophie, 40 avis à 4,8 ★ ; Paul, 3 avis à 5 ★, passe avant Julie."""
+    return (r.nouveau, -(r.note or 0), -r.nombre_avis)
 
 
 def _cle_note(r: Resultat) -> tuple:
-    return (not r.principal, r.nouveau, -(r.note_classement or 0), r.distance_km, r.prestataire.cree_le)
+    return (not r.principal, *_cle_avis(r), r.distance_km, r.prestataire.cree_le)
 
 
 def _cle_distance(r: Resultat) -> tuple:
-    return (r.distance_km, not r.principal, r.nouveau, -(r.note_classement or 0), r.prestataire.cree_le)
+    return (r.distance_km, not r.principal, *_cle_avis(r), r.prestataire.cree_le)
 
 
 def par_dossier(db: Session, *, commune_id: int, maintenant: datetime) -> list[Rubrique]:

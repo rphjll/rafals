@@ -1,4 +1,4 @@
-"""Tests de fiche du lot 4.7 : avis (sur un rendez-vous) et mot interdit.
+"""Tests de fiche du lot 4.7 : avis (sur un rendez-vous) et mot interdit ; réponse en fil sous un avis (lot 19.10).
 Avis : ajout → modification → suppression du rendez-vous refusée tant que l'avis existe → suppression."""
 
 from datetime import UTC, datetime, timedelta
@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modeles.avis import Avis, AvisClient, MotInterdit
+from app.modeles.avis import Avis, AvisClient, MotInterdit, ReponseAvis
 from app.modeles.prestataires import AlerteCoupee
 from app.modeles.rendez_vous import RendezVous
 from tests.fiches.outils import relire_et_comparer, valeurs
@@ -52,6 +52,36 @@ def test_fiche_avis(base: Session, decor) -> None:  # noqa: F811
         setattr(avis_client, rubrique, valeur)
     base.commit()
     relire_et_comparer(base, AvisClient, avis_client.id, modification_client)
+
+    # Réponse en fil (lot 19.10) : ajout → modification → une réponse à la réponse → ni l'avis ni la 1re réponse
+    # ne disparaissent tant qu'une réponse en dépend → suppression
+    ajout_reponse = valeurs(ReponseAvis, 1, {"avis_id": avis.id, "avis_client_id": None, "parent_id": None, "auteur_id": compte.id})
+    reponse = ReponseAvis(**ajout_reponse)
+    base.add(reponse)
+    base.commit()
+    relire_et_comparer(base, ReponseAvis, reponse.id, ajout_reponse)
+    modification_reponse = valeurs(ReponseAvis, 2, {"avis_id": None, "avis_client_id": avis_client.id, "parent_id": None,
+                                                    "auteur_id": compte.id})
+    for rubrique, valeur in modification_reponse.items():
+        setattr(reponse, rubrique, valeur)
+    base.commit()
+    relire_et_comparer(base, ReponseAvis, reponse.id, modification_reponse)
+    sous_reponse = ReponseAvis(**valeurs(ReponseAvis, 1, {"avis_id": None, "avis_client_id": avis_client.id,
+                                                          "parent_id": reponse.id, "auteur_id": compte.id}))
+    base.add(sous_reponse)
+    base.commit()
+    for modele, identifiant in ((ReponseAvis, reponse.id), (AvisClient, avis_client.id)):
+        base.delete(base.get_one(modele, identifiant))
+        with pytest.raises(IntegrityError):
+            base.commit()
+        base.rollback()
+    # Jamais sur les deux avis à la fois
+    base.get_one(ReponseAvis, reponse.id).avis_id = avis.id
+    with pytest.raises(IntegrityError):
+        base.commit()
+    base.rollback()
+    _supprimer(base, ReponseAvis, sous_reponse.id)
+    _supprimer(base, ReponseAvis, reponse.id)
 
     # Le rendez-vous ne disparaît pas tant qu'un avis existe (dans un sens ou dans l'autre)
     base.delete(base.get_one(RendezVous, rdv.id))

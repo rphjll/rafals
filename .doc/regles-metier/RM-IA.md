@@ -34,12 +34,12 @@ Chaque blocage ou suspension par l'IA déclenche :
 - **À DÉCIDER** : ce qui est « suffisamment grave » (liste de cas) ; ce que la personne peut encore faire pendant l'attente (ses rendez-vous confirmés ? ses demandes ?) ; prévenir les clients d'un prestataire suspendu (règle décidée : `RM-NOTIFICATIONS.md` § 3).
 - **Limite connue** : Detoxify ne repère pas une menace polie (« je vais te retrouver et tu vas le regretter » = 0,01). Une suspension automatique fiable demandera sans doute une 2e IA ou des règles : **À ÉTUDIER**.
 
-### 2.2 Filtre des insultes dans les avis et les réponses — PRÉVU (change le texte et l'affichage)
+### 2.2 Filtre des insultes dans les avis et les réponses — CONSTRUIT au lot 19.10 (08/12/2026)
 - Une **critique négative reste autorisée** (« travail bâclé, en retard d'une heure »).
 - Si une injure est détectée : pictogramme ⚠️ + « **Votre avis contient des mots injurieux. Veuillez modifier votre texte avant de le publier.** » ; publication bloquée jusqu'à correction ; l'auteur modifie et réessaie.
 - **L'IA ne supprime pas l'avis et ne sanctionne pas le compte** pour cela.
 - Même règle pour les réponses aux avis.
-- Aujourd'hui : refus avec « Votre avis semble injurieux : reformulez-le calmement » (DÉJÀ DÉVELOPPÉ) → seul le texte du message change.
+- Construit au lot 19.10 : un seul message, que l'injure vienne de la liste de mots ou de l'IA ; « Votre avis… », « Votre réponse… », et le même pour les messages et les demandes (« Votre message contient des mots injurieux… ») puisque le filtre est commun (`services/avis.py`, `verifier_texte`). Ancien message (remplacé) : « Votre avis semble injurieux : reformulez-le calmement ».
 
 ### 2.3 Détection du métier — PRÉVU (lot 12)
 - Comprendre une demande écrite naturellement et trouver le métier. Ex. « tondre ma pelouse » → Jardinage / tonte de pelouse ; « le siphon goutte » → Plombier.

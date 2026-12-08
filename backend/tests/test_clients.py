@@ -195,6 +195,25 @@ def test_un_compte_actif_n_est_jamais_prevenu(fabrique_compte, base: Session, ma
     assert not [m for m in mails_envoyes if m["a"] == actif.email and "sera fermé" in m["sujet"]]
 
 
+def test_un_prestataire_meme_arrete_n_est_jamais_ferme_automatiquement(fabrique_compte, client, talence, base: Session,
+                                                                        mails_envoyes) -> None:
+    # Lot 19.16 (décision de Raphael du 03/12/2026) : seuls les comptes seulement clients sont fermés après 3 ans
+    maintenant = datetime.now(UTC)
+    karim = fabrique_compte()
+    plombier = next(m["id"] for m in client.get("/api/metiers/recherche", params={"q": "plombier"}).json() if m["nom"] == "Plombier")
+    karim.client.post("/api/moi/prestataire", json={"nom_affiche": "Karim", "metier_principal_id": plombier, "commune_id": talence, "distance_km": 10})
+    karim.client.post("/api/moi/prestataire/statut", json={"action": "arreter"})
+    vieillir(base, karim.id, derniere_connexion_le=maintenant - timedelta(days=5 * 365),
+             inactivite_prevenue_le=maintenant - timedelta(days=60))
+
+    traiter_inactifs(base, maintenant)
+    base.commit()
+
+    ferme = base.execute(text("SELECT ferme_le IS NOT NULL FROM compte WHERE id = :id"), {"id": karim.id}).scalar_one()
+    assert ferme is False
+    assert not [m for m in mails_envoyes if m["a"] == karim.email and "sera fermé" in m["sujet"]]
+
+
 # ---------- Prestataire : « Mon adresse » est aussi l'adresse de son local (07/10/2026) ----------
 
 

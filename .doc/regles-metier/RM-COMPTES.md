@@ -123,7 +123,7 @@ Exemples :
 - Pas de SMS (cohérent avec la récupération sans SMS, et coûteux).
 - Proposition de Claude : e-mail par défaut, application d'authentification au choix.
 
-### Récupération sans accès à l'e-mail — À ÉTUDIER
+### Récupération sans accès à l'e-mail — TRANCHÉ le 08/12/2026, construit au lot 19.9 (voir plus bas) ; les pistes ci-dessous sont gardées pour mémoire
 Ce que Google décrit (pages lues le 03/12/2026 : https://support.google.com/accounts/answer/7299973 et https://support.google.com/accounts/answer/183723) : répondre au plus de questions possible ; utiliser un **appareil et un lieu habituels** ; donner le **dernier mot de passe** dont on se souvient (ou un ancien) ; une **adresse e-mail de secours** liée au compte ; un **contact de récupération** (utilisable 7 jours après son acceptation) ; pendant 7 jours après un changement, des codes peuvent partir vers les anciennes informations. Google utilise aussi un téléphone de récupération, **écarté** par Raphael (pas de SMS).
 Non trouvé sur ces pages : date de création du compte, questions secrètes, délai d'attente général. **Rien n'est inventé ici.**
 Pistes pour rafals (Claude, **pas des décisions**) : adresse e-mail de secours ; reconnaissance d'un appareil déjà connecté (session de 6 mois encore valide) ; ancien mot de passe ; informations que seul le titulaire connaît (dernier rendez-vous, dernier prestataire réservé) ; délai d'attente avec e-mail à l'ancienne adresse avant de changer quoi que ce soit ; en dernier recours, vérification par l'administrateur.
@@ -161,3 +161,14 @@ Pistes pour rafals (Claude, **pas des décisions**) : adresse e-mail de secours 
 - Réglages : `DOUBLE_AUTHENTIFICATION_PAR_DEFAUT`, `CODE_CONNEXION_DUREE`, `CODE_CONNEXION_ESSAIS_MAX`, `APPAREIL_RECONNU_DUREE`, `LIEN_CHANGER_EMAIL_DUREE`.
 - Adresses du serveur : `POST /api/connexion` (réponse **202** + `attente` quand un code est demandé), `POST /api/connexion/code`, `POST /api/moi/double-authentification`, `POST /api/moi/mot-de-passe`, `POST /api/moi/email`, `POST /api/comptes/changer-email`.
 - Base (`schema_v39.sql`, structure choisie par Claude, copie de sécurité `db-sync/avant-schema_v39.sql`) : `compte.double_authentification`, tables `appareil_reconnu` et `code_connexion`, `jeton_mail.nouvel_email` et usage `changer_email`.
+
+### Construit au lot 19.9 (08/12/2026) — tests passés, pas regardé à l'écran
+- **Décision de Raphael du 08/12/2026** (3 choix proposés) : « **Seulement e-mail de secours** ». Écartés : une demande vérifiée par l'administrateur avec 7 jours d'attente (seule ou en plus). **Sans adresse de secours, un compte dont on a perdu l'adresse ne peut pas être récupéré** : il faut en créer un autre.
+- **Ajouter une adresse de secours** (« Paramètres › Mon compte ») : mot de passe demandé ; adresse valide, différente de la principale, qui ne sert à aucun autre compte (ni comme principale, ni comme secours) ; lien de confirmation **à l'adresse de secours** (24 h, une seule fois, 30 s entre deux demandes) ; l'adresse principale est prévenue ; **elle ne sert qu'après le clic** ; noté au journal (`email_secours`). Ex. julie@orange.fr ajoute julie.m@gmail.com.
+- **Ce qu'elle reçoit** : le lien « mot de passe oublié » et le code de connexion partent aux **deux** adresses. Dans « Mot de passe oublié », on peut taper l'une ou l'autre.
+- Ex. Julie n'a plus accès à julie@orange.fr : elle tape julie.m@gmail.com dans « Mot de passe oublié », choisit un nouveau mot de passe, se connecte (le code arrive aussi sur Gmail), puis change son adresse principale dans « Paramètres › Sécurité » (le lien part à la nouvelle adresse ; l'ancienne est seulement prévenue).
+- **Retirer** : mot de passe demandé ; l'adresse principale est prévenue ; noté au journal. **Changer** = en ajouter une autre (même parcours).
+- Si l'adresse de secours devient l'adresse principale, il n'y a plus d'adresse de secours.
+- Fermeture du compte : l'adresse de secours est effacée. « Télécharger mes données » la contient.
+- Base : `compte.email_secours` (unique), usage `email_secours` de `jeton_mail` (`schema_v40.sql`, structure choisie par Claude ; copie `db-sync/avant-schema_v40.sql`). Réglage `LIEN_EMAIL_SECOURS_DUREE`.
+- Adresses du serveur : `POST /api/moi/email-secours`, `POST /api/moi/email-secours/retirer`, `POST /api/comptes/email-secours`.

@@ -34,7 +34,7 @@ async function demanderLien() {
 </script>
 
 <template>
-  <AppCarte titre="Mot de passe oublié" intro="Indiquez votre adresse : nous vous envoyons un lien pour en choisir un nouveau.">
+  <AppCarte titre="Mot de passe oublié" intro="Indiquez votre adresse : nous vous envoyons un lien pour en choisir un nouveau. Plus d'accès à votre adresse ? Tapez votre adresse de secours, si vous en avez ajouté une.">
     <form class="flex flex-col gap-4" @submit.prevent="demanderLien">
       <AppChamp v-model="email" etiquette="Adresse mail" type="email" obligatoire autocomplete="email" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>

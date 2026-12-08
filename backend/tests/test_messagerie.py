@@ -126,7 +126,7 @@ def test_message_vide_trop_long_ou_injurieux_refuse(lea, dupont, base: Session) 
 
     assert vide.status_code == 400 and "Écrivez un message" in vide.json()["detail"]
     assert trop_long.status_code == 400 and "2000" in trop_long.json()["detail"]
-    assert gros_mot.status_code == 400 and "mot interdit" in gros_mot.json()["detail"]
+    assert gros_mot.status_code == 400 and "contient des mots injurieux" in gros_mot.json()["detail"]
     assert injure.status_code == 400 and "injurieux" in injure.json()["detail"]
     assert lire(dupont, conversation["id"])["messages"] == []
 

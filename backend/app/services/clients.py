@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import reglages
 from app.modeles.agenda import Blocage, Ouverture, PlageHoraire
 from app.modeles.locaux import Local
-from app.modeles.avis import Avis
+from app.modeles.avis import Avis, ReponseAvis
 from app.modeles.clients import Adresse
 from app.modeles.comptes import Compte, SessionConnexion
 from app.modeles.fichiers import AccordParental, Fichier
@@ -149,7 +149,7 @@ def exporter(db: Session, compte: Compte, maintenant: datetime) -> dict[str, Any
     donnees: dict[str, Any] = {
         "exporte_le": _date(maintenant),
         "compte": {
-            "email": compte.email, "prenom": compte.prenom, "nom": compte.nom, "telephone": compte.telephone,
+            "email": compte.email, "email_secours": compte.email_secours, "prenom": compte.prenom, "nom": compte.nom, "telephone": compte.telephone,
             "date_naissance": _date(compte.date_naissance), "adresse_verifiee_le": _date(compte.email_verifie_le),
             "cree_le": _date(compte.cree_le), "derniere_connexion_le": _date(compte.derniere_connexion_le),
             "est_administrateur": compte.est_administrateur,
@@ -181,9 +181,14 @@ def exporter(db: Session, compte: Compte, maintenant: datetime) -> dict[str, Any
             for r in db.scalars(select(RendezVous).where(RendezVous.client_id == compte.id).order_by(RendezVous.debut))
         ],
         "mes_avis": [
-            {"note": a.note, "texte": a.texte, "le": _date(a.cree_le), "retire": a.retire_le is not None,
-             "cache": a.cache_le is not None, "reponse_du_prestataire": a.reponse}
+            {"note": a.note, "texte": a.texte, "le": _date(a.cree_le), "supprime": a.retire_le is not None,
+             "cache": a.cache_le is not None}
             for a in db.scalars(select(Avis).where(Avis.client_id == compte.id).order_by(Avis.cree_le))
+        ],
+        # Lot 19.10 : les réponses écrites sous des avis (les siennes seulement, même supprimées)
+        "mes_reponses_aux_avis": [
+            {"texte": r.texte, "le": _date(r.cree_le), "supprimee": r.supprime_le is not None}
+            for r in db.scalars(select(ReponseAvis).where(ReponseAvis.auteur_id == compte.id).order_by(ReponseAvis.cree_le))
         ],
         "journal_de_mes_actions": [
             {"action": j.action, "le": _date(j.fait_le), "avant": j.avant, "apres": j.apres}
@@ -254,6 +259,7 @@ def _effacer_donnees_personnelles(db: Session, compte: Compte, maintenant: datet
     compte.email = f"compte-ferme-{compte.id}@{domaine}"
     compte.prenom, compte.nom = "Compte", "fermé"
     compte.telephone = None
+    compte.email_secours = None  # lot 19.9 : donnée personnelle, effacée aussi
     compte.date_naissance = None
     compte.mot_de_passe_hache = hacher_mot_de_passe(secrets.token_urlsafe(32))  # plus personne ne peut s'y connecter
     compte.est_administrateur = False
@@ -292,6 +298,26 @@ def _verifier_fermeture_possible(db: Session, compte: Compte, maintenant: dateti
     if en_cours is not None:  # audit du 14/11/2026
         raise ErreurRegle(f"Le devis {service_devis.numero(en_cours)} est accepté et pas encore payé : annulez-le ou "
                           "attendez la fin des travaux (page « Devis »), puis fermez votre compte.")
+    # Lot 19.16 (RM-CLIENTS, « bloquée tant que quelque chose reste à régler ») : un paiement par carte encore en cours,
+    # payé par ce compte ou pour ce prestataire, ni versé ni remboursé. Ex. 50 € payés lundi, versés mercredi.
+    if _paiement_en_cours(db, compte, prestataire) is not None:
+        raise ErreurRegle("Un paiement par carte n'est pas encore terminé (versement au prestataire ou remboursement en "
+                          "cours, 48 h environ) : réessayez dans quelques jours.")
+
+
+def _paiement_en_cours(db: Session, compte: Compte, prestataire: Prestataire | None) -> int | None:
+    """Un paiement au statut « payé » (ni versé ni remboursé) d'un rendez-vous ou d'un devis où ce compte est client
+    ou prestataire. Renvoie son numéro, ou None."""
+    from app.modeles.devis import DemandeDevis, Devis
+    from app.modeles.paiements import Paiement
+
+    pro = prestataire.id if prestataire is not None else -1
+    par_rdv = select(Paiement.id).join(RendezVous, RendezVous.id == Paiement.rendez_vous_id).where(
+        Paiement.statut == "paye", or_(RendezVous.client_id == compte.id, RendezVous.prestataire_id == pro))
+    par_devis = (select(Paiement.id).join(Devis, Devis.id == Paiement.devis_id)
+                 .join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
+                 .where(Paiement.statut == "paye", or_(DemandeDevis.client_id == compte.id, DemandeDevis.prestataire_id == pro)))
+    return db.scalar(par_rdv.limit(1)) or db.scalar(par_devis.limit(1))
 
 
 def fermer(db: Session, compte: Compte, mot_de_passe: str, maintenant: datetime) -> None:
@@ -316,6 +342,9 @@ def traiter_inactifs(db: Session, maintenant: datetime) -> tuple[int, int]:
         # jamais connecté : on compte depuis l'inscription
         or_(Compte.derniere_connexion_le < limite, (Compte.derniere_connexion_le.is_(None)) & (Compte.cree_le < limite)),
     )
+    # Lot 19.16 (décision de Raphael du 03/12/2026) : un compte qui a un profil prestataire, même en pause ou arrêté,
+    # n'est jamais fermé automatiquement ; il n'est donc pas prévenu non plus. Seuls les comptes seulement clients le sont.
+    derniere = derniere.where(~select(Prestataire.id).where(Prestataire.compte_id == Compte.id).exists())
     prevenus = fermes = 0
     for compte in db.scalars(derniere.where(Compte.inactivite_prevenue_le.is_(None))).all():
         date_fermeture = (maintenant + reglages.INACTIVITE_PREAVIS).astimezone(reglages.FUSEAU_AFFICHAGE)

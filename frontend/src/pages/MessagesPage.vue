@@ -155,7 +155,7 @@ async function envoyer() {
     photos.value = []
     nextTick(() => basDuFil.value?.scrollIntoView({ block: 'end' }))
   } catch (e) {
-    erreurEnvoi.value = messageErreur(e) // ex. « Votre message semble injurieux : reformulez-le calmement… »
+    erreurEnvoi.value = messageErreur(e) // ex. « Votre message contient des mots injurieux. Veuillez modifier votre texte avant de le publier. »
   } finally {
     envoiEnCours.value = false
   }

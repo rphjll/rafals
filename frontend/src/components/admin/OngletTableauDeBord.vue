@@ -39,7 +39,6 @@ onMounted(async () => {
 const TEXTES: Record<string, [string, string]> = {
   accords: ['accord à vérifier', 'accords à vérifier'],
   absences: ['absence contestée', 'absences contestées'],
-  avis: ['avis signalé', 'avis signalés'],
   devis: ['problème de devis', 'problèmes de devis'],
   propositions: ['proposition de métier', 'propositions de métiers'],
   signalements: ['signalement', 'signalements'],

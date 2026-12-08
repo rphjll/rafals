@@ -26,7 +26,7 @@ routeur = APIRouter(prefix="/api")
 
 
 class TableauDeBord(BaseModel):
-    a_traiter: dict[str, int]  # par onglet : accords, absences, avis, devis, propositions, signalements
+    a_traiter: dict[str, int]  # par onglet : accords, absences, devis, propositions, signalements
     activite: dict[str, int | str]
 
 

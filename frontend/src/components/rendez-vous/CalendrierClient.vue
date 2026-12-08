@@ -162,7 +162,7 @@ async function retirerAvis(r: RendezVousVisible) {
   if (!r.avis) return
   try {
     await appelerServeur(`/api/moi/avis/${r.avis.id}/retirer`, {})
-    afficherMessage("Avis retiré : il n'est plus affiché.")
+    afficherMessage('Avis supprimé : sa note ne compte plus. S’il avait des réponses, elles restent sous « Avis supprimé ».')
     await charger()
   } catch (e) {
     afficherMessage(messageErreur(e), 'erreur')
@@ -243,7 +243,7 @@ async function retirerAvis(r: RendezVousVisible) {
               <!-- Rendez-vous passé ou annulé : avis, absence -->
               <template v-else>
                 <div v-if="r.avis" class="w-full rounded-[12px] bg-surface2 p-3">
-                  <AvisAffiche :avis="r.avis" titre="Votre avis" :nom-prestataire="r.autre.nom">
+                  <AvisAffiche :avis="r.avis" titre="Votre avis">
                     <template #actions>
                       <template v-if="!r.avis.retire && !r.avis.cache_motif">
                         <AppBouton
@@ -254,7 +254,7 @@ async function retirerAvis(r: RendezVousVisible) {
                         >
                           Modifier
                         </AppBouton>
-                        <AppBouton variante="danger" petit @click="retirerAvis(r)">Retirer</AppBouton>
+                        <AppBouton variante="danger" petit @click="retirerAvis(r)">Supprimer</AppBouton>
                       </template>
                     </template>
                   </AvisAffiche>

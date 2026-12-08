@@ -1,5 +1,6 @@
-"""Avis : laisser, modifier, retirer ; réponse du prestataire ; filtre des mots interdits ; signalement et avis caché
-par l'administrateur ; note du prestataire ; rappel le lendemain. Règles : .doc/regles-metier/RM-AVIS.md (30/09/2026).
+"""Avis : laisser, modifier, supprimer (« retirer ») ; filtre des injures ; note du prestataire ; rappel le lendemain.
+Règles : .doc/regles-metier/RM-AVIS.md. Les réponses en fils sont dans services/reponses_avis.py (lot 19.10) ;
+plus de signalement des avis depuis le lot 19.10 (décision de Raphael du 03/12/2026).
 Un avis n'est jamais effacé ; la note n'est jamais enregistrée : elle se calcule à partir des avis visibles."""
 
 import re
@@ -9,7 +10,7 @@ from sqlalchemy import and_, exists, func, select
 from sqlalchemy.orm import Session
 
 from app import reglages
-from app.modeles.avis import Avis, MotInterdit
+from app.modeles.avis import Avis, MotInterdit, ReponseAvis
 from app.modeles.comptes import Compte
 from app.modeles.journal import JournalAction
 from app.modeles.prestataires import Prestataire
@@ -44,13 +45,16 @@ def verifier_texte(db: Session, texte: str, mini: int, quoi: str, maxi: int = re
     texte = (texte or "").strip()
     if not mini <= len(texte) <= maxi:
         raise ErreurRegle(f"{quoi} doit faire entre {mini} et {maxi} caractères.")
-    if mot_interdit_dans(db, texte):
-        raise ErreurRegle(f"{quoi} contient un mot interdit : reformulez-le, s'il vous plaît.")
+    # Un seul message, que l'injure soit dans la liste ou repérée par l'IA (décision de Raphael du 03/12/2026, lot 19.10).
     # L'IA lit aussi le texte : une injure sans gros mot est refusée (ex. « un gros nul qui arnaque les vieux »)
-    note = moderation.toxicite(texte)
-    if note is not None and note >= reglages.AVIS_SEUIL_TOXICITE:
-        raise ErreurRegle(f"{quoi} semble injurieux : reformulez-le calmement, s'il vous plaît.")
+    if mot_interdit_dans(db, texte) or _toxique(texte):
+        raise ErreurRegle(f"{quoi} contient des mots injurieux. Veuillez modifier votre texte avant de le publier.")
     return texte
+
+
+def _toxique(texte: str) -> bool:
+    note = moderation.toxicite(texte)
+    return note is not None and note >= reglages.AVIS_SEUIL_TOXICITE
 
 
 _verifier_texte = verifier_texte  # ancien nom, gardé pour les appels de ce fichier
@@ -140,7 +144,8 @@ def modifier(db: Session, client: Compte, avis_id: int, note: int, texte: str, m
 
 
 def retirer(db: Session, client: Compte, avis_id: int, maintenant: datetime) -> Avis:
-    """À tout moment : l'avis est caché (pas effacé) et sa note ne compte plus."""
+    """Supprimer son avis, à tout moment (même après 30 jours) : il n'est pas effacé mais sa note ne compte plus ;
+    s'il a des réponses, « Avis supprimé » s'affiche à sa place et les réponses restent."""
     avis = _mon_avis(db, client, avis_id)
     if avis.retire_le is None:
         avis.retire_le = maintenant
@@ -148,76 +153,20 @@ def retirer(db: Session, client: Compte, avis_id: int, maintenant: datetime) -> 
     return avis
 
 
-# ---------- Le prestataire : répondre, signaler ----------
-
-
-def _avis_recu(db: Session, prestataire: Prestataire, avis_id: int) -> Avis:
-    avis = db.get(Avis, avis_id)
-    if avis is None or avis.prestataire_id != prestataire.id:
-        raise ErreurRegle("Cet avis n'existe pas.", 404)
-    return avis
-
-
-def repondre(db: Session, prestataire: Prestataire, avis_id: int, texte: str, maintenant: datetime) -> Avis:
-    """Une seule réponse publique, affichée sous l'avis ; elle ne change pas la note."""
-    avis = _avis_recu(db, prestataire, avis_id)
-    if avis.reponse is not None:
-        raise ErreurRegle("Vous avez déjà répondu à cet avis.")
-    avis.reponse, avis.repondu_le = _verifier_texte(db, texte, reglages.REPONSE_TEXTE_MIN, "Votre réponse"), maintenant
-    _noter(db, prestataire.compte_id, "repondre_avis", avis, maintenant)
-    return avis
-
-
-def signaler(db: Session, prestataire: Prestataire, avis_id: int, raison: str, maintenant: datetime) -> Avis:
-    """L'avis reste affiché pendant l'examen par l'administrateur."""
-    avis = _avis_recu(db, prestataire, avis_id)
-    raison = (raison or "").strip()
-    if avis.signale_le is not None:
-        raise ErreurRegle("Cet avis est déjà signalé : l'administrateur va le regarder.")
-    if len(raison) < reglages.SIGNALEMENT_TEXTE_MIN:
-        raise ErreurRegle("Expliquez pourquoi (ex. « Fausse accusation », « Contient mon numéro de téléphone »).")
-    avis.signale_le, avis.signalement = maintenant, raison[: reglages.AVIS_TEXTE_MAX]
-    _noter(db, prestataire.compte_id, "signaler_avis", avis, maintenant)
-    return avis
-
-
-# ---------- L'administrateur ----------
-
-
-def avis_signales(db: Session) -> list[Avis]:
-    return list(db.scalars(select(Avis).where(
-        Avis.signale_le.is_not(None), Avis.signalement_traite_le.is_(None), Avis.cache_le.is_(None)
-    ).order_by(Avis.signale_le)))
-
-
-def decider(db: Session, administrateur: Compte, avis_id: int, cacher: bool, motif: str | None, maintenant: datetime) -> Avis:
-    """Laisser l'avis, ou le cacher (sa note ne compte plus) avec un motif envoyé au client. Rien n'est effacé."""
-    avis = db.get(Avis, avis_id)
-    if avis is None:
-        raise ErreurRegle("Cet avis n'existe pas.", 404)
-    if avis.cache_le is not None:
-        raise ErreurRegle("Cet avis est déjà caché.")
-    if cacher:
-        motif = (motif or "").strip()
-        if len(motif) < reglages.SIGNALEMENT_TEXTE_MIN:
-            raise ErreurRegle("Écrivez le motif : il est envoyé au client (ex. « Accusation grave sans élément »).")
-        avis.cache_le, avis.cache_motif, avis.cache_par_id = maintenant, motif, administrateur.id
-        rdv = db.get_one(RendezVous, avis.rendez_vous_id)
-        communs.prevenir(db, rdv, sujet="rafals : votre avis est caché",
-                         client=f"Votre avis sur « {rdv.titre} » a été caché par rafals. Motif : « {motif} ».")
-    avis.signalement_traite_le = maintenant
-    _noter(db, administrateur.id, "cacher_avis" if cacher else "laisser_avis_signale", avis, maintenant)
-    return avis
-
-
 # ---------- Ce que voient les clients ----------
 
 
 def visibles(db: Session, prestataire_id: int) -> list[Avis]:
-    """Ni retirés ni cachés, les plus récents d'abord."""
+    """Pas cachés, et pas supprimés, sauf s'ils ont encore une réponse (« Avis supprimé ») ; les plus récents d'abord."""
     return list(db.scalars(select(Avis).where(
-        Avis.prestataire_id == prestataire_id, Avis.retire_le.is_(None), Avis.cache_le.is_(None)
+        Avis.prestataire_id == prestataire_id, Avis.cache_le.is_(None),
+        Avis.retire_le.is_(None) | avec_reponse(ReponseAvis.avis_id == Avis.id),
     ).order_by(Avis.cree_le.desc())))
+
+
+def avec_reponse(lien):
+    """« L'avis a encore au moins une réponse non supprimée » (une réponse vivante garde tout son fil visible)."""
+    return exists().where(lien, ReponseAvis.supprime_le.is_(None))
 
 
 def notes(db: Session, prestataire_ids: list[int]) -> dict[int, tuple[int, int]]:

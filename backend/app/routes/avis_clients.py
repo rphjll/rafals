@@ -1,4 +1,5 @@
-"""Adresses des avis d'un prestataire sur un client (lot 8.5). Règles : RM-AVIS.md § « Notation dans les deux sens »."""
+"""Adresses des avis d'un prestataire sur un client (lot 8.5). Règles : RM-AVIS.md § « Notation dans les deux sens ».
+Réponses en fils : routes/avis.py (/api/avis-clients/{id}/reponses, lot 19.10) ; plus de signalement depuis le lot 19.10."""
 
 from datetime import datetime
 
@@ -6,10 +7,9 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.modeles.avis import AvisClient
-from app.modeles.comptes import Compte
 from app.modeles.rendez_vous import RendezVous
-from app.routes.avis import AvisDemande, Decision, Texte
-from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
+from app.routes.avis import AvisDemande, ReponseVisible, reponses
+from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
 from app.services import avis as service_avis
 from app.services import avis_clients as service
@@ -25,9 +25,10 @@ class AvisClientPublic(BaseModel):
     id: int
     note: int
     texte: str
-    auteur: str  # « Karim Benali »
+    auteur: str  # « Karim Benali » ; avis supprimé : vide
     mois: str  # « octobre 2026 »
-    reponse: str | None
+    supprime: bool  # « Avis supprimé » : gardé seulement s'il a des réponses
+    reponses: list[ReponseVisible]
 
 
 class AvisClientDetaille(AvisClientPublic):
@@ -38,7 +39,6 @@ class AvisClientDetaille(AvisClientPublic):
     modifiable_jusqu_au: datetime
     retire: bool
     cache_motif: str | None
-    signale: bool
 
 
 class ClientPublic(BaseModel):
@@ -52,23 +52,18 @@ class ClientPublic(BaseModel):
     avis: list[AvisClientPublic]
 
 
-class AvisClientSignale(BaseModel):
-    avis: AvisClientPublic
-    client: str
-    signalement: str
-    signale_le: datetime
-
-
 def public(db: Base, a: AvisClient) -> AvisClientPublic:
-    return AvisClientPublic(id=a.id, note=a.note, texte=a.texte, auteur=service.auteur(db, a),
-                            mois=service_avis.mois(a.cree_le), reponse=a.reponse)
+    supprime = a.retire_le is not None
+    return AvisClientPublic(id=a.id, note=0 if supprime else a.note, texte="" if supprime else a.texte,
+                            auteur="" if supprime else service.auteur(db, a), mois=service_avis.mois(a.cree_le),
+                            supprime=supprime, reponses=reponses(db, a))
 
 
 def detaille(db: Base, a: AvisClient) -> AvisClientDetaille:
     rdv = db.get_one(RendezVous, a.rendez_vous_id)
     return AvisClientDetaille(**public(db, a).model_dump(), rendez_vous_id=rdv.id, titre=rdv.titre,
                               modifiable_jusqu_au=service_avis.limite(rdv), retire=a.retire_le is not None,
-                              cache_motif=a.cache_motif, signale=a.signale_le is not None)
+                              cache_motif=a.cache_motif)
 
 
 # ---------- Pour tous ----------
@@ -151,34 +146,3 @@ def mes_avis_recus(db: Base, compte: CompteConnecte) -> list[AvisClientDetaille]
 @routeur.get("/moi/avis-recus/non-vus")
 def avis_recus_non_vus(db: Base, compte: CompteConnecte) -> dict[str, int]:
     return {"nombre": service.non_vus(db, compte)}
-
-
-@routeur.post("/moi/avis-recus/{avis_id}/repondre")
-def repondre(avis_id: int, donnees: Texte, db: Base, compte: CompteConnecte) -> AvisClientDetaille:
-    a = service.repondre(db, compte, avis_id, donnees.texte, maintenant())
-    db.commit()
-    return detaille(db, a)
-
-
-@routeur.post("/moi/avis-recus/{avis_id}/signaler")
-def signaler(avis_id: int, donnees: Texte, db: Base, compte: CompteConnecte) -> AvisClientDetaille:
-    a = service.signaler(db, compte, avis_id, donnees.texte, maintenant())
-    db.commit()
-    return detaille(db, a)
-
-
-# ---------- L'administrateur ----------
-
-
-@routeur.get("/admin/avis-clients-signales")
-def avis_signales(db: Base, _admin: Administrateur) -> list[AvisClientSignale]:
-    return [AvisClientSignale(avis=public(db, a), client=service.nom_public(db.get_one(Compte, a.client_id)),
-                              signalement=a.signalement or "", signale_le=a.signale_le or a.cree_le)
-            for a in service.signales(db)]
-
-
-@routeur.post("/admin/avis-clients/{avis_id}/decision")
-def decider(avis_id: int, donnees: Decision, db: Base, admin: Administrateur) -> dict[str, bool]:
-    a = service.decider(db, admin, avis_id, donnees.cacher, donnees.motif, maintenant())
-    db.commit()
-    return {"cache": a.cache_le is not None}

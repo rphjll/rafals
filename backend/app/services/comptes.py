@@ -266,8 +266,8 @@ def _envoyer_code(db: Session, compte: Compte, appareil: str | None, maintenant:
                          appareil=(appareil or "")[:200] or None, cree_le=maintenant,
                          expire_le=maintenant + reglages.CODE_CONNEXION_DUREE))
     minutes = int(reglages.CODE_CONNEXION_DUREE.total_seconds() // 60)
-    mails.envoyer_mail(
-        compte.email,
+    _envoyer_aux_adresses(  # aussi à l'adresse de secours : sinon, sans l'adresse principale, pas de code (lot 19.9)
+        compte,
         f"rafals : votre code de connexion {code}",
         f"Bonjour {compte.prenom},\n\n"
         f"Quelqu'un se connecte à votre compte depuis un appareil nouveau ({appareil_et_navigateur(appareil)[1]}), "
@@ -375,7 +375,8 @@ def _adresse_libre(db: Session, email: str, compte: Compte) -> str:
         raise ErreurRegle("Cette adresse mail n'est pas valide (ex. marie.dupont@gmail.com).")
     if email == compte.email:
         raise ErreurRegle("C'est déjà votre adresse.")
-    if db.scalar(select(Compte.id).where(Compte.email == email)) is not None:
+    if db.scalar(select(Compte.id).where(
+            (Compte.email == email) | ((Compte.email_secours == email) & (Compte.id != compte.id)))) is not None:
         raise ErreurRegle("Un compte existe déjà avec cette adresse mail.", 409)
     return email
 
@@ -417,6 +418,8 @@ def confirmer_changement_email(db: Session, jeton: str, maintenant: datetime) ->
     ancien = compte.email
     compte.email = _adresse_libre(db, lien.nouvel_email or "", compte)  # encore libre au moment du clic ?
     compte.email_verifie_le = maintenant  # le clic prouve que la nouvelle adresse est bien la sienne
+    if compte.email_secours == compte.email:
+        compte.email_secours = None  # l'adresse de secours devient la principale : plus de secours
     journal.noter(db, auteur_id=compte.id, action="changer_email", table_cible="compte", ligne_id=compte.id,
                   avant={"email": ancien}, apres={"email": compte.email}, maintenant=maintenant)
     return compte
@@ -482,14 +485,17 @@ def deconnecter(db: Session, jeton: str | None, maintenant: datetime) -> None:
 
 
 def demander_nouveau_mot_de_passe(db: Session, email: str, maintenant: datetime) -> None:
-    """Toujours silencieux : ne dit jamais si l'adresse existe."""
-    compte = db.scalar(select(Compte).where(Compte.email == normaliser_email(email)))
+    """Toujours silencieux : ne dit jamais si l'adresse existe. On peut taper son adresse principale ou de secours ;
+    le lien part aux deux (lot 19.9). Ex. Julie n'a plus accès à julie@orange.fr → le lien arrive aussi sur julie.m@gmail.com."""
+    adresse = normaliser_email(email)
+    compte = db.scalar(select(Compte).where(Compte.email == adresse)) or db.scalar(
+        select(Compte).where(Compte.email_secours == adresse))
     if compte is None or _lien_trop_recent(db, compte, "mot_de_passe", maintenant):
         return
     clair = _creer_jeton_mail(db, compte, "mot_de_passe", maintenant, reglages.LIEN_MOT_DE_PASSE_DUREE)
     minutes = int(reglages.LIEN_MOT_DE_PASSE_DUREE.total_seconds() // 60)
-    mails.envoyer_mail(
-        compte.email,
+    _envoyer_aux_adresses(
+        compte,
         "rafals : choisir un nouveau mot de passe",
         f"Bonjour {compte.prenom},\n\n"
         "Pour choisir un nouveau mot de passe, cliquez sur ce lien :\n"
@@ -511,6 +517,79 @@ def changer_mot_de_passe_oublie(db: Session, jeton: str, nouveau_mot_de_passe: s
         update(SessionConnexion)
         .where(SessionConnexion.compte_id == compte.id, SessionConnexion.fermee_le.is_(None))
         .values(fermee_le=maintenant)
+    )
+
+
+# ---------- Adresse de secours (lot 19.9, décision de Raphael du 08/12/2026) ----------
+
+
+def _envoyer_aux_adresses(compte: Compte, sujet: str, texte: str) -> None:
+    """Adresse principale, et adresse de secours si elle est confirmée. Ex. julie@orange.fr et julie.m@gmail.com."""
+    for adresse in (compte.email, compte.email_secours):
+        if adresse:
+            mails.envoyer_mail(adresse, sujet, texte)
+
+
+def ajouter_email_secours(db: Session, compte: Compte, *, mot_de_passe: str, adresse: str, maintenant: datetime) -> None:
+    """Mot de passe demandé ; lien de confirmation à l'adresse de secours (24 h) ; l'adresse principale est prévenue.
+    L'adresse ne sert qu'après le clic. Ex. julie@orange.fr ajoute julie.m@gmail.com."""
+    if not mot_de_passe_correct(mot_de_passe or "", compte.mot_de_passe_hache):
+        raise ErreurRegle("Le mot de passe n'est pas le bon.")
+    email = _adresse_libre(db, adresse, compte)
+    if email == compte.email_secours:
+        raise ErreurRegle("C'est déjà votre adresse de secours.")
+    if _lien_trop_recent(db, compte, "email_secours", maintenant):
+        raise ErreurRegle("Patientez quelques secondes avant de demander un nouveau lien.")
+    clair = _creer_jeton_mail(db, compte, "email_secours", maintenant, reglages.LIEN_EMAIL_SECOURS_DUREE,
+                              nouvel_email=email)
+    mails.envoyer_mail(
+        email,
+        "rafals : confirmez votre adresse de secours",
+        f"Bonjour {compte.prenom},\n\n"
+        "Pour que cette adresse serve de secours à votre compte rafals (si un jour vous perdez l'accès à votre adresse "
+        "principale), cliquez sur ce lien :\n"
+        f"{config.ADRESSE_SITE}/confirmer-email?secours=1&jeton={clair}\n\n"
+        f"Ce lien est valable {_duree_lisible(reglages.LIEN_EMAIL_SECOURS_DUREE)} et ne sert qu'une fois.\n"
+        "Si vous n'avez rien demandé, ignorez ce mail.",
+    )
+    mails.envoyer_mail(
+        compte.email,
+        "rafals : adresse de secours demandée",
+        f"Bonjour {compte.prenom},\n\n"
+        f"L'adresse {email_masque(email)} a été proposée comme adresse de secours de votre compte "
+        f"{_moment_lisible(maintenant)}. Elle ne servira que si le lien qu'elle a reçu est utilisé.\n\n"
+        "Si ce n'est pas vous, choisissez tout de suite un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie",
+    )
+
+
+def confirmer_email_secours(db: Session, jeton: str, maintenant: datetime) -> Compte:
+    lien = _utiliser_jeton_mail(db, jeton, "email_secours", maintenant)
+    compte = db.get_one(Compte, lien.compte_id)
+    avant = compte.email_secours
+    compte.email_secours = _adresse_libre(db, lien.nouvel_email or "", compte)  # encore libre au moment du clic ?
+    journal.noter(db, auteur_id=compte.id, action="email_secours", table_cible="compte", ligne_id=compte.id,
+                  avant={"email_secours": avant}, apres={"email_secours": compte.email_secours}, maintenant=maintenant)
+    return compte
+
+
+def retirer_email_secours(db: Session, compte: Compte, *, mot_de_passe: str, maintenant: datetime) -> None:
+    """Mot de passe demandé ; l'adresse principale est prévenue (un voleur ne doit pas l'enlever en silence)."""
+    if compte.email_secours is None:
+        return
+    if not mot_de_passe_correct(mot_de_passe or "", compte.mot_de_passe_hache):
+        raise ErreurRegle("Le mot de passe n'est pas le bon.")
+    avant = compte.email_secours
+    compte.email_secours = None
+    journal.noter(db, auteur_id=compte.id, action="email_secours", table_cible="compte", ligne_id=compte.id,
+                  avant={"email_secours": avant}, apres={"email_secours": None}, maintenant=maintenant)
+    mails.envoyer_mail(
+        compte.email,
+        "rafals : adresse de secours retirée",
+        f"Bonjour {compte.prenom},\n\n"
+        f"L'adresse de secours {email_masque(avant)} a été retirée de votre compte {_moment_lisible(maintenant)}.\n"
+        "Si ce n'est pas vous, choisissez tout de suite un nouveau mot de passe :\n"
+        f"{config.ADRESSE_SITE}/mot-de-passe-oublie",
     )
 
 

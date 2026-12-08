@@ -11,3 +11,6 @@ Par le lien du mail « rafals : confirmez votre nouvelle adresse », envoyé à 
 3. Échec : carte « Ce lien ne marche pas », bandeau rouge avec le message du serveur (ex. « Ce lien a déjà été utilisé. Demandez-en un nouveau. », « Ce lien a expiré. Demandez-en un nouveau. », « Un compte existe déjà avec cette adresse mail. »), phrase « Refaites la demande dans « Paramètres › Mon compte ». » et [Aller aux paramètres].
 
 Exemples : Julie clique le lien reçu sur julie@orange.fr dans les 24 h → « Adresse changée » ; elle reclique le même lien le lendemain → « Ce lien a déjà été utilisé. »
+
+## Adresse de secours (lot 19.9, 08/12/2026)
+Le lien du mail « rafals : confirmez votre adresse de secours » ouvre la même page avec `?secours=1` : carte « Adresse de secours ajoutée », bandeau vert « C'est fait : julie.m@gmail.com est votre adresse de secours. » ; mêmes boutons et mêmes messages d'échec. Le texte d'attente devient « Confirmation de l'adresse… » pour les deux cas.

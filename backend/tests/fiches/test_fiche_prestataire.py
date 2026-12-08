@@ -30,13 +30,14 @@ def test_fiche_prestataire(base: Session) -> None:
                "metier_principal_suivant_id": electricien.id, "agenda_pas_minutes": 15,
                "annulation_delai_heures": 24, "declaration_periodicite": "mois", "lieu": "chez_moi",
                "alerte_mail": "resume", "carte_couleur": "bleu-nuit", "carte_phrase": "ZZTEST Devis gratuit",
-               "metier_principal_prix_centimes": 4500}  # schema_v35 : de 1 € à 1 000 €
+               "metier_principal_prix_centimes": 4500,  # schema_v35 : de 1 € à 1 000 €
+               "formule": "premium"}  # schema_v42 : retour_gratuit_le rempli seulement en premium
     liens_2 = {"compte_id": compte.id, "metier_principal_id": electricien.id, "commune_id": talence.id, "photo_id": None,
                "siret": None, "siret_statut": "absent", "statut": "actif",
                "metier_principal_suivant_id": None, "agenda_pas_minutes": 30,
                "annulation_delai_heures": 48, "declaration_periodicite": "trimestre", "lieu": "les_deux",
                "alerte_mail": "aucun", "carte_couleur": "noir", "carte_phrase": None,
-               "metier_principal_prix_centimes": None}
+               "metier_principal_prix_centimes": None, "formule": "premium"}
 
     # 1. Ajout, puis relecture
     ajout = valeurs(Prestataire, 1, liens_1)

@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import reglages
-from app.services.recherche import note_ponderee
+from app.services.recherche import Resultat, _cle_avis
 from tests.test_prestataires import AUJOURD_HUI, carte_activee, metiers, siret_verifie  # noqa: F401 (fixture)
 from tests.test_prestataires import JPG, devenir, id_commune, id_metier
 
@@ -125,11 +125,14 @@ def test_tri_les_plus_proches(fabrique, client, metiers, villes) -> None:
     assert par_distance.index("Secondaire proche") < par_distance.index("Principal loin")
 
 
-def test_note_ponderee() -> None:
-    # RM-RECHERCHE : Sophie 40 avis à 4,8 → 4,71 ; Julie 1 avis à 5 → 4,17 ; Marc 30 avis à 4,2 → 4,17
-    assert round(note_ponderee(192, 40), 2) == 4.71
-    assert round(note_ponderee(5, 1), 2) == 4.17
-    assert round(note_ponderee(126, 30), 2) == 4.17
+def test_vraie_moyenne_puis_nombre_d_avis() -> None:
+    # Lot 19.10 (décision de Raphael du 03/12/2026) : plus d'avis fictifs. Julie (1 avis à 5) passe avant Sophie
+    # (40 avis à 4,8) ; à note égale, Paul (3 avis à 5) passe avant Julie ; Nina, sans avis (« Nouveau »), en dernier.
+    def r(note: float | None, nombre: int) -> Resultat:
+        return Resultat(prestataire=None, commune=None, distance_km=0, principal=True, metier_id=1, note=note,  # type: ignore[arg-type]
+                        nombre_avis=nombre)
+    sophie, julie, paul, nina = r(4.8, 40), r(5.0, 1), r(5.0, 3), r(None, 0)
+    assert sorted([nina, sophie, julie, paul], key=_cle_avis) == [paul, julie, sophie, nina]
 
 
 # ---------- Carte d'un prestataire ----------

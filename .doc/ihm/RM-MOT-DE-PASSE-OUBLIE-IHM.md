@@ -18,3 +18,5 @@ Carte centrée (460 px au maximum).
 - 30 secondes entre deux demandes ; un nouveau lien rend l'ancien invalide (`RM-COMPTES.md`, 03/12/2026).
 
 - **Construit le 03/12/2026 (lot 19.7)** : un 2e clic sur [Recevoir un lien] avant 30 s affiche « Patientez encore N secondes avant de demander un nouveau lien. ».
+
+- **Construit le 08/12/2026 (lot 19.9)** : phrase du haut « Indiquez votre adresse : nous vous envoyons un lien pour en choisir un nouveau. Plus d'accès à votre adresse ? Tapez votre adresse de secours, si vous en avez ajouté une. » On peut taper son adresse principale **ou** son adresse de secours ; le lien part aux deux. Ex. Julie tape julie.m@gmail.com → le lien arrive sur Gmail et sur Orange.

@@ -1,6 +1,6 @@
 """Notation dans les deux sens (RM-AVIS.md § « Notation dans les deux sens » ; lot 8.5) : le prestataire note le client
-après un rendez-vous tenu ; page publique du client ; « Mes avis reçus » : répondre une fois, signaler ; l'administrateur
-cache ; la note à côté du nom ; la carte « noter » d'une conversation."""
+après un rendez-vous tenu ; page publique du client ; « Mes avis reçus » ; réponses en fils (lot 19.10) ; la note à côté
+du nom ; la carte « noter » d'une conversation."""
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -27,7 +27,7 @@ def test_le_prestataire_note_le_client(lea, dupont, rdv_tenu, client, mails_envo
     assert avant["nom"] == "Essai Z." and avant["note"] is None and avant["nombre_avis"] == 0 and avant["avis"] == []
     assert reponse.status_code == 201, reponse.text
     assert apres["note"] == 5.0 and apres["nombre_avis"] == 1 and apres["membre_depuis"]
-    assert apres["avis"][0]["auteur"] == "Karim Benali" and apres["avis"][0]["note"] == 5 and apres["avis"][0]["reponse"] is None
+    assert apres["avis"][0]["auteur"] == "Karim Benali" and apres["avis"][0]["note"] == 5 and apres["avis"][0]["reponses"] == []
     # La page publique ne montre jamais le nom complet, le mail ni le téléphone
     assert "ZZTEST" not in str(apres) and "example.com" not in str(apres) and "0600000000" not in str(apres)
     assert any("vous a laissé un avis" in m["sujet"] for m in mails_envoyes if m["a"] == dupont.email)
@@ -78,42 +78,33 @@ def test_modifier_puis_retirer(lea, dupont, rdv_tenu, client) -> None:  # noqa: 
     assert page(client, dupont)["nombre_avis"] == 0 and dupont.client.get("/api/moi/avis-recus").json() == []
 
 
-def test_mes_avis_recus_repondre_une_fois_et_compteur(lea, dupont, rdv_tenu, client) -> None:  # noqa: F811
+def test_mes_avis_recus_compteur_et_reponses_en_fils(lea, dupont, rdv_tenu, client) -> None:  # noqa: F811
     avis = noter(lea, rdv_tenu, 3, "Un peu en retard à l'ouverture de la porte.").json()
 
     non_vus = dupont.client.get("/api/moi/avis-recus/non-vus").json()["nombre"]
     recus = dupont.client.get("/api/moi/avis-recus").json()
     apres_lecture = dupont.client.get("/api/moi/avis-recus/non-vus").json()["nombre"]
-    reponse = dupont.client.post(f"/api/moi/avis-recus/{avis['id']}/repondre", json={"texte": "J'étais au téléphone, désolée."})
-    deuxieme = dupont.client.post(f"/api/moi/avis-recus/{avis['id']}/repondre", json={"texte": "Encore moi"})
-    par_lea = lea.client.post(f"/api/moi/avis-recus/{avis['id']}/repondre", json={"texte": "Ce n'est pas à moi de répondre."})
+    fil = dupont.client.post(f"/api/avis-clients/{avis['id']}/reponses", json={"texte": "J'étais au téléphone, désolée."}).json()
+    fil = lea.client.post(f"/api/avis-clients/{avis['id']}/reponses",
+                          json={"texte": "Aucun souci, merci encore !", "parent_id": fil[0]["id"]}).json()
 
     assert non_vus == 1 and apres_lecture == 0
     assert len(recus) == 1 and recus[0]["note"] == 3 and recus[0]["auteur"] == "Karim Benali" and recus[0]["titre"]
-    assert reponse.status_code == 200 and deuxieme.status_code == 400 and par_lea.status_code == 404
-    assert page(client, dupont)["avis"][0]["reponse"] == "J'étais au téléphone, désolée."
+    assert [(r["role"], r["parent_id"]) for r in fil] == [("client", None), ("prestataire", fil[0]["id"])]
+    assert page(client, dupont)["avis"][0]["reponses"] == fil
 
 
-def test_signaler_puis_l_administrateur_cache(lea, dupont, rdv_tenu, fabrique_compte, client, mails_envoyes) -> None:  # noqa: F811
-    admin = fabrique_compte(administrateur=True)
-    avis = noter(lea, rdv_tenu, 1, "Cliente très désagréable, à éviter.").json()
+def test_avis_sur_un_client_supprime_avec_reponses(lea, dupont, rdv_tenu, client) -> None:  # noqa: F811
+    avis = noter(lea, rdv_tenu, 2, "Pelouse deux fois plus grande qu'annoncé.").json()
+    dupont.client.post(f"/api/avis-clients/{avis['id']}/reponses", json={"texte": "Elle était bien mesurée pourtant."})
 
-    sans_raison = dupont.client.post(f"/api/moi/avis-recus/{avis['id']}/signaler", json={"texte": "non"})
-    signale = dupont.client.post(f"/api/moi/avis-recus/{avis['id']}/signaler", json={"texte": "Fausse accusation, il n'est jamais venu."})
-    deux_fois = dupont.client.post(f"/api/moi/avis-recus/{avis['id']}/signaler", json={"texte": "Fausse accusation encore."})
-    liste = [s for s in admin.client.get("/api/admin/avis-clients-signales").json() if s["avis"]["id"] == avis["id"]]
-    par_un_client = dupont.client.get("/api/admin/avis-clients-signales")
-    sans_motif = admin.client.post(f"/api/admin/avis-clients/{avis['id']}/decision", json={"cacher": True})
-    cache = admin.client.post(f"/api/admin/avis-clients/{avis['id']}/decision", json={"cacher": True, "motif": "Accusation sans élément."})
+    lea.client.post(f"/api/moi/prestataire/avis-clients/{avis['id']}/retirer")
+    publique = page(client, dupont)
+    recus = dupont.client.get("/api/moi/avis-recus").json()
 
-    assert sans_raison.status_code == 400 and signale.status_code == 200 and signale.json()["signale"] is True
-    assert deux_fois.status_code == 400 and par_un_client.status_code == 403
-    assert len(liste) == 1 and liste[0]["client"] == "Essai Z." and "Fausse accusation" in liste[0]["signalement"]
-    assert sans_motif.status_code == 400 and cache.status_code == 200 and cache.json() == {"cache": True}
-    # Caché : sa note ne compte plus ; l'auteur est prévenu ; la cliente le voit encore, avec le motif
-    assert page(client, dupont)["nombre_avis"] == 0
-    assert any("avis sur un client est caché" in m["sujet"] for m in mails_envoyes if m["a"] == lea.email)
-    assert dupont.client.get("/api/moi/avis-recus").json()[0]["cache_motif"] == "Accusation sans élément."
+    assert publique["nombre_avis"] == 0 and publique["avis"][0]["supprime"] is True and publique["avis"][0]["texte"] == ""
+    assert recus[0]["supprime"] is True and len(recus[0]["reponses"]) == 1
+    assert dupont.client.post(f"/api/moi/avis-recus/{avis['id']}/signaler", json={"texte": "Fausse accusation"}).status_code == 404
 
 
 def test_la_note_du_client_a_cote_de_son_nom(lea, dupont, rdv_tenu, client, metiers) -> None:  # noqa: F811

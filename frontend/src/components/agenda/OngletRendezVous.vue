@@ -57,19 +57,7 @@ async function clientAbsent(r: RendezVousVisible) {
   }
 }
 
-// Avis reçus (lot 4.8) : une seule réponse publique ; un signalement à l'administrateur
-const aEcrire = ref<DemandeTexte | null>(null)
-const repondre = (avisId: number, auteur: string): DemandeTexte => ({
-  titre: `Répondre à ${auteur}`, explication: "Votre réponse sera affichée sous l'avis, pour tous. Une seule réponse ; la note ne change pas.",
-  etiquette: 'Votre réponse', aide: 'ex. « Bouchon sur la rocade, j\'avais prévenu par SMS. »',
-  chemin: `/api/moi/prestataire/avis/${avisId}/repondre`, cle: 'texte', bouton: 'Publier ma réponse', reussite: 'Réponse publiée.',
-})
-const signaler = (avisId: number): DemandeTexte => ({
-  titre: 'Signaler cet avis ?', explication: "L'administrateur de rafals le lira ; l'avis reste affiché en attendant.",
-  etiquette: 'Pourquoi ?', aide: 'ex. « Fausse accusation », « Contient mon numéro de téléphone »',
-  chemin: `/api/moi/prestataire/avis/${avisId}/signaler`, cle: 'texte', bouton: 'Signaler', danger: true,
-  reussite: "Avis signalé : l'administrateur va le regarder.",
-})
+// Avis reçus : le fil des réponses est sous l'avis (lot 19.10) ; plus de signalement des avis.
 
 // Refuser (motif facultatif) ou annuler (motif obligatoire) : la même fenêtre
 const cible = ref<{ rdv: RendezVousVisible; action: 'refuser' | 'annuler' } | null>(null)
@@ -113,22 +101,13 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
     </template>
   </div>
 
-  <details v-if="passes.length" class="carte p-[18px]" :open="passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.reponse) || (siretVerifie && encaissable(r)))">
+  <details v-if="passes.length" class="carte p-[18px]" :open="passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.supprime && !r.avis.reponses.length) || (siretVerifie && encaissable(r)))">
     <summary class="min-h-[28px] cursor-pointer font-bold">Passés et annulés ({{ passes.length }})</summary>
     <div class="liste mt-3">
       <LigneRendezVous v-for="r in passes" :key="r.id" :rdv="r" libelle-autre="Client">
         <template #actions>
           <div v-if="r.avis" class="w-full rounded-rafals bg-fond p-3">
-            <AvisAffiche :avis="r.avis" :titre="`Avis de ${r.avis.auteur}`" nom-prestataire="vous">
-              <template #actions>
-                <AppBouton v-if="!r.avis.reponse && !r.avis.cache_motif" variante="secondaire" @click="aEcrire = repondre(r.avis.id, r.avis.auteur)">
-                  Répondre…
-                </AppBouton>
-                <AppBouton v-if="!r.avis.signale && !r.avis.cache_motif" variante="danger" @click="aEcrire = signaler(r.avis.id)">
-                  Signaler…
-                </AppBouton>
-              </template>
-            </AvisAffiche>
+            <AvisAffiche :avis="r.avis" :titre="`Avis de ${r.avis.auteur}`" />
           </div>
           <AppBouton v-if="siretVerifie && encaissable(r)" @click="aEncaisser = r">Payé…</AppBouton>
           <AppBouton v-else-if="encaissable(r)" variante="verrouille" :raison-verrou="VERROU_SIRET.facture">Payé…</AppBouton>
@@ -170,7 +149,6 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
     </template>
   </AppFenetre>
   <FenetreTexte :demande="aContester" @fermer="aContester = null" @fait="(aContester = null), emit('maj')" />
-  <FenetreTexte :demande="aEcrire" @fermer="aEcrire = null" @fait="(aEcrire = null), emit('maj')" />
   <FenetrePayeDirect
     :demande="aEncaisser ? { nom: aEncaisser.autre.nom, centimes: aEncaisser.prix_centimes ?? 0 } : null"
     @fermer="aEncaisser = null"

@@ -167,11 +167,14 @@ def vu_par_le_client(db: Base, rdv: RendezVous) -> RendezVousVisible:
 
 
 def _avis_client(db: Base, rdv: RendezVous) -> dict | None:
-    """L'avis du prestataire sur le client pour ce rendez-vous (note, texte, réponse…), s'il en a laissé un."""
+    """L'avis du prestataire sur le client pour ce rendez-vous (note, texte, fil des réponses…), s'il en a laissé un."""
+    from app.routes.avis import reponses  # (import ici : routes/avis importe ce module indirectement)
+
     avis = service_avis_clients.du_rendez_vous(db, rdv.id)
     if avis is None:
         return None
-    return {"id": avis.id, "note": avis.note, "texte": avis.texte, "reponse": avis.reponse, "retire": avis.retire_le is not None,
+    return {"id": avis.id, "note": avis.note, "texte": avis.texte, "retire": avis.retire_le is not None,
+            "reponses": [r.model_dump(mode="json") for r in reponses(db, avis)],
             "cache_motif": avis.cache_motif, "modifiable_jusqu_au": service_avis_clients.service_avis.limite(rdv).isoformat()}
 
 
