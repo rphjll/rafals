@@ -19,7 +19,7 @@ Dès qu'un rendez-vous entre les deux personnes est passé (et pendant 30 jours)
 ## Page publique d'un client (`/clients/12/avis`)
 Ouverte à tous, même sans compte ; elle demande aux moteurs de recherche de ne pas l'enregistrer. Contenu centré, 760 px au plus.
 1. [‹ Retour].
-2. Un cadre : un rond avec les initiales, « Marie D. » en titre, « Membre depuis septembre 2026 », puis en gras « 5,0 ★ · 1 avis » (ou « Aucun avis pour l'instant »).
+2. Un cadre : un rond avec les initiales, « Marie D. » en titre, « Membre depuis septembre 2026 », puis en gras « 5,0 ★ · 1 avis » (ou « Aucun avis pour l'instant ») ; dessous (lot 19.11), ses pastilles vertes s'il y en a : « ✓ Répond rapidement », « ✓ Respecte ses rendez-vous », « ✓ Annule rarement ».
 3. Cadre « Les avis des prestataires » : pour chaque avis, le même affichage que sur la page d'un prestataire (lot 19.10, composant `AvisAffiche`) : rond des initiales, « **Karim Benali** » et les étoiles, le texte, le mois, puis le fil des réponses (`RM-AVIS-IHM.md` § « Fil des réponses ») où Marie D. et tout compte vérifié peuvent répondre. Avis supprimé qui a des réponses : « Avis supprimé ». Sans avis : « Aucun avis pour l'instant. »
 4. Compte fermé ou numéro inconnu : bandeau rouge « Cette personne n'est pas (ou plus) sur rafals. »
 

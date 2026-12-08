@@ -9,6 +9,7 @@ import { prixPayeClient, prixPayePrestataire } from '../../outils/paiements'
 import { type RendezVousVisible, badgeRendezVous, momentCourt, plage } from '../../outils/rendez_vous'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
+import PastillesComportement from '../avis/PastillesComportement.vue'
 
 const props = defineProps<{ rdv: RendezVousVisible; libelleAutre: 'Avec' | 'Client' }>()
 // « 14 h », « 9 h 30 »
@@ -61,7 +62,7 @@ const absence = computed(() => {
         <template v-if="rdv.adresse"> · {{ rdv.lieu === 'chez_client' && libelleAutre === 'Avec' ? 'chez vous : ' : '' }}{{ rdv.adresse }}</template>
         · {{ prix }}<template v-if="rdv.motif"> · motif « {{ rdv.motif }} »</template>
       </span>
-      <span v-if="rdv.autre.absences" class="puce p-err mt-1 self-start">{{ rdv.autre.absences }} absence{{ rdv.autre.absences > 1 ? 's' : '' }} en 6 mois</span>
+      <PastillesComportement class="mt-1" :pastilles="rdv.autre.pastilles" />
     </div>
     <span class="fin flex-wrap">
       <AppBadge :etat="badgeRendezVous(rdv).etat">{{ badgeRendezVous(rdv).texte }}</AppBadge>

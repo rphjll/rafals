@@ -13,7 +13,7 @@ from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
-from app.services import absences
+from app.services import absences, pastilles
 from app.services import paiements as service_paiements
 from app.services import avis as service_avis
 from app.services import avis_clients as service_avis_clients
@@ -188,10 +188,10 @@ def vu_par_le_prestataire(db: Base, prestataire: Prestataire, rdv: RendezVous) -
         mode_paiement=rdv.mode_paiement, statut=rdv.statut, motif=rdv.motif, reponse_avant=rdv.reponse_avant,
         annulable_jusqu_au=None, absence=absence_visible(rdv), avis=_avis(db, rdv), peut_noter=False,
         avis_client=_avis_client(db, rdv), peut_noter_client=service_avis_clients.peut_noter(db, rdv, maintenant()),
-        # RM-RENDEZ-VOUS : chaque prestataire qui reçoit une réservation voit les absences du client
+        # Lot 19.11 : le prestataire voit les pastilles positives du client (plus son nombre d'absences, 03/12/2026)
         autre={"client_id": client.id, "nom": f"{client.prenom} {client.nom}" if visibles else "Client",
                "telephone": client.telephone if visibles else None,
-               "absences": len(absences.absences_du_client(db, client.id, maintenant()))},
+               "pastilles": pastilles.du_client(db, client.id, maintenant())},
         paiement=_paiement(db, rdv, prestataire=True),
         paye_direct_le=rdv.paye_direct_le, paye_direct_moyen=rdv.paye_direct_moyen, **_facture(db, rdv),
     )

@@ -28,4 +28,4 @@ Sans avis : « Pas encore d'avis. » Sinon : la note en grand (« 4,2 », vraie 
 
 ## Écrans : changements décidés le 03/12/2026
 - **Construit au lot 19.10 (08/12/2026)** : fils de réponses sans limite avec [Afficher plus] ; modifier ou supprimer ses réponses ; « Avis supprimé » ; plus aucun bouton « Signaler » sur les avis ; nouveau message d'injure (voir plus haut).
-- Pas construit : pastilles de comportement positives seulement (ex. « Répond rapidement ») — lot 19.11.
+- **Construit au lot 19.11 (08/12/2026)** : pastilles vertes positives « ✓ Répond rapidement », « ✓ Respecte ses rendez-vous », « ✓ Annule rarement » (composant `avis/PastillesComportement.vue`) sur la page d'un prestataire, la page publique d'un client et la ligne d'un rendez-vous côté prestataire ; pas encore sur les cartes de « Trouver ».

@@ -69,7 +69,8 @@ export interface PrestatairePublic {
   siret_verifie: boolean
   note: number | null
   nombre_avis: number
-  absences: number
+  /** Lot 19.11 : pastilles positives, ex. « Répond rapidement » (plus de compteur d'absences public) */
+  pastilles: string[]
   /** Rangs des photos de son travail (10 au plus) */
   photos: number[]
   abonnes: number

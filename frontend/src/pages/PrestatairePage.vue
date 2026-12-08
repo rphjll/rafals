@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import AvisAffiche from '../components/avis/AvisAffiche.vue'
+import PastillesComportement from '../components/avis/PastillesComportement.vue'
 import FenetreDemandeDevis from '../components/devis/FenetreDemandeDevis.vue'
 import BoutonAbonnement from '../components/prestataire/BoutonAbonnement.vue'
 import PastilleReservation from '../components/prestataire/PastilleReservation.vue'
@@ -147,9 +148,7 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
           </template>
         </div>
       </section>
-      <AppAlerte v-if="prestataire.absences" etat="attente">
-        {{ prestataire.absences }} absence{{ prestataire.absences > 1 ? 's' : '' }} sans prévenir ces 6 derniers mois
-      </AppAlerte>
+      <PastillesComportement :pastilles="prestataire.pastilles" />
 
       <section v-if="prestataire.presentation" class="section">
         <h2>À propos</h2>

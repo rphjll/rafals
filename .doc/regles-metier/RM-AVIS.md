@@ -147,7 +147,7 @@ Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le ren
 - À égalité : vraie note, puis **nombre d'avis**.
 - Badge **« Nouveau »** gardé. Vérifié dans le code le 03/12/2026 (`services/recherche.py`, `nouveau`) : il signifie « **aucun avis visible** » (0 avis), pas « inscrit récemment ».
 
-### Pastilles de comportement — PRÉVU, seuils À DÉCIDER
+### Pastilles de comportement — CONSTRUIT au lot 19.11 (seuils choisis par Claude : voir « Pastilles de comportement — construit au lot 19.11 » en fin de fichier)
 - Indicateurs **factuels, automatiques, positifs seulement** (comme sur Vinted) ; pas de pastille négative ni d'avertissement public. Ils évoluent selon le comportement **récent**.
 - Prestataires, ex. : « Répond rapidement », « Respecte les délais ».
 - Clients, premières idées : « Répond rapidement », « Annule rarement », « Respecte ses rendez-vous », « Confirme rapidement la fin des prestations ».
@@ -169,3 +169,15 @@ Avis dans les deux sens ; note 1 à 5 ★ + commentaire ; 30 jours après le ren
 - **Message d'injure** : « Votre avis (Votre réponse) contient des mots injurieux. Veuillez modifier votre texte avant de le publier. », que l'injure vienne de la liste ou de l'IA.
 - **Vraie moyenne** dans la recherche ; à égalité, le plus d'avis (`RM-RECHERCHE.md`).
 - « Télécharger mes données » : les réponses écrites par la personne (`mes_reponses_aux_avis`).
+
+## Pastilles de comportement — construit au lot 19.11 (08/12/2026), seuils choisis par Claude (Raphael : « peut tu tout faire sans t'arreter sans me demander quoi que ce soit »)
+Calculées à chaque affichage (aucune table), positives seulement, retirées sans bruit quand la condition n'est plus remplie. Réglages dans `reglages.py` (`PASTILLE_*`), calcul dans `services/pastilles.py`.
+- **« Répond rapidement »** (prestataire et client) : sur les 90 derniers jours, au moins 5 messages reçus auxquels la personne a répondu, et la moitié des réponses en 2 h ou moins (médiane). Une suite de messages de l'autre compte pour une seule occasion, mesurée depuis le premier.
+  - Ex. 1 : Karim répond en 10, 30, 45 min, 3 h 20, 5 h, 20 min → médiane 37 min → pastille.
+  - Ex. 2 : Marie a répondu 4 fois en 5 min → seulement 4 occasions → pas encore de pastille.
+- **« Respecte ses rendez-vous »** : au moins 3 rendez-vous tenus sur les 6 derniers mois et aucune absence comptée.
+- **« Annule rarement »** : au moins 5 rendez-vous sur 6 mois (tenus ou annulés), et moins de 1 annulation de dernière minute (moins de 24 h avant) faite par la personne sur 10. Ex. 1 sur 6 → pas de pastille ; 0 sur 10 → pastille. Une annulation faite par l'autre ne compte pas contre elle.
+- **Où** : page publique d'un prestataire, page publique d'un client, et pour le prestataire sur la ligne de chaque rendez-vous (pastilles du client). **Pas encore** sur les cartes de la page « Trouver » (en cours de refonte dans une autre conversation).
+- **Classement de la recherche** : **aucun effet** pour l'instant (choix de Claude : les avis restent le seul critère de note ; calculer les pastilles de tous les prestataires à chaque recherche ralentirait la page). À revoir si Raphael le souhaite.
+- **Pas construit** : « Respecte les délais » (prestataire) et « Confirme rapidement la fin des prestations » (client) : rafals n'enregistre pas encore de délai promis ni de confirmation de fin de prestation.
+- Les compteurs publics « N absences sans prévenir » sont retirés (`RM-RENDEZ-VOUS.md`, décision du 03/12/2026).

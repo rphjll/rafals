@@ -10,6 +10,7 @@ import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppSection from '../components/ui/AppSection.vue'
 import AvisAffiche from '../components/avis/AvisAffiche.vue'
+import PastillesComportement from '../components/avis/PastillesComportement.vue'
 import { type ClientPublic, texteNote } from '../outils/avis'
 import AppInitiales from '../components/ui/AppInitiales.vue'
 
@@ -46,6 +47,7 @@ onBeforeUnmount(() => balise.remove())
             <h1 class="text-[26px] font-bold">{{ client.nom }}</h1>
             <span class="text-texte-doux">Membre depuis {{ client.membre_depuis }}</span>
             <b>{{ texteNote(client.note, client.nombre_avis) }}</b>
+            <PastillesComportement class="mt-1" :pastilles="client.pastilles" />
           </div>
         </div>
       </AppSection>

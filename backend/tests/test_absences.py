@@ -56,8 +56,9 @@ def test_client_absent_compte_apres_7_jours_sans_contestation(lea, dupont, rdv_p
     assert compteur_tout_de_suite == 0  # pendant les 7 jours de contestation : pas encore compté
     assert dupont.client.get("/api/moi/absences").json()["absences"] == 1
     assert any("Je suis venu" in m["texte"] for m in mails_envoyes if m["a"] == dupont.email)
-    # Le prestataire suivant voit « 1 absence » chez cette cliente
-    assert lea.client.get("/api/moi/prestataire/rendez-vous").json()[0]["autre"]["absences"] == 1
+    # Lot 19.11 : le prestataire ne voit plus le nombre d'absences, seulement des pastilles positives (aucune ici)
+    autre = lea.client.get("/api/moi/prestataire/rendez-vous").json()[0]["autre"]
+    assert "absences" not in autre and autre["pastilles"] == []
 
 
 def test_une_seule_absence_par_rendez_vous(lea, dupont, rdv_passe) -> None:
@@ -68,13 +69,14 @@ def test_une_seule_absence_par_rendez_vous(lea, dupont, rdv_passe) -> None:
     assert deuxieme.status_code == 400 and "déjà signalée" in deuxieme.json()["detail"]
 
 
-def test_prestataire_absent_visible_sur_sa_page(lea, dupont, rdv_passe, base: Session, client) -> None:
+def test_absence_du_prestataire_plus_affichee_sur_sa_page(lea, dupont, rdv_passe, base: Session, client) -> None:
+    # Lot 19.11 (décision de Raphael du 03/12/2026) : plus de compteur d'absences public, pastilles positives seulement
     dupont.client.post(f"/api/moi/rendez-vous/{rdv_passe}/absent")
     prestataire_id = lea.client.get("/api/moi/prestataire").json()["id"]
-    avant = client.get(f"/api/prestataires/{prestataire_id}").json()["absences"]
     vieillir_signalement(base, rdv_passe, 8)
+    page = client.get(f"/api/prestataires/{prestataire_id}").json()
 
-    assert avant == 0 and client.get(f"/api/prestataires/{prestataire_id}").json()["absences"] == 1
+    assert "absences" not in page and "Respecte ses rendez-vous" not in page["pastilles"]
 
 
 # ---------- Contester, trancher ----------

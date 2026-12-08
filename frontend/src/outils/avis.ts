@@ -93,6 +93,8 @@ export interface ClientPublic {
   membre_depuis: string
   note: number | null
   nombre_avis: number
+  /** Lot 19.11 : ex. « Annule rarement » */
+  pastilles: string[]
   avis: AvisClientPublic[]
 }
 

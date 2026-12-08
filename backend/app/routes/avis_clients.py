@@ -13,7 +13,7 @@ from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
 from app.services import avis as service_avis
 from app.services import avis_clients as service
-from app.services import messagerie
+from app.services import messagerie, pastilles
 from app.services import rendez_vous as service_rdv
 
 routeur = APIRouter(prefix="/api")
@@ -49,6 +49,7 @@ class ClientPublic(BaseModel):
     membre_depuis: str  # « septembre 2026 »
     note: float | None
     nombre_avis: int
+    pastilles: list[str]  # lot 19.11 : « Annule rarement »… (positives seulement)
     avis: list[AvisClientPublic]
 
 
@@ -75,7 +76,8 @@ def page_publique_d_un_client(client_id: int, db: Base) -> ClientPublic:
     client = service.client_public_ou_404(db, client_id)
     note, nombre = service.note_de(db, client.id)
     return ClientPublic(id=client.id, nom=service.nom_public(client), membre_depuis=service_avis.mois(client.cree_le),
-                        note=note, nombre_avis=nombre, avis=[public(db, a) for a in service.visibles(db, client.id)])
+                        note=note, nombre_avis=nombre, pastilles=pastilles.du_client(db, client.id, maintenant()),
+                        avis=[public(db, a) for a in service.visibles(db, client.id)])
 
 
 # ---------- La carte « Rendez-vous passé : noter » d'une conversation ----------

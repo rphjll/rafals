@@ -14,7 +14,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Base, CompteOuPersonne, maintenant
 from app.routes.prestataires import CommuneVisible, MetierAvecPrix, MetierCourt, commune_visible
 from app.services import abonnements as service_abonnements
-from app.services import absences, formules
+from app.services import formules, pastilles
 from app.services import avis as service_avis
 from app.services import prestataires as service_prestataires
 from app.services import recherche as service
@@ -90,7 +90,7 @@ class PrestatairePublic(BaseModel):
     siret_verifie: bool
     note: float | None
     nombre_avis: int
-    absences: int  # « 1 absence sans prévenir » en 6 mois (RM-RENDEZ-VOUS)
+    pastilles: list[str]  # lot 19.11 : « Répond rapidement »… (positives seulement ; plus de compteur d'absences public)
     photos: list[int]  # rangs des photos de son travail (10 au plus)
     abonnes: int
     abonne: bool
@@ -205,7 +205,7 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
         reservation_immediate=service_reservations.est_immediat(prestataire),
         premium=formules.a_le_premium(prestataire, maintenant_),
         siret_verifie=prestataire.siret_statut == "verifie", note=note, nombre_avis=nombre,
-        absences=len(absences.absences_du_prestataire(db, prestataire.id, maintenant_)),
+        pastilles=pastilles.du_prestataire(db, prestataire, maintenant_),
         photos=[p.ordre for p in service_prestataires.photos_de(db, prestataire.id)],
         abonnes=service_abonnements.nombres(db, [prestataire.id]).get(prestataire.id, 0),
         abonne=prestataire.id in service_abonnements.suivis(db, compte, [prestataire.id]),

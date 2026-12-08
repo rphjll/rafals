@@ -263,3 +263,11 @@ RETOUR_SORTES = ("probleme", "idee")
 RETOUR_TEXTE = (10, 2000)
 RETOURS_PAR_JOUR = 5  # par compte, de minuit à minuit (heure de Paris)
 RETOUR_PAGE_MAX = 300  # l'adresse de la page, ex. /demandes/nouvelle
+
+# Pastilles de comportement (lot 19.11, RM-AVIS.md § « Pastilles ») : positives seulement, calculées sur le passé récent
+PASTILLE_REPONSE_MAX = timedelta(hours=2)  # « Répond rapidement » : la moitié des réponses en moins de 2 h…
+PASTILLE_REPONSE_PERIODE = timedelta(days=90)  # … sur les 90 derniers jours…
+PASTILLE_REPONSE_OCCASIONS_MIN = 5  # … et au moins 5 messages reçus auxquels il a répondu
+PASTILLE_RDV_TENUS_MIN = 3  # « Respecte ses rendez-vous » : au moins 3 rendez-vous tenus en 6 mois, aucune absence comptée
+PASTILLE_ANNULATION_RDV_MIN = 5  # « Annule rarement » : au moins 5 rendez-vous en 6 mois…
+PASTILLE_ANNULATION_TAUX_MAX = 0.1  # … et moins de 1 annulation de dernière minute (moins de 24 h avant) sur 10

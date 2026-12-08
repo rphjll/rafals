@@ -37,8 +37,8 @@ export interface RendezVousVisible {
   /** Client : rendez-vous tenu, dans les 30 jours, pas encore d'avis */
   peut_noter: boolean
   /** Le prestataire (vu par le client) ou le client (vu par le prestataire) ; téléphone seulement quand c'est permis ;
-   *  « absences » : celles du client en 6 mois, montrées au prestataire */
-  autre: { nom: string; telephone: string | null; prestataire_id?: number; client_id?: number; absences?: number }
+   *  « pastilles » : celles du client (positives seulement, lot 19.11), montrées au prestataire */
+  autre: { nom: string; telephone: string | null; prestataire_id?: number; client_id?: number; pastilles?: string[] }
   /** Payé par carte (lot 5.1) */
   paiement: PaiementVisible | null
   /** Juste après une réservation par carte : la page de paiement de Stripe */
