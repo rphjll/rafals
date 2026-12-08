@@ -31,13 +31,13 @@ onMounted(async () => {
   <AppCarte v-if="etat === 'en-cours'" titre="Confirmation de votre nouvelle adresse…" />
   <AppCarte v-else-if="etat === 'ok'" titre="Adresse changée">
     <AppAlerte etat="ok">{{ message }}</AppAlerte>
-    <AppBouton pleine-largeur @click="routeur.push(compte ? '/parametres#securite' : '/connexion')">
+    <AppBouton pleine-largeur @click="routeur.push(compte ? '/parametres' : '/connexion')">
       {{ compte ? 'Retour aux paramètres' : 'Se connecter' }}
     </AppBouton>
   </AppCarte>
   <AppCarte v-else titre="Ce lien ne marche pas">
     <AppAlerte>{{ message }}</AppAlerte>
-    <p class="doux">Refaites la demande dans « Paramètres › Sécurité › Adresse e-mail ».</p>
-    <AppBouton pleine-largeur @click="routeur.push('/parametres#securite')">Aller aux paramètres</AppBouton>
+    <p class="doux">Refaites la demande dans « Paramètres › Mon compte ».</p>
+    <AppBouton pleine-largeur @click="routeur.push('/parametres')">Aller aux paramètres</AppBouton>
   </AppCarte>
 </template>

@@ -59,7 +59,7 @@ export const routeur = createRouter({
     { path: '/ma-carte-de-visite', name: 'ma-carte-de-visite', component: MaCarteVisitePage },
     { path: '/mes-abonnements', name: 'mes-abonnements', component: MesAbonnementsPage },
     { path: '/clients/:id(\\d+)/avis', name: 'avis-client', component: AvisClientPage },
-    { path: '/alertes', redirect: '/parametres#notifications' }, // ancienne page, déplacée dans Paramètres le 21/10/2026
+    { path: '/alertes', redirect: { path: '/parametres', query: { onglet: 'notifications' } } }, // ancienne page, déplacée dans Paramètres le 21/10/2026
     { path: '/mes-avis-recus', name: 'mes-avis-recus', component: MesAvisRecusPage },
     { path: '/clients/:id(\\d+)', name: 'client', component: ClientPage },
     // Onglet « Demandes » (lot 14.2) ; les 2 anciennes pages y mènent (liens des mails et des notifications)
@@ -96,7 +96,7 @@ export const routeur = createRouter({
     { path: '/administration', name: 'administration', component: AdministrationPage },
     { path: '/:chemin(.*)*', name: 'introuvable', ...bientot('Page introuvable', '') },
   ],
-  // Une adresse avec « # » descend à la partie visée (ex. /parametres#abonnements).
+  // Une adresse avec « # » descend à la partie visée (ex. un lien vers une ancre).
   // Bouton « retour » du navigateur : on retrouve l'endroit où on était.
   // Même page, seul le réglage change (ex. /profil → /profil?onglet=activite, un clic sur un onglet) : on ne bouge pas.
   // Sinon (une autre page) : haut de page.

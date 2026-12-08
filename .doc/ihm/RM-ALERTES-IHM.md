@@ -3,7 +3,7 @@
 > Fichier : `frontend/src/components/alertes/ReglagesAlertes.vue` (ancienne page `AlertesPage.vue`). Construit le 12/10/2026 (lot 8.6), d'après la maquette validée `maquette-niveau-8-demandes.html` (onglet « Alertes », réécrit en questions complètes à la demande de Raphael le 04/10/2026). Règles : `RM-ALERTES.md`.
 
 ## Où
-**Depuis le 21/10/2026 : « Paramètres » → partie « Notifications »** (`/parametres#notifications`), sous « Apparence », seulement pour un prestataire (demande de Raphael, mot pour mot : « enleve notifictions de mon activitée et met le dans paramètre »). La tuile « Alertes » de « Mon activité » est retirée ; l'ancienne adresse `/alertes` mène à « Paramètres ». Le mail de test « Les notifications sont activées sur cet appareil. » ouvre aussi « Paramètres ».
+**Depuis le 21/10/2026 : « Paramètres » → partie « Notifications »** (`/parametres?onglet=notifications` depuis le 08/12/2026, menu de gauche ; présentation : `RM-PARAMETRES-IHM.md`), seulement pour un prestataire (demande de Raphael, mot pour mot : « enleve notifictions de mon activitée et met le dans paramètre »). La tuile « Alertes » de « Mon activité » est retirée ; l'ancienne adresse `/alertes` mène à « Paramètres ». Le mail de test « Les notifications sont activées sur cet appareil. » ouvre aussi « Paramètres ».
 
 Avant : « Mon activité » → « Alertes » (`/alertes`).
 

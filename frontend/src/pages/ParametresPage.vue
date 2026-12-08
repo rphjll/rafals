@@ -1,26 +1,51 @@
 <script setup lang="ts">
 // « Paramètres » (.doc/ihm/RM-PARAMETRES-IHM.md), ouverte depuis la liste sous le prénom (demande de Raphael du 17/10/2026).
-// « Apparence » : thème Automatique, Clair ou Sombre, gardé dans l'appareil. « Notifications » (prestataire seulement) :
-// les alertes de nouvelles demandes, venues de « Mon activité » le 21/10/2026 (demande de Raphael).
-// « Mes abonnements » (tout compte connecté) : les 3 notifications des prestataires suivis, pour tous à la fois.
-// « Sécurité » (tout compte connecté, lot 19.8) : code par e-mail sur un appareil nouveau, mot de passe, adresse e-mail.
+// Simplifiée le 08/12/2026 (Raphael : « trop de trucs dans tous les sens ») : menu à gauche, une partie à la fois,
+// une ligne courte par réglage (maquette .doc/ihm/maquette-parametres-simple.html).
+// - « Mon compte » : e-mail, mot de passe, adresse de secours, code sur un nouvel appareil (lots 19.8 et 19.9).
+// - « Notifications » : nouvelles demandes (prestataire seulement), puis les prestataires suivis.
+// - « Apparence » : thème Automatique, Clair ou Sombre, gardé dans l'appareil. Seule partie sans être connecté.
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ReglagesAbonnements from '../components/abonnements/ReglagesAbonnements.vue'
 import ReglagesAlertes from '../components/alertes/ReglagesAlertes.vue'
 import ReglagesSecurite from '../components/compte/ReglagesSecurite.vue'
+import AppOnglets from '../components/ui/AppOnglets.vue'
 import AppSegment from '../components/ui/AppSegment.vue'
 import { useCompte } from '../composables/useCompte'
 import { useMessage } from '../composables/useMessage'
 import { useTheme, type ChoixTheme } from '../composables/useTheme'
+import type { NomIcone } from '../outils/icones'
 
 const { choix, choisirTheme } = useTheme()
 const { afficherMessage } = useMessage()
 const { compte } = useCompte()
+const route = useRoute()
+const routeur = useRouter()
 
-// Comme la grande maquette : 3 cases collées, et l'explication du choix dessous
+const PARTIES: { id: string; texte: string; picto: NomIcone; connecte: boolean }[] = [
+  { id: 'compte', texte: 'Mon compte', picto: 'moi', connecte: true },
+  { id: 'notifications', texte: 'Notifications', picto: 'cloche', connecte: true },
+  { id: 'apparence', texte: 'Apparence', picto: 'reglages', connecte: false },
+]
+const onglets = computed(() => PARTIES.filter((p) => !p.connecte || compte.value))
+const onglet = ref('')
+
+// Anciennes adresses à ancre (ex. /parametres#abonnements dans un vieux lien) : ouvrent la bonne partie
+const ANCRES: Record<string, string> = { '#securite': 'compte', '#abonnements': 'notifications', '#notifications': 'notifications' }
+watch(
+  () => route.hash,
+  (ancre) => {
+    const id = ANCRES[ancre]
+    if (id) routeur.replace({ query: id === onglets.value[0]?.id ? {} : { onglet: id } })
+  },
+  { immediate: true },
+)
+
 const options: { valeur: ChoixTheme; texte: string; exemple: string }[] = [
-  { valeur: 'auto', texte: 'Automatique', exemple: 'Comme votre téléphone ou votre ordinateur : clair le jour, sombre s’il est réglé en sombre. Gardé sur cet appareil.' },
-  { valeur: 'clair', texte: 'Clair', exemple: 'Fond clair, toujours, sur toutes les pages. Gardé sur cet appareil.' },
-  { valeur: 'sombre', texte: 'Sombre', exemple: 'Fond sombre, plus doux le soir, sur toutes les pages. Gardé sur cet appareil.' },
+  { valeur: 'auto', texte: 'Automatique', exemple: 'Comme votre téléphone ou votre ordinateur. Gardé sur cet appareil.' },
+  { valeur: 'clair', texte: 'Clair', exemple: 'Toujours clair. Gardé sur cet appareil.' },
+  { valeur: 'sombre', texte: 'Sombre', exemple: 'Toujours sombre, plus doux le soir. Gardé sur cet appareil.' },
 ]
 const messages: Record<ChoixTheme, string> = {
   auto: 'Thème automatique : comme votre appareil.',
@@ -37,19 +62,25 @@ function changer(nouveau: ChoixTheme) {
 
 <template>
   <div class="page">
-    <div class="tete"><h1>Paramètres</h1><p>Réglez rafals comme vous le préférez.</p></div>
-    <section class="section">
-      <h2>Apparence</h2>
-      <div class="carte p-[18px]">
-        <div class="reglage">
-          <b>Thème</b>
-          <AppSegment :model-value="choix" etiquette="Thème" :options="options" @update:model-value="changer" />
-          <p class="exemple">{{ options.find((o) => o.valeur === choix)?.exemple }}</p>
+    <div class="tete"><h1>Paramètres</h1></div>
+    <div :class="onglets.length > 1 ? 'cadre-cote' : ''">
+      <AppOnglets v-if="onglets.length > 1" v-model="onglet" :onglets="onglets" cote />
+      <div class="min-w-0">
+        <ReglagesSecurite v-if="onglet === 'compte'" />
+        <div v-else-if="onglet === 'notifications'" class="flex flex-col gap-6">
+          <ReglagesAlertes v-if="compte?.prestataire_id" />
+          <ReglagesAbonnements />
         </div>
+        <section v-else class="section">
+          <div class="carte p-[18px]">
+            <div class="reglage">
+              <b>Thème</b>
+              <AppSegment :model-value="choix" etiquette="Thème" :options="options" @update:model-value="changer" />
+              <p class="doux petit">{{ options.find((o) => o.valeur === choix)?.exemple }}</p>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
-    <ReglagesSecurite v-if="compte" />
-    <ReglagesAbonnements v-if="compte" />
-    <ReglagesAlertes v-if="compte?.prestataire_id" />
+    </div>
   </div>
 </template>

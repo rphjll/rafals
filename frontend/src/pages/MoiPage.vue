@@ -39,7 +39,7 @@ watch([chargementFait, compte], () => {
 const lignes = computed<{ vers: string; icone: NomIcone; texte: string; detail: string }[]>(() => [
   { vers: '/profil', icone: 'moi', texte: 'Mon profil', detail: compte.value?.prestataire_id ? 'Mes métiers, ma zone' : 'Mes informations, proposer mes services' },
   // « Mes abonnements » s'ouvre depuis le chiffre « 4 abonnements » de Mon profil (26/11/2026, demande de Raphael)
-  { vers: '/parametres', icone: 'reglages', texte: 'Paramètres', detail: 'Thème, notifications' },
+  { vers: '/parametres', icone: 'reglages', texte: 'Paramètres', detail: 'Compte, notifications, thème' },
   ...(compte.value?.est_administrateur ? [{ vers: '/administration', icone: 'bouclier' as const, texte: 'Administration', detail: 'Comptes, métiers, signalements' }] : []),
 ])
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// « Paramètres › Sécurité » (lot 19.8, .doc/ihm/RM-PARAMETRES-IHM.md ; RM-COMPTES.md) :
+// « Paramètres › Mon compte » (lot 19.8, présenté en lignes courtes le 08/12/2026, .doc/ihm/RM-PARAMETRES-IHM.md ; RM-COMPTES.md) :
 // - code par e-mail sur un appareil nouveau (activé par défaut ; le couper demande le mot de passe) ;
 // - [Changer mon mot de passe] : les autres appareils sont déconnectés, celui-ci reste connecté ;
 // - [Changer mon adresse e-mail] : lien envoyé à la nouvelle adresse, rien ne change avant le clic.
@@ -11,6 +11,7 @@ import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
+import AppIcone from '../ui/AppIcone.vue'
 import AppInterrupteur from '../ui/AppInterrupteur.vue'
 
 type Fenetre = 'couper' | 'mot-de-passe' | 'email' | null
@@ -24,7 +25,7 @@ const nouvelEmail = ref('')
 const erreur = ref('')
 const enCours = ref(false)
 const titres: Record<Exclude<Fenetre, null>, string> = {
-  couper: 'Couper le code par e-mail ?',
+  couper: 'Couper le code sur un nouvel appareil ?',
   'mot-de-passe': 'Changer mon mot de passe',
   email: 'Changer mon adresse e-mail',
 }
@@ -73,37 +74,32 @@ function valider() {
 
 <template>
   <section v-if="compte" id="securite" class="section">
-    <h2>Sécurité</h2>
-    <div class="carte p-[18px]">
-      <div class="reglage">
-        <div class="rl">
-          <div>
-            <b>Code par e-mail sur un appareil nouveau</b>
-            <p class="doux petit">Ex. sur l'ordinateur d'un ami, rafals vous envoie un code à 6 chiffres avant d'ouvrir votre compte. Conseillé.</p>
-          </div>
-          <AppInterrupteur
-            :model-value="compte.double_authentification"
-            etiquette="Code par e-mail sur un appareil nouveau"
-            @update:model-value="changerInterrupteur"
-          />
-        </div>
+    <!-- Une ligne courte par réglage (08/12/2026) ; les explications longues sont dans les fenêtres -->
+    <div class="carte py-1 px-[18px]">
+      <div class="ligne-reglage">
+        <span class="ico-rond"><AppIcone nom="messages" /></span>
+        <div class="txt"><b>Adresse e-mail</b><span>{{ compte.email }}</span></div>
+        <AppBouton variante="secondaire" petit @click="ouvrir('email')">Changer</AppBouton>
       </div>
-      <div class="reglage">
-        <div class="rl">
-          <div><b>Mot de passe</b><p class="doux petit">Vos autres appareils devront se reconnecter.</p></div>
-          <AppBouton variante="secondaire" petit @click="ouvrir('mot-de-passe')">Changer</AppBouton>
-        </div>
+      <div class="ligne-reglage">
+        <span class="ico-rond"><AppIcone nom="bouclier" /></span>
+        <div class="txt"><b>Mot de passe</b><span>••••••••</span></div>
+        <AppBouton variante="secondaire" petit @click="ouvrir('mot-de-passe')">Changer</AppBouton>
       </div>
-      <div class="reglage">
-        <div class="rl">
-          <div><b>Adresse e-mail</b><p class="doux petit">{{ compte.email }}</p></div>
-          <AppBouton variante="secondaire" petit @click="ouvrir('email')">Changer</AppBouton>
-        </div>
+      <div class="ligne-reglage">
+        <span class="ico-rond"><AppIcone nom="telephone" /></span>
+        <div class="txt"><b>Code sur un nouvel appareil</b><span>Un code par e-mail avant d'ouvrir votre compte</span></div>
+        <AppInterrupteur
+          :model-value="compte.double_authentification"
+          etiquette="Code par e-mail sur un appareil nouveau"
+          @update:model-value="changerInterrupteur"
+        />
       </div>
     </div>
 
     <AppFenetre :ouverte="fenetre !== null" :titre="titre" @fermer="fenetre = null">
       <form class="flex flex-col gap-4" @submit.prevent="valider">
+        <p v-if="fenetre === 'mot-de-passe'" class="doux">Vos autres appareils devront se reconnecter ; celui-ci reste connecté.</p>
         <p v-if="fenetre === 'couper'" class="doux">
           Sans ce code, quelqu'un qui connaît votre mot de passe peut ouvrir votre compte depuis n'importe où. Vous recevrez seulement un e-mail.
         </p>

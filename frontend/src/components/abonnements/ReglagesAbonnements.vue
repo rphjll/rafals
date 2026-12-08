@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// « Paramètres › Mes abonnements » (.doc/ihm/RM-PARAMETRES-IHM.md ; RM-ABONNEMENTS.md) : les 3 notifications envoyées
+// « Paramètres › Notifications › Les prestataires que vous suivez » (.doc/ihm/RM-PARAMETRES-IHM.md ; RM-ABONNEMENTS.md) : les 3 notifications envoyées
 // par les prestataires suivis, cochées une fois pour tous (demande de Raphael du 21/10/2026). Un prestataire précis se
 // coupe avec [Rendre muet] dans « Mes abonnements ». Chaque clic est enregistré tout de suite.
 import { onMounted, ref } from 'vue'
@@ -39,18 +39,14 @@ async function changer(cle: keyof NotificationsAbonnement, valeur: boolean) {
 
 <template>
   <section id="abonnements" class="section">
-    <h2>Mes abonnements : ce qui vous est envoyé</h2>
+    <h2>Les prestataires que vous suivez</h2>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-    <div v-if="cases" class="carte p-[18px]">
-      <div v-for="c in CASES_NOTIFICATIONS" :key="c.cle" class="reglage">
-        <div class="rl">
-          <div><b>{{ c.titre }}</b><p class="doux petit">Ex. {{ c.exemple.replace('{nom}', 'Karim') }}</p></div>
-          <AppInterrupteur :model-value="cases[c.cle]" :etiquette="c.titre" @update:model-value="changer(c.cle, $event)" />
-        </div>
+    <div v-if="cases" class="carte py-1 px-[18px]">
+      <div v-for="c in CASES_NOTIFICATIONS" :key="c.cle" class="ligne-reglage">
+        <div class="txt"><b>{{ c.titre }}</b><span>{{ c.exemple.replace('{nom}', 'Karim') }}</span></div>
+        <AppInterrupteur :model-value="cases[c.cle]" :etiquette="c.titre" @update:model-value="changer(c.cle, $event)" />
       </div>
-      <p class="doux petit" style="padding-top: 8px">
-        Pour ne plus rien recevoir d'un prestataire en particulier : [Rendre muet] dans <RouterLink to="/mes-abonnements" class="lien">Mes abonnements</RouterLink>.
-      </p>
     </div>
+    <p class="doux petit">Couper un seul prestataire : <RouterLink to="/mes-abonnements" class="lien">Mes abonnements</RouterLink>.</p>
   </section>
 </template>

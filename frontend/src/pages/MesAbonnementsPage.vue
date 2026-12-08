@@ -79,6 +79,6 @@ async function desabonner(a: AbonnementVisible) {
       bouton="Trouver un prestataire"
       vers="/trouver"
     />
-    <p class="doux petit">Ce que vous recevez se règle dans <RouterLink to="/parametres#abonnements" class="lien">Paramètres</RouterLink>.</p>
+    <p class="doux petit">Ce que vous recevez se règle dans <RouterLink to="/parametres?onglet=notifications" class="lien">Paramètres</RouterLink>.</p>
   </div>
 </template>

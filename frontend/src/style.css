@@ -895,6 +895,27 @@ body.bloque{overflow:hidden}
 .bm.principal .rond{border:3px solid var(--primaire)}
 .bm small{color:var(--texte-doux);font-size:11px;margin-top:-4px}
 .bm.ajout .rond{border-style:dashed;color:var(--texte-doux)}
+/* Menu de côté (Paramètres, 08/12/2026) : à gauche sur ordinateur, onglets côte à côte en haut sous 700 px */
+.cadre-cote{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.onglets-cote{display:flex;flex-direction:column;gap:4px;position:sticky;top:90px}
+.onglets-cote button{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border:0;border-radius:12px;background:none;font-weight:600;color:var(--texte-doux);cursor:pointer;text-align:left}
+.onglets-cote button:hover{background:var(--surface2);color:var(--texte)}
+.onglets-cote button[aria-selected="true"]{background:var(--primaire-doux);color:var(--primaire);font-weight:700}
+@media(max-width:700px){
+  .cadre-cote{grid-template-columns:minmax(0,1fr);gap:16px}
+  .onglets-cote{position:static;flex-direction:row;background:var(--surface2);border:1px solid var(--bord);border-radius:14px;padding:4px}
+  .onglets-cote button{flex:1;justify-content:center;padding:0 6px;font-size:14px}
+  .onglets-cote button .i{display:none}
+  .onglets-cote button[aria-selected="true"]{background:var(--surface);box-shadow:var(--ombre-carte)}
+}
+/* Lignes de réglage courtes (Paramètres) : nom, valeur en gris, interrupteur ou bouton à droite */
+.ligne-reglage{display:flex;align-items:center;gap:14px;padding:14px 0;min-height:68px}
+.ligne-reglage+.ligne-reglage,.ligne-reglage+.reglage,.reglage+.ligne-reglage{border-top:1px solid var(--bord)}
+.ligne-reglage .ico-rond{width:40px;height:40px;border-radius:12px}
+.ligne-reglage .txt{flex:1;display:flex;flex-direction:column;min-width:0}
+.ligne-reglage .txt span{font-size:14px;color:var(--texte-doux);overflow-wrap:anywhere}
+.ligne-reglage .boutons{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+@media(max-width:600px){.ligne-reglage .ico-rond{display:none}}
 .ig-onglets{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--bord)}
 .ig-onglets button{background:none;border:0;border-top:2px solid transparent;margin-top:-1px;padding:12px 4px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;color:var(--texte-doux);cursor:pointer}
 .ig-onglets button[aria-selected="true"]{color:var(--texte);border-color:var(--texte)}

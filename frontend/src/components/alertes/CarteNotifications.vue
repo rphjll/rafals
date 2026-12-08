@@ -10,7 +10,8 @@ import AppInterrupteur from '../ui/AppInterrupteur.vue'
 import AppSection from '../ui/AppSection.vue'
 import { CLE_LISTE_LIGNES } from '../../outils/profil'
 
-defineProps<{ titre: string; exemple: string }>()
+// « simple » (Paramètres, 08/12/2026) : une ligne courte posée dans la carte d'à côté, sans la phrase longue
+const props = defineProps<{ titre: string; exemple: string; simple?: boolean }>()
 const { afficherMessage } = useMessage()
 const { etat, charger, activer, couper } = useNotifications()
 const occupe = ref(false)
@@ -33,12 +34,12 @@ async function agir(action: () => Promise<string>) {
 </script>
 
 <template>
-  <component :is="dansListe ? AppSection : 'div'" :titre="dansListe ? titre : undefined" :class="dansListe ? '' : 'carte p-[18px]'">
+  <component :is="dansListe ? AppSection : 'div'" :titre="dansListe ? titre : undefined" :class="dansListe ? '' : props.simple ? 'border-t border-bord' : 'carte p-[18px]'">
     <div class="reglage">
       <div class="rl">
         <div>
           <b>{{ titre }}</b>
-          <p class="doux petit">{{ exemple }} Le téléphone sonne même quand rafals est fermé. Jamais de nom complet, d'adresse ni le texte d'un message.</p>
+          <p class="doux petit">{{ exemple }}<template v-if="!props.simple"> Le téléphone sonne même quand rafals est fermé. Jamais de nom complet, d'adresse ni le texte d'un message.</template></p>
         </div>
         <AppInterrupteur
           v-if="etat === 'actif' || etat === 'inactif'"

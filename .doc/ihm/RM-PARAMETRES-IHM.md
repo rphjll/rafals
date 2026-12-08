@@ -1,5 +1,17 @@
 # Paramètres — Interface
 
+## Depuis le 08/12/2026 : menu à gauche, une partie à la fois (l'emporte sur les sections plus bas)
+
+Demande de Raphael, mot pour mot : « change la page des paramètres car elle n'est pas propre pas compréhensible y'a trop de trucs dans tout les sens », puis « met plutot des onglets de coté genre a gauche », puis « oui » à la maquette `.doc/ihm/maquette-parametres-simple.html` (https://claude.ai/artifact/Gdnjc5oDbduA5cMw2VaJrY). Ce que font les réglages ne change pas ; seule la présentation change.
+- **Titre « Paramètres »**, sans phrase dessous.
+- **Menu à gauche** (220 px, reste en place quand on fait défiler) : « Mon compte », « Notifications », « Apparence », chacun avec une petite icône ; la partie choisie est en vert clair et elle seule s'affiche à droite. Sous 700 px de large (téléphone) : les 3 choix côte à côte en haut, sans icône. La partie est dans l'adresse : `/parametres` (Mon compte), `/parametres?onglet=notifications`, `/parametres?onglet=apparence` (`AppOnglets`, variante `cote`). Les anciennes adresses `#securite`, `#abonnements`, `#notifications` et `/alertes` ouvrent la bonne partie.
+- **Sans être connecté** : pas de menu, seulement le thème.
+- **Une ligne courte par réglage** (classe `ligne-reglage`) : petite icône (cachée sur téléphone), nom en gras, valeur actuelle en gris, bouton ou interrupteur à droite. Les explications longues sont dans les fenêtres.
+- **Mon compte** : « Adresse e-mail · julie.zztest@example.com [Changer] » ; « Mot de passe · •••••••• [Changer] » (la fenêtre dit : « Vos autres appareils devront se reconnecter ; celui-ci reste connecté. ») ; (lot 19.9, quand il sera sauvegardé : « Adresse de secours · Aucune » avec l'étiquette orange « Conseillé » et [Ajouter]) ; « Code sur un nouvel appareil · Un code par e-mail avant d'ouvrir votre compte » avec son interrupteur (le couper ouvre « Couper le code sur un nouvel appareil ? »).
+- **Notifications** : d'abord « Nouvelles demandes près de chez vous » (prestataire seulement) : une ligne par métier (« Plombier · Dans 20 km autour de Pessac »), « Par e-mail » [Chaque demande | Le soir à 18 h | Jamais] avec une phrase dessous, « Sur ce téléphone » ; puis « Les prestataires que vous suivez » : « Un créneau se libère », « Un nouveau métier », « Retour après une absence », chacun avec un exemple court (« « Karim est libre jeudi à 14 h 00 » »), et dessous « Couper un seul prestataire : Mes abonnements ».
+- **Apparence** : « Thème » [Automatique | Clair | Sombre] et une phrase courte.
+- Fichiers : `pages/ParametresPage.vue`, `components/ui/AppOnglets.vue`, `components/compte/ReglagesSecurite.vue`, `components/abonnements/ReglagesAbonnements.vue`, `components/alertes/ReglagesAlertes.vue`, `components/alertes/CarteNotifications.vue` (option `simple`), `outils/abonnements.ts`, `style.css` (`cadre-cote`, `onglets-cote`, `ligne-reglage`) ; liens : `ConfirmerEmailPage.vue`, `MesAbonnementsPage.vue`, `router.ts`, `MoiPage.vue`.
+
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
 
 Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que la maquette et tu fais l'agenda pareil que la maquette ». Maquette : `.doc/ihm/maquette-site-complet.html`. Les styles de la maquette sont recopiés dans `frontend/src/style.css` ; les sections plus bas décrivent le fonctionnement, qui ne change pas sauf mention ici.
