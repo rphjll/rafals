@@ -430,3 +430,29 @@ Vérifié sur https://docs.stripe.com/connect/accounts et https://docs.stripe.co
 
 ### N14.7 Questions ouvertes (paiements)
 1. Formule Stripe Connect. 2. Taux de commission. 3. Règlement de la commission (prélèvement ou facture). 4. Commission au paiement ou seulement en fin de mois (contradiction N14.2). 5. Justificatif hors Stripe et prestataire qui ne déclare pas. 6. Garde au-delà de 90 jours. 7. Frais de contestation. 8. Seuil de suspension après contestations répétées. 9. Règles juridiques des paiements hors Stripe et des contestations.
+
+## N15. Décision de Raphael du 08/12/2026 — rafals gratuit et rafals prémium
+
+> Écrit le 08/12/2026. **Documentation seulement : rien n'est construit.** Demande de Raphael, mot pour mot : « au début de rafals je publie un truc entièrement gratuit. avec pas beaucoup de fonctionnalités mais le minimum pour pouvoir que les prestataires etc fasse leur travaux […] rafals prénium ou dedans y'aura tout mais le rafals prénium sera gratuit mais la commition sera appliqé dessus ». Puis choix **« A »** : chaque prestataire choisit.
+
+### N15.1 Les deux formules — DÉCIDÉ
+- **rafals gratuit** : ouvert à tous dès le lancement. Le minimum pour travailler. **Aucune commission**, sur aucun paiement. Le client paie le prestataire directement (espèces, chèque, virement) ; pas de paiement par carte sur le site.
+- **rafals prémium** : **aucun abonnement à payer**, toutes les fonctions sont ouvertes. La **commission de N14** s'applique (facturée une fois par mois, taux à décider).
+- **Chaque prestataire choisit sa formule** (choix A du 08/12/2026). Les deux formules existent en même temps sur le site. Un client n'a pas de formule : il voit les fonctions du prestataire qu'il contacte.
+- Au lancement, seul rafals gratuit est ouvert. Le prémium sort plus tard (date à décider).
+- Exemple 1 (taux fictif de 5 %) : Léa est en gratuit, elle encaisse 300 € en espèces en janvier → aucune facture de rafals.
+- Exemple 2 (taux fictif de 5 %) : Karim est en prémium, il encaisse 800 € par carte et 200 € en espèces en janvier → facture du 01/02 de 50 € (N14.2 et N14.3 : la commission porte aussi sur les paiements hors carte).
+
+### N15.2 Ce qui est dans rafals gratuit — DÉCIDÉ sur le principe (liste proposée par Claude le 08/12/2026)
+Comptes (inscription, connexion, mot de passe oublié, confirmation de l'e-mail, code sur un appareil nouveau, Mon compte, fermeture) · choix des métiers, profil avec photo, zone, SIRET facultatif et limites sans SIRET · page Trouver et page publique du prestataire · demandes des clients et propositions, demandes près de chez moi · messagerie · Mon agenda, réserver, accepter ou refuser, annuler, absences · avis (laisser, répondre, signaler) · notifications · mention « à régler directement au prestataire » · administration (comptes, métiers, signalements, modération par l'IA, suspension) · métier trouvé par l'IA · pages légales (conditions d'utilisation, mentions légales, confidentialité).
+
+### N15.3 Ce qui s'ajoute dans rafals prémium — DÉCIDÉ sur le principe
+Paiement par carte (Stripe), arrhes, versement après la prestation, réclamations, remboursements · devis, relance d'un devis, factures, document créé à l'accord · Mon activité (chiffres), Mes clients, chiffre d'affaires à déclarer, barre de TVA, rappels URSSAF · guide, création de l'auto-entreprise, déclaration à l'URSSAF · site vitrine, carte de visite, mise en avant, réductions · réservation directe ⚡ Immédiat, abonnements à un prestataire, alertes, refaire la même demande · agent personnel IA, recommandations · plusieurs établissements ou agences · services à la personne, avance immédiate · bloquer un client, notation du client, pastilles de comportement.
+
+### N15.4 Comment ce sera construit — DÉCISION TECHNIQUE DE CLAUDE
+- **Rien n'est effacé du code.** Chaque prestataire aura une formule (`gratuit` ou `premium`) ; le serveur refuse une fonction prémium à un prestataire en gratuit, et les écrans la cachent (même principe que les cadenas « sans SIRET »).
+- Un interrupteur général dans les réglages dit si le prémium est ouvert ; au lancement il est fermé.
+- Changer de formule prend effet **le 1er du mois suivant**, pour que la facture mensuelle de commission (N14.2) porte sur un mois entier dans une seule formule. Ex. : Karim passe en prémium le 12/03 → prémium à partir du 01/04.
+
+### N15.5 Questions ouvertes
+1. Date de sortie du prémium. 2. Taux de commission (déjà N14.7). 3. Un prestataire prémium peut-il revenir en gratuit, et que deviennent alors ses devis et factures déjà faits (gardés en lecture seulement, proposition de Claude).
