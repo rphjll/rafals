@@ -107,7 +107,7 @@ async function resterEnPremium() {
                 <span class="action">
                   <span v-if="enPremium" class="puce p-ok">Votre formule</span>
                   <span v-else-if="!profil.premium_ouvert" class="puce p-neutre">Bientôt</span>
-                  <AppBouton v-else variante="accent" petit @click="ouvrir('premium')">Passer en prémium</AppBouton>
+                  <AppBouton v-else petit @click="ouvrir('premium')">Passer en prémium</AppBouton>
                 </span>
               </th>
             </tr>
@@ -171,7 +171,7 @@ async function resterEnPremium() {
   font-size: 14px;
 }
 .comparatif .col {
-  width: 34%;
+  width: 30%;
   text-align: center;
   border-left: 1px solid var(--bord);
 }
@@ -202,7 +202,7 @@ async function resterEnPremium() {
 }
 .comparatif .premium .nom,
 .comparatif .premium .prix {
-  color: var(--accent);
+  color: var(--primaire);
 }
 .comparatif .prix {
   display: block;
@@ -226,7 +226,7 @@ async function resterEnPremium() {
   font-weight: 800;
 }
 .comparatif .fonction {
-  padding: 5px 14px 5px 24px;
+  padding: 6px 14px 6px 24px;
 }
 .comparatif .valeur {
   padding: 5px 8px;

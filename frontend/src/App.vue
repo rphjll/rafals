@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Structure commune, comme la grande maquette : l'en-tête en haut, la page dans une colonne centrée de 880 px
-// (1100 px pour « Mon agenda », 680 px pour un profil ou une page publique), la barre du bas sur téléphone.
+// (1100 px pour « Mon agenda » et « Paramètres › Ma formule », 680 px pour un profil ou une page publique), la barre du bas sur téléphone.
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AppBarreBas from './components/AppBarreBas.vue'
@@ -15,6 +15,7 @@ const route = useRoute()
 const largeur = computed(() => {
   if (route.name === 'trouver') return 'plein' // la page pose elle-même ses marges (liste + plan, 26/11/2026)
   if (route.name === 'mon-agenda' || route.name === 'administration') return 'large'
+  if (route.name === 'parametres' && route.query.onglet === 'formule') return 'large' // tableau comparatif (08/12/2026)
   if (route.name === 'profil' || route.name === 'prestataire' || route.name === 'connexion') return 'etroit'
   return ''
 })
