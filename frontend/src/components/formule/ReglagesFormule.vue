@@ -14,7 +14,6 @@ import { COMPARATIF } from '../../outils/formules'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
-import AppIcone from '../ui/AppIcone.vue'
 
 const { compte } = useCompte()
 const { profilFormule: profil, chargerFormule, choisirFormule } = useFormule()
@@ -29,7 +28,6 @@ const enPremium = computed(() => profil.value?.formule === 'premium')
 const retour = computed(() => profil.value?.retour_gratuit_le ?? null)
 
 // Le tableau comparatif gratuit / prémium (une ligne par fonction) : outils/formules.ts
-const marque = (valeur: boolean | string) => (valeur === true ? '✓' : valeur === false ? '—' : valeur)
 
 // Le dernier jour du mois en cours, pour « Vous gardez le prémium jusqu'au 31/05 »
 const finDuMois = computed(() => {
@@ -80,41 +78,57 @@ async function resterEnPremium() {
       <AppBouton variante="secondaire" petit @click="resterEnPremium">Rester en prémium</AppBouton>
     </AppAlerte>
 
-    <div class="carte py-1 px-[18px]">
-      <div class="ligne-reglage">
-        <span class="ico-rond"><AppIcone nom="coeur" /></span>
-        <div class="txt"><b>rafals gratuit</b><span>Le nécessaire pour travailler, carte et factures comprises, sans commission</span></div>
-        <span v-if="!enPremium" class="puce p-ok">Votre formule</span>
-        <AppBouton v-else-if="!retour" variante="secondaire" petit @click="ouvrir('gratuit')">Revenir au gratuit</AppBouton>
+    <!-- Comparatif (demande de Raphael du 08/12/2026, « plus dans ce style ») : les 2 formules en tête de colonne avec
+         leur prix et leur bouton, puis les fonctions par partie, ✓ vert ou ✗ rouge ; la colonne de sa formule est surlignée -->
+    <div class="carte comparatif-carte">
+      <div class="text-center">
+        <h2 class="text-[22px] font-bold">Ma formule</h2>
+        <p class="doux mt-1">Comparez les deux formules</p>
       </div>
-      <div class="ligne-reglage">
-        <span class="ico-rond"><AppIcone nom="fusee" /></span>
-        <div class="txt"><b>rafals prémium</b><span>Tout rafals, sans abonnement : une commission sur ce que vous encaissez</span></div>
-        <span v-if="enPremium" class="puce p-ok">Votre formule</span>
-        <span v-else-if="!profil.premium_ouvert" class="puce p-neutre">Bientôt</span>
-        <AppBouton v-else petit @click="ouvrir('premium')">Passer en prémium</AppBouton>
+      <div class="comparatif-cadre">
+        <table class="comparatif">
+          <thead>
+            <tr>
+              <th class="vide" />
+              <th class="col" :class="{ actuelle: !enPremium }">
+                <span class="nom">Gratuit</span>
+                <span class="prix">0 € · sans commission</span>
+                <span class="sous">Pour toujours</span>
+                <span class="action">
+                  <span v-if="!enPremium" class="puce p-ok">Votre formule</span>
+                  <span v-else-if="retour" class="sous">À partir du {{ formaterDate(retour) }}</span>
+                  <AppBouton v-else variante="secondaire" petit @click="ouvrir('gratuit')">Revenir au gratuit</AppBouton>
+                </span>
+              </th>
+              <th class="col premium" :class="{ actuelle: enPremium }">
+                <span class="nom">Prémium</span>
+                <span class="prix">0 € / mois · 5 % de commission</span>
+                <span class="sous">Sans engagement</span>
+                <span class="action">
+                  <span v-if="enPremium" class="puce p-ok">Votre formule</span>
+                  <span v-else-if="!profil.premium_ouvert" class="puce p-neutre">Bientôt</span>
+                  <AppBouton v-else variante="accent" petit @click="ouvrir('premium')">Passer en prémium</AppBouton>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody v-for="groupe in COMPARATIF" :key="groupe.titre">
+            <tr>
+              <td class="groupe">{{ groupe.titre }}</td>
+              <td class="col" :class="{ actuelle: !enPremium }" />
+              <td class="col" :class="{ actuelle: enPremium }" />
+            </tr>
+            <tr v-for="ligne in groupe.lignes" :key="ligne.texte">
+              <td class="fonction">· {{ ligne.texte }}</td>
+              <td v-for="(valeur, i) in [ligne.gratuit, ligne.premium]" :key="i" class="col valeur" :class="{ actuelle: i === 1 ? enPremium : !enPremium }">
+                <span v-if="valeur === true" class="oui" aria-label="Oui">✓</span>
+                <span v-else-if="valeur === false" class="non" aria-label="Non">✕</span>
+                <b v-else>{{ valeur }}</b>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
-
-    <!-- Comparatif ligne par ligne ; la colonne de sa formule est surlignée -->
-    <div class="carte overflow-x-auto p-[18px]">
-      <table class="comparatif w-full text-[14px]">
-        <thead>
-          <tr>
-            <th class="text-left font-semibold">Comparer</th>
-            <th :class="{ actuelle: !enPremium }">Gratuit</th>
-            <th :class="{ actuelle: enPremium }">Prémium</th>
-          </tr>
-        </thead>
-        <tbody v-for="groupe in COMPARATIF" :key="groupe.titre">
-          <tr><td colspan="3" class="groupe">{{ groupe.titre }}</td></tr>
-          <tr v-for="ligne in groupe.lignes" :key="ligne.texte">
-            <td>{{ ligne.texte }}</td>
-            <td :class="['valeur', { actuelle: !enPremium, oui: ligne.gratuit === true }]">{{ marque(ligne.gratuit) }}</td>
-            <td :class="['valeur', { actuelle: enPremium, oui: ligne.premium === true }]">{{ marque(ligne.premium) }}</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
 
     <AppFenetre
@@ -141,30 +155,115 @@ async function resterEnPremium() {
 </template>
 
 <style scoped>
-.comparatif th,
-.comparatif td {
-  padding: 9px 8px;
+.comparatif-carte {
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.comparatif-cadre {
+  overflow-x: auto;
+}
+.comparatif {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.comparatif .col {
+  width: 34%;
+  text-align: center;
+  border-left: 1px solid var(--bord);
+}
+.comparatif thead .col {
+  padding: 18px 10px;
+  vertical-align: top;
+  border-top: 1px solid var(--bord);
   border-bottom: 1px solid var(--bord);
 }
-.comparatif th:not(:first-child),
-.comparatif .valeur {
-  width: 92px;
-  text-align: center;
+.comparatif thead .col:last-child {
+  border-right: 1px solid var(--bord);
+  border-top-right-radius: 12px;
+}
+.comparatif thead .col:nth-child(2) {
+  border-top-left-radius: 12px;
+}
+.comparatif tbody .col:last-child {
+  border-right: 1px solid var(--bord);
+}
+.comparatif tbody:last-child tr:last-child td {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bord);
+}
+.comparatif .nom {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+}
+.comparatif .premium .nom,
+.comparatif .premium .prix {
+  color: var(--accent);
+}
+.comparatif .prix {
+  display: block;
+  margin-top: 8px;
   font-weight: 700;
+}
+.comparatif .sous {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
   color: var(--texte-doux);
+}
+.comparatif .action {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+.comparatif .groupe {
+  padding: 18px 14px 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.comparatif .fonction {
+  padding: 5px 14px 5px 24px;
+}
+.comparatif .valeur {
+  padding: 5px 8px;
 }
 .comparatif .oui {
   color: var(--ok);
+  font-size: 18px;
+  font-weight: 800;
+}
+.comparatif .non {
+  color: var(--erreur);
+  font-size: 16px;
+  font-weight: 800;
 }
 .comparatif .actuelle {
   background: var(--primaire-doux);
 }
-.comparatif .groupe {
-  padding-top: 16px;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--texte-doux);
+.comparatif tbody tr:first-child td:first-child,
+.comparatif .fonction {
+  border-left: 1px solid var(--bord);
+}
+.comparatif tbody:first-of-type tr:first-child td:first-child {
+  border-top: 1px solid var(--bord);
+  border-top-left-radius: 12px;
+}
+.comparatif tbody:last-child tr:last-child td:first-child {
+  border-bottom-left-radius: 12px;
+}
+.comparatif tbody:last-child tr:last-child td:last-child {
+  border-bottom-right-radius: 12px;
+}
+@media (max-width: 700px) {
+  .comparatif .nom {
+    font-size: 17px;
+  }
+  .comparatif .fonction {
+    padding-left: 12px;
+  }
 }
 </style>
