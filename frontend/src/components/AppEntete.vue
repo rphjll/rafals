@@ -16,6 +16,7 @@ import AppFenetre from './ui/AppFenetre.vue'
 import AppIcone from './ui/AppIcone.vue'
 import AvatarCompte from './compte/AvatarCompte.vue'
 import FenetreRetour from './retours/FenetreRetour.vue'
+import ClocheNotifications from './compte/ClocheNotifications.vue'
 import PastilleAppareils from './compte/PastilleAppareils.vue'
 
 const menuOuvert = ref(false)
@@ -75,6 +76,8 @@ async function deconnexion() {
       </nav>
       <!-- Appareils connectés (lot 19.7) : aussi sur téléphone, où le compte passe dans la barre du bas -->
       <PastilleAppareils />
+      <!-- Notifications de rafals (lot 19.3) : la cloche et le nombre de non lues -->
+      <ClocheNotifications />
       <!-- Tant qu'on ne sait pas si quelqu'un est connecté, on n'affiche rien (évite un clignotement) -->
       <div v-if="chargementFait" ref="zoneCompte" class="compte" @focusout="sortieCompte" @keydown.esc="menuOuvert = false">
         <template v-if="compte">

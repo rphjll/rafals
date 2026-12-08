@@ -15,7 +15,7 @@ from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune
 from app.routes.dependances import Base, CompteConnecte, CompteOuPersonne, maintenant
 from app import reglages
-from app.services import alertes, avis_clients
+from app.services import alertes, avis_clients, classement_demandes
 from app.services import demandes as service
 from app.services import prestataires as service_prestataires
 from app.services import propositions as service_propositions
@@ -129,8 +129,14 @@ def _jour(texte: str | None) -> date | None:
 
 @routeur.get("/demandes")
 def demandes_ouvertes(db: Base, compte: CompteOuPersonne) -> list[DemandeVisible]:
-    """La liste de l'accueil : ouverte à tous, même sans compte ; la plus récente en haut."""
-    return [_visible(db, compte, d) for d in service.ouvertes(db, maintenant())]
+    """La page « Demandes » : ouverte à tous, même sans compte ; la plus récente en haut. Pour un prestataire (lot 19.1) :
+    classée pour lui, d'abord ses métiers près de chez lui (services/classement_demandes.py)."""
+    moment = maintenant()
+    liste = service.ouvertes(db, moment)
+    prestataire = service_prestataires.profil_de(db, compte) if compte is not None else None
+    if prestataire is not None:
+        liste = classement_demandes.classer(db, prestataire, liste, moment)
+    return [_visible(db, compte, d) for d in liste]
 
 
 class PrixHabituel(BaseModel):

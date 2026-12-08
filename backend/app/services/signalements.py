@@ -13,7 +13,7 @@ from app.modeles.demandes import Demande
 from app.modeles.messagerie import Conversation
 from app.modeles.prestataires import Prestataire
 from app.modeles.signalements import Signalement
-from app.services import journal, mails, prestataires
+from app.services import boite_notifications, journal, mails, prestataires
 from app.services.erreurs import ErreurRegle
 
 ACTIONS = ("classer", "bloquer_prestataire", "prevenir", "cacher_demande")
@@ -99,6 +99,9 @@ def traiter(db: Session, administrateur: Compte, signalement_id: int, *, action:
             demande.cachee_le, demande.cachee_motif, demande.cachee_par_id = maintenant, decision[:500], administrateur.id
         mails.envoyer_mail(db.get_one(Compte, demande.client_id).email, "rafals : votre demande a été cachée",
                            f"L'administrateur de rafals a caché votre demande « {demande.titre} ». Motif : « {decision} ».")
+        boite_notifications.ajouter(db, demande.client_id, "Demande cachée",  # lot 19.3
+                                    f"L'administrateur a caché votre demande « {demande.titre} ». Motif : « {decision} ».",
+                                    "/mes-demandes", maintenant)
     elif action == "prevenir":
         # Avertissement par mail à la personne visée par une conversation signalée (lot 8.1)
         if signalement.conversation_id is None:
@@ -109,6 +112,9 @@ def traiter(db: Session, administrateur: Compte, signalement_id: int, *, action:
         vise = prestataire.compte_id if prestataire else conversation.client_id
         mails.envoyer_mail(db.get_one(Compte, vise).email, "rafals : avertissement de l'administrateur",
                            f"Une de vos conversations sur rafals a été signalée. Message de l'administrateur : « {decision} ».")
+        boite_notifications.ajouter(db, vise, "Avertissement de l'administrateur",  # lot 19.3
+                                    f"Une de vos conversations a été signalée. Message de l'administrateur : « {decision} ».",
+                                    None, maintenant)
     elif prestataire is None:
         raise ErreurRegle("Ce signalement vise un client : classez-le ou prévenez-le.")
     else:
@@ -118,6 +124,8 @@ def traiter(db: Session, administrateur: Compte, signalement_id: int, *, action:
         prestataires.bloquer(db, administrateur, prestataire.id, bloque=True, maintenant=maintenant)
         mails.envoyer_mail(email, "rafals : votre profil est bloqué",
                            f"L'administrateur de rafals a bloqué votre profil. Motif : « {decision} ». Contactez-le pour en parler.")
+        boite_notifications.ajouter(db, prestataire.compte_id, "Profil bloqué",  # lot 19.3
+                                    f"L'administrateur a bloqué votre profil. Motif : « {decision} ».", None, maintenant)
     signalement.statut = "classe" if action == "classer" else "suivi"
     signalement.decision, signalement.traite_le, signalement.traite_par_id = decision[:500], maintenant, administrateur.id
     journal.noter(db, auteur_id=administrateur.id, action=f"signalement_{action}", table_cible="signalement",

@@ -91,4 +91,7 @@ def test_suspension_confirmee(lea, dupont, fabrique_compte) -> None:
     assert "suspendu" in suspension(dupont)
     assert ecrire(dupont, conversation["id"], "Bonjour").status_code == 403
     assert all(c["compte_id"] != dupont.id for c in raphael.client.get("/api/admin/suspensions").json())
+    # L'administrateur peut toujours revenir en arrière (lot 19.17)
+    assert raphael.client.post(f"/api/admin/suspensions/{dupont.id}/lever").status_code == 200
+    assert suspension(dupont) is None
     assert raphael.client.post(f"/api/admin/suspensions/{dupont.id}/lever").status_code == 404

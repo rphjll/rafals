@@ -74,6 +74,8 @@ export const routeur = createRouter({
     { path: '/parametres', name: 'parametres', component: ParametresPage },
     // « Moi » : la page du compte de la barre du bas, sur téléphone (grande maquette, 10/11/2026)
     { path: '/moi', name: 'moi', component: MoiPage },
+    // Onglet « Notifications » (lot 19.3) : ouvert par la cloche de l'en-tête
+    { path: '/notifications', name: 'notifications', component: () => import('./pages/NotificationsPage.vue') },
     { path: '/proposer', redirect: (vers) => ({ path: '/profil', query: { ...vers.query, proposer: '1' } }) },
     { path: '/compte', redirect: (vers) => ({ path: '/profil', query: vers.query }) },
     {

@@ -96,16 +96,16 @@ Chaque décision de l'administrateur est déjà inscrite au journal des actions 
 ### Espaces de l'administrateur : ce qui existe et ce qui manque
 | Espace | Existe (vérifié le 30/11/2026) | Manque | État |
 |---|---|---|---|
-| Comptes : fiches détaillées, suspension, blocage | Liste des comptes + rôle administrateur ; blocage d'un **prestataire** | Fiche détaillée, suspension / blocage d'un client, « en attente de vérification » | PARTIELLEMENT DÉVELOPPÉ |
-| Demandes et réservations | « Cacher une demande » (signalement) ; absences contestées | Onglet dédié (liste, recherche, détail) | PARTIELLEMENT DÉVELOPPÉ |
-| Statistiques détaillées | Tableau de bord (chiffres du mois) | Statistiques plus détaillées (lesquelles : À ÉTUDIER) | PARTIELLEMENT DÉVELOPPÉ |
+| Comptes : fiches détaillées, suspension, blocage | Liste des comptes + rôle administrateur ; blocage d'un **prestataire** ; **lot 19.13** : « en attente de vérification » ; **lot 19.17** : suspendre / lever n'importe quel compte, client compris, avec un motif | Fiche détaillée (historique d'un compte sur une page) | PARTIELLEMENT DÉVELOPPÉ |
+| Demandes et réservations | « Cacher une demande » (signalement) ; absences contestées ; **lot 19.17** : onglet « Réservations » (liste, recherche) | Onglet des demandes ; détail d'une réservation | PARTIELLEMENT DÉVELOPPÉ |
+| Statistiques détaillées | Tableau de bord (chiffres du mois) | Statistiques plus détaillées (lesquelles : À ÉTUDIER ; laissé de côté au lot 19.17 faute de liste) | PARTIELLEMENT DÉVELOPPÉ |
 | Promotions et réductions | Rien | Liste des réductions, retrait (`RM-PROMOTIONS.md`) | PRÉVU |
 | Litiges | « Problèmes de devis » (marquer traité) | Suivi des dossiers : état, échanges avec le service humain externe | PRÉVU |
-| Conversations signalées | Serveur seulement (`GET /api/admin/conversations/{id}`) | Écran de lecture | PARTIELLEMENT DÉVELOPPÉ |
-| Retours « Un problème ? Une idée ? » | Stockés en base | Écran de lecture | PRÉVU |
-| Alertes IA et textes marqués injurieux | Rien (aucune trace des refus ; seuls les retours gardent « injurieux ») | Écran + garder une trace des refus et suspensions de l'IA | PRÉVU |
-| Journal des actions | Tout est écrit (`journal_action`, 1 101 lignes au 30/11) | Écran de consultation | PARTIELLEMENT DÉVELOPPÉ |
-| Communications aux utilisateurs | Rien | Envoi, historique (`RM-NOTIFICATIONS.md`) | PRÉVU |
+| Conversations signalées | **Lot 19.17** : [Lire la conversation] dans « Signalements » | — | DÉVELOPPÉ |
+| Retours « Un problème ? Une idée ? » | **Lot 19.17** : onglet « Retours » (lecture seule) | Marquer traité (avec la routine du soir, lot 19.19) | DÉVELOPPÉ |
+| Alertes IA et textes marqués injurieux | **Lot 19.13** : onglet « Comptes à vérifier » (textes refusés gardés 24 h, suspensions de l'IA) | Statistiques des refus | DÉVELOPPÉ |
+| Journal des actions | **Lot 19.17** : onglet « Journal » (recherche, 50 par page) | — | DÉVELOPPÉ |
+| Communications aux utilisateurs | **Lot 19.4** : onglet « Communications » (envoi, historique) | — | DÉVELOPPÉ |
 | Avis signalés | Onglet existant | **Retiré au lot 19.10 (08/12/2026)** : plus de signalement des avis (`RM-AVIS.md`, 03/12/2026) | REMPLACÉ |
 | Paiements | Liste en lecture seule | Contestations, versements échoués, outil pour **appliquer** un remboursement décidé | PARTIELLEMENT DÉVELOPPÉ |
 

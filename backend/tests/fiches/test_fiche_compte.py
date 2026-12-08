@@ -1,5 +1,5 @@
 """Test de fiche du compte : ajout → modification → fiches liées (session, lien par mail, fichier, appareil reconnu,
-code de connexion, texte refusé)
+code de connexion, texte refusé, notification, communication)
 → suppression du compte refusée tant qu'un lien existe → suppression."""
 
 import pytest
@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from app.modeles.clients import Adresse
 from app.modeles.fichiers import Fichier
+from app.modeles.notifications import Communication, Notification
 from app.modeles.prestataires import Commune
 from tests.fiches.outils import relire_et_comparer, valeurs
 
@@ -58,6 +59,9 @@ def test_fiche_compte(base: Session) -> None:
         (AppareilReconnu, lambda v: {"compte_id": compte.id}),
         (CodeConnexion, lambda v: {"compte_id": compte.id}),
         (RefusTexte, lambda v: {"compte_id": compte.id}),
+        (Notification, lambda v: {"compte_id": compte.id}),
+        (Communication, lambda v: {"auteur_id": compte.id, "destinataires": ("un", "clients")[v - 1],
+                                   "comptes_ids": ([compte.id], None)[v - 1], "canal": ("notification", "email")[v - 1]}),
         (Fichier, lambda v: {"depose_par_id": compte.id}),
         (Adresse, lambda v: {"compte_id": compte.id, "commune_id": communes[v], "code_postal": ("33400", "33600")[v - 1]}),
     ):

@@ -12,12 +12,14 @@ import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppSection from '../ui/AppSection.vue'
+import FenetreConversationSignalee from './FenetreConversationSignalee.vue'
 
 interface SignalementAdministre {
   id: number
   cree_le: string
   auteur: string
   prestataire_id: number | null // vide : c'est un client qui est visé (demande ou conversation signalée)
+  conversation_id?: number | null // conversation signalée : [Lire la conversation] (lot 19.17)
   demande_id?: number | null
   demande_titre?: string | null
   demande_texte?: string | null
@@ -33,6 +35,7 @@ const { afficherMessage } = useMessage()
 const liste = ref<SignalementAdministre[]>([])
 const erreur = ref('')
 const aDecider = ref<DemandeTexte | null>(null)
+const aLire = ref<number | null>(null)
 
 async function charger() {
   try {
@@ -90,6 +93,7 @@ const ETATS: Record<string, string> = { actif: 'actif', en_pause: 'en pause', bl
       </p>
       <AppAlerte etat="attente">« {{ s.motif }} »</AppAlerte>
       <div class="flex flex-wrap gap-2">
+        <AppBouton v-if="s.conversation_id" variante="secondaire" @click="aLire = s.conversation_id">Lire la conversation</AppBouton>
         <AppBouton variante="secondaire" @click="classer(s)">Rien à faire</AppBouton>
         <AppBouton v-if="s.demande_id" variante="danger" @click="aDecider = cacherDemande(s)">Cacher la demande…</AppBouton>
         <AppBouton v-else-if="s.prestataire_id && s.prestataire_statut !== 'bloque' && s.prestataire_statut !== 'arrete'" variante="danger" @click="aDecider = bloquer(s)">
@@ -97,6 +101,7 @@ const ETATS: Record<string, string> = { actif: 'actif', en_pause: 'en pause', bl
         </AppBouton>
       </div>
     </AppSection>
+    <FenetreConversationSignalee :conversation-id="aLire" @fermer="aLire = null" />
     <FenetreTexte :demande="aDecider" @fermer="aDecider = null" @fait="(aDecider = null), charger(), emit('maj')" />
   </div>
 </template>

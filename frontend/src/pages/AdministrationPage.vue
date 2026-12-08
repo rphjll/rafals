@@ -6,11 +6,15 @@ import { useRouter } from 'vue-router'
 import { appelerServeur } from '../api'
 import OngletAbsences from '../components/admin/OngletAbsences.vue'
 import OngletAccords from '../components/admin/OngletAccords.vue'
+import OngletCommunications from '../components/admin/OngletCommunications.vue'
 import OngletComptes from '../components/admin/OngletComptes.vue'
+import OngletJournal from '../components/admin/OngletJournal.vue'
 import OngletMetiers from '../components/admin/OngletMetiers.vue'
 import OngletMotsInterdits from '../components/admin/OngletMotsInterdits.vue'
 import OngletProblemesDevis from '../components/admin/OngletProblemesDevis.vue'
 import OngletPrestataires from '../components/admin/OngletPrestataires.vue'
+import OngletReservations from '../components/admin/OngletReservations.vue'
+import OngletRetours from '../components/admin/OngletRetours.vue'
 import OngletSignalements from '../components/admin/OngletSignalements.vue'
 import OngletSuspensions from '../components/admin/OngletSuspensions.vue'
 import OngletTableauDeBord from '../components/admin/OngletTableauDeBord.vue'
@@ -37,6 +41,11 @@ const onglets = [
   { id: 'propositions', texte: 'Propositions de métiers', composant: OngletPropositions },
   { id: 'metiers', texte: 'Métiers', composant: OngletMetiers },
   { id: 'paiements', texte: 'Paiements', composant: OngletTousLesPaiements },
+  // Lot 19.17 : écrans de lecture
+  { id: 'communications', texte: 'Communications', composant: OngletCommunications },  // lot 19.4
+  { id: 'reservations', texte: 'Réservations', composant: OngletReservations },
+  { id: 'retours', texte: 'Retours', composant: OngletRetours },
+  { id: 'journal', texte: 'Journal', composant: OngletJournal },
 ] as const
 const ongletActif = ref('tableau')
 const onglet = computed(() => onglets.find((o) => o.id === ongletActif.value) ?? onglets[0])

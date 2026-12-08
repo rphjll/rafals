@@ -12,7 +12,7 @@ from app.modeles.clients import Adresse
 from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, MetierSecondaire, PhotoPrestataire, Prestataire
-from app.services import abonnements, avis, droits, fichiers, journal, suspensions
+from app.services import abonnements, avis, boite_notifications, droits, fichiers, journal, suspensions
 from app.services import rendez_vous_communs as communs
 from app.services import siret as service_siret
 from app.services.erreurs import ErreurRegle
@@ -616,6 +616,7 @@ def bloquer(db: Session, administrateur: Compte, prestataire_id: int, *, bloque:
         # RM-PRESTATAIRES : ses rendez-vous à venir sont annulés et les clients prévenus
         for rdv in communs.actifs_a_venir(db, prestataire, maintenant):
             communs.annuler_par_rafals(db, rdv, "Ce prestataire n'est plus disponible sur rafals.", administrateur.id, maintenant)
+            boite_notifications.rendez_vous_annule(db, rdv, maintenant)  # onglet « Notifications » (lot 19.3)
     elif not bloque and prestataire.statut == "bloque":
         _changer_statut(db, prestataire, "actif", administrateur.id, "debloquer_prestataire", maintenant)
     return prestataire

@@ -214,7 +214,9 @@ Réponses par demande : 10 · demandes ouvertes par client : 5 · durée : 30 jo
 ### 3. Limites gardées — DÉCIDÉ (DÉJÀ DÉVELOPPÉ)
 5 demandes ouvertes par client ; 30 jours ; rappel 3 jours avant la fin ; prolongation (+30 jours).
 
-### 4. Classement personnalisé pour chaque prestataire — À ÉTUDIER (aucun algorithme choisi)
+### 4. Classement personnalisé pour chaque prestataire — CONSTRUIT au lot 19.1 (08/12/2026), façon A « paliers »
+**Choix de Claude** (Raphael : « tout faire sans question ») : la recommandation A ci-dessous. Ordre : (1) un de ses métiers, puis un métier proche, puis les autres ; (2) dans son rayon, puis plus loin ; (3) date compatible ; (4) la plus récente d'abord. « Date compatible » : seul « un jour précis » se compare à l'agenda (un jour de la semaine où il a des horaires pour ce métier ; sans aucun horaire : compatible) ; les autres choix comptent comme compatibles. Visiteur et client : la plus récente d'abord, comme avant. Une phrase explique l'ordre au prestataire au-dessus de la liste. Code : `services/classement_demandes.py`.
+- Ex. Karim, plombier à Pessac (15 km) : « Fuite · Pessac » (plombier) > « Robinet · Arcachon » (plombier, hors rayon) > « Étagère · Pessac » (même dossier) > « Pelouse · Pessac » (autre dossier).
 Ordre de pertinence voulu : (1) métier exercé, (2) zone et rayon, (3) date souhaitée compatible avec ses disponibilités, (4) les plus récentes départagent.
 
 Trois façons possibles (étude de Claude, **pas une décision**) :
@@ -229,7 +231,8 @@ Trois façons possibles (étude de Claude, **pas une décision**) :
 - « Disponibilités » (critère 3) : la date souhaitée est « dès que possible », « dans les 7 jours », « un jour précis » ou « pas pressé ». Seul « un jour précis » peut se comparer à l'agenda (jour fermé ou complet → moins pertinent) ; les autres comptent comme compatibles. **À DÉCIDER**.
 - Visiteur sans compte ou client : ordre simple, la plus récente d'abord (DÉJÀ DÉVELOPPÉ), éventuellement près de sa ville. **À DÉCIDER**.
 
-### 5. Métiers proches — À ÉTUDIER (aucune liste décidée)
+### 5. Métiers proches — PROVISOIRE au lot 19.1 : même dossier
+**En attendant la liste de paires validée par Raphael** (recommandation 2 ci-dessous, qui demande son accord paire par paire), le classement prend « métier proche » = **même dossier** (possibilité 1). Proche ne change **que l'ordre** : pour répondre, il faut toujours exercer le métier exact (règle inchangée). La limite de 10 réponses est gardée telle quelle (aucune décision prise).
 - Avant : métiers strictement séparés (« Taille de haies » ne voit pas une demande « Jardinier »). Problème déjà relevé par l'audit du 14/11/2026 (Aide aux devoirs / Soutien scolaire, Homme toutes mains / Montage de meubles, Magicien / Animateur).
 - Ce qui existe : la recherche propose jusqu'à 5 autres métiers **du même dossier** quand elle ne trouve personne (`services/recherche.py`, DÉJÀ DÉVELOPPÉ).
 - Possibilités (étude de Claude) :

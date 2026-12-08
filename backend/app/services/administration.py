@@ -2,10 +2,14 @@
 
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modeles.comptes import Compte
+from app.modeles.journal import JournalAction
+from app.modeles.prestataires import Prestataire
+from app.modeles.rendez_vous import RendezVous
+from app.modeles.retours import Retour
 from app.services import journal
 from app.services.erreurs import ErreurRegle
 
@@ -37,3 +41,52 @@ def changer_role_administrateur(
         maintenant=maintenant,
     )
     return cible
+
+
+# ---------- Écrans de lecture (lot 19.17, RM-ADMINISTRATION.md « Espaces de l'administrateur ») ----------
+
+PAR_PAGE = 50
+
+
+def _page(page: int) -> int:
+    return max(page, 1) - 1
+
+
+def journal_des_actions(db: Session, recherche: str, page: int) -> tuple[list[JournalAction], int]:
+    """Le journal, le plus récent d'abord, 50 par page. Recherche dans l'action, la table ou l'e-mail de l'auteur.
+    Ex. « bloquer » → les blocages de prestataires ; « marc@ » → tout ce que Marc a fait."""
+    requete = select(JournalAction)
+    if recherche.strip():
+        motif = f"%{recherche.strip()}%"
+        auteurs = select(Compte.id).where(Compte.email.ilike(motif))
+        requete = requete.where(or_(JournalAction.action.ilike(motif), JournalAction.table_cible.ilike(motif),
+                                    JournalAction.auteur_id.in_(auteurs)))
+    total = db.scalar(select(func.count()).select_from(requete.subquery())) or 0
+    lignes = db.scalars(requete.order_by(JournalAction.fait_le.desc(), JournalAction.id.desc())
+                        .offset(_page(page) * PAR_PAGE).limit(PAR_PAGE))
+    return list(lignes), total
+
+
+def retours(db: Session, page: int) -> tuple[list[Retour], int]:
+    """« Un problème ? Une idée ? », le plus récent d'abord, 50 par page (lecture seule ; la routine du soir les traite)."""
+    total = db.scalar(select(func.count()).select_from(Retour)) or 0
+    lignes = db.scalars(select(Retour).order_by(Retour.cree_le.desc(), Retour.id.desc())
+                        .offset(_page(page) * PAR_PAGE).limit(PAR_PAGE))
+    return list(lignes), total
+
+
+def rendez_vous(db: Session, recherche: str, page: int) -> tuple[list[RendezVous], int]:
+    """Toutes les réservations, la plus récente d'abord, 50 par page. Recherche dans le titre, le numéro, le nom du
+    prestataire ou l'e-mail du client. Ex. « coupe » ; « 128 » ; « Léa »."""
+    requete = select(RendezVous)
+    if recherche.strip().isdigit():  # un numéro : cette réservation seulement (« 128 » ne cherche pas dans les e-mails)
+        requete = requete.where(RendezVous.id == int(recherche.strip()))
+    elif recherche.strip():
+        motif = f"%{recherche.strip()}%"
+        clients = select(Compte.id).where(or_(Compte.email.ilike(motif), Compte.nom.ilike(motif)))
+        prestataires = select(Prestataire.id).where(Prestataire.nom_affiche.ilike(motif))
+        requete = requete.where(or_(RendezVous.titre.ilike(motif),
+                                    RendezVous.client_id.in_(clients), RendezVous.prestataire_id.in_(prestataires)))
+    total = db.scalar(select(func.count()).select_from(requete.subquery())) or 0
+    lignes = db.scalars(requete.order_by(RendezVous.id.desc()).offset(_page(page) * PAR_PAGE).limit(PAR_PAGE))
+    return list(lignes), total

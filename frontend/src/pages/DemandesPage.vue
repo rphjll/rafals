@@ -57,8 +57,13 @@ const vue = computed(() => (sansOnglets.value ? 'pres' : onglet.value))
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <template v-else-if="toutes">
         <p class="doux petit">
-          {{ autres.length }} demande{{ autres.length > 1 ? 's' : '' }} en ligne, de la plus récente à la plus ancienne.
-          <template v-if="compte?.prestataire_id"> Vous pouvez faire une proposition à celles de vos métiers, dans votre zone.</template>
+          <!-- Lot 19.1 : pour un prestataire, la liste est classée pour lui par le serveur (services/classement_demandes.py) -->
+          <template v-if="compte?.prestataire_id">
+            {{ autres.length }} demande{{ autres.length > 1 ? 's' : '' }} en ligne, classées pour vous : d'abord vos métiers dans votre zone,
+            puis vos métiers plus loin, puis les métiers proches, puis les autres ; la plus récente d'abord.
+            Vous pouvez faire une proposition à celles de vos métiers, dans votre zone.
+          </template>
+          <template v-else>{{ autres.length }} demande{{ autres.length > 1 ? 's' : '' }} en ligne, de la plus récente à la plus ancienne.</template>
         </p>
         <CarteDemande v-for="demande in autres" :key="demande.id" :demande="demande" @maj="charger" />
         <AppVide
