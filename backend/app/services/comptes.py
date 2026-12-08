@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import config, reglages
 from app.modeles.comptes import AppareilReconnu, CodeConnexion, Compte, JetonMail, SessionConnexion
 from app.services import journal, mails
-from app.services.navigateur import appareil_et_navigateur
+from app.services.navigateur import appareil_et_navigateur, type_appareil
 from app.services.erreurs import ErreurRegle
 from app.services.securite import hacher_jeton, hacher_mot_de_passe, mot_de_passe_correct, nouveau_jeton
 
@@ -560,7 +560,7 @@ def _utiliser_jeton_mail(db: Session, jeton: str, usage: str, maintenant: dateti
 @dataclass
 class AppareilConnecte:
     id: int
-    appareil: str  # « telephone » ou « ordinateur »
+    appareil: str  # « telephone », « tablette » ou « ordinateur » (icône de la liste)
     navigateur: str  # ex. « Chrome sur Android »
     connecte_le: datetime
     actuel: bool  # l'appareil qui fait la demande
@@ -577,8 +577,8 @@ def appareils_connectes(db: Session, compte: Compte, jeton: str | None, maintena
     )
     resultat = []
     for s in sessions:
-        appareil, navigateur = appareil_et_navigateur(s.appareil)
-        resultat.append(AppareilConnecte(s.id, appareil, navigateur, s.cree_le, s.jeton_hache == jeton_hache))
+        navigateur = appareil_et_navigateur(s.appareil)[1]
+        resultat.append(AppareilConnecte(s.id, type_appareil(s.appareil), navigateur, s.cree_le, s.jeton_hache == jeton_hache))
     return resultat
 
 
