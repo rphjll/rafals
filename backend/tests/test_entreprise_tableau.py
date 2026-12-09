@@ -109,6 +109,7 @@ def test_comparaison_avec_le_mois_d_avant_a_la_meme_date(lea, dupont, base: Sess
     passe(base, rdv)
     noter_paye(lea, base, rdv)
     base.execute(text("UPDATE facture SET emise_le = emise_le - interval '1 month' WHERE rendez_vous_id = :id"), {"id": rdv})
+    base.execute(text("UPDATE rendez_vous SET paye_direct_le = paye_direct_le - interval '1 month' WHERE id = :id"), {"id": rdv})
     base.commit()
 
     vu = tableau(lea, base)

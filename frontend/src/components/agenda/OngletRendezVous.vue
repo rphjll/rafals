@@ -4,7 +4,7 @@ import { aParis, jourLisible } from '../../outils/agenda'
 import { computed, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
-import { type MoyenDirect, ouvrirPdf } from '../../outils/factures'
+import { type MoyenDirect, documentDuRendezVous } from '../../outils/factures'
 import { VERROU_SIRET } from '../../outils/prestataires'
 import { type RendezVousVisible, absenceSignalable, aVenir, contestable, encaissable, plage } from '../../outils/rendez_vous'
 import FenetrePayeDirect from '../FenetrePayeDirect.vue'
@@ -95,6 +95,7 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
       <p v-if="n === 0 || aParis(r.debut).jour !== aParis(confirmes[n - 1]!.debut).jour" class="jour">{{ jourLisible(aParis(r.debut).jour) }}</p>
       <LigneRendezVous :rdv="r" libelle-autre="Client">
         <template #actions>
+          <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" petit @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
           <AppBouton variante="danger" petit @click="ouvrir(r, 'annuler')">Annuler…</AppBouton>
         </template>
       </LigneRendezVous>
@@ -111,7 +112,7 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
           </div>
           <AppBouton v-if="siretVerifie && encaissable(r)" @click="aEncaisser = r">Payé…</AppBouton>
           <AppBouton v-else-if="encaissable(r)" variante="verrouille" :raison-verrou="VERROU_SIRET.facture">Payé…</AppBouton>
-          <AppBouton v-if="r.facture_id" variante="secondaire" @click="ouvrirPdf(r.facture_id)">Facture (PDF)</AppBouton>
+          <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
           <AppBouton v-if="absenceSignalable(r, 'prestataire')" variante="danger" @click="clientAbsent(r)">Client absent</AppBouton>
           <AppBouton
             v-if="contestable(r.absence, 'prestataire')"

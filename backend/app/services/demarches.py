@@ -16,6 +16,7 @@ from app.modeles.factures import Facture
 from app.modeles.journal import JournalAction
 from app.modeles.comptes import Compte
 from app.modeles.prestataires import EncaisseAilleurs, Prestataire
+from app.modeles.rendez_vous import RendezVous
 from app.modeles.signalements import RappelDeclaration
 from app.modeles.urssaf import DeclarationUrssaf
 from app.services import factures, journal, mails, notifications, paiements
@@ -55,14 +56,29 @@ def encaisse(db: Session, facture: Facture) -> int:
     return t.ht if facture.mention_tva is None else t.ttc
 
 
+def encaisse_le(db: Session, facture: Facture) -> datetime | None:
+    """Le moment où l'argent est arrivé (l'URSSAF compte les encaissements, pas les factures), ou None s'il n'est pas
+    encore arrivé. Lot 19.6 : une facture de rendez-vous est faite dès la confirmation, « À régler » (sans moyen de
+    paiement) ; elle compte le jour du [Payé…]. Ex. facture du 02/12, payée en espèces le 12/12 → compte en décembre
+    le 12 ; jamais payée puis annulée → ni elle ni son avoir ne comptent."""
+    if facture.moyen_paiement is not None:  # payée quand elle a été faite (carte, devis réglé en direct, avant 19.6)
+        return facture.emise_le
+    origine = db.get(Facture, facture.avoir_de_id) if facture.avoir_de_id else facture
+    rdv = db.get(RendezVous, origine.rendez_vous_id) if origine is not None and origine.rendez_vous_id else None
+    return rdv.paye_direct_le if rdv is not None else None
+
+
 def chiffre_d_affaires(db: Session, prestataire: Prestataire, annee: int, maintenant: datetime) -> tuple[list[Periode], list[Periode]]:
-    """Les 12 mois et les 4 trimestres de l'année : ventes moins avoirs, à la date de la facture (heure de Paris).
+    """Les 12 mois et les 4 trimestres de l'année : ventes moins avoirs, au jour de l'encaissement (heure de Paris).
+    Une facture « À régler » ne compte qu'une fois payée (lot 19.6, `encaisse_le`).
     Ex. octobre : 50,00 € + 1 190,00 € + 60,00 € - 50,00 € (un avoir) = 1 250,00 €, à déclarer avant le 30/11."""
     aujourd_hui = maintenant.astimezone(PARIS).date()
     par_mois = {mois: [0, 0] for mois in range(1, 13)}  # mois → [centimes, nombre de factures]
     lignes = db.scalars(select(Facture).where(Facture.prestataire_id == prestataire.id, Facture.sorte.in_(("vente", "avoir"))))
     for facture in lignes:
-        jour = facture.emise_le.astimezone(PARIS).date()
+        if (quand := encaisse_le(db, facture)) is None:
+            continue
+        jour = quand.astimezone(PARIS).date()
         if jour.year == annee:
             par_mois[jour.month][0] += encaisse(db, facture)
             par_mois[jour.month][1] += 1
@@ -196,9 +212,9 @@ def _franchir_seuils(db: Session, prestataire: Prestataire, avant: int, apres: i
 def prevenir_seuil_tva(db: Session, prestataire: Prestataire, facture: Facture, maintenant: datetime) -> None:
     """Appelé à chaque nouvelle facture de vente : compare le total de la barre avant et après cette facture.
     Rien n'est enregistré pour s'en souvenir, donc chaque palier ne sonne qu'une fois."""
-    if prestataire.facture_tva or facture.sorte != "vente":
-        return
-    annee = facture.emise_le.astimezone(PARIS).year
+    if prestataire.facture_tva or facture.sorte != "vente" or (quand := encaisse_le(db, facture)) is None:
+        return  # une facture « À régler » remplit la barre au [Payé…] (lot 19.6)
+    annee = quand.astimezone(PARIS).year
     apres = total_barre_tva(db, prestataire, annee, maintenant)
     _franchir_seuils(db, prestataire, apres - encaisse(db, facture), apres, annee, maintenant)
 

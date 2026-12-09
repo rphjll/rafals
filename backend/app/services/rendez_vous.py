@@ -85,6 +85,13 @@ def _dans_le_delai(db: Session, rdv: RendezVous, maintenant: datetime) -> Presta
     return prestataire
 
 
+def _annuler_document(db: Session, rdv: RendezVous, maintenant: datetime) -> None:
+    """Lot 19.6 : une facture « À régler » faite à la confirmation reçoit un avoir quand le rendez-vous est annulé."""
+    from app.services import factures  # (import ici : factures dépend des rendez-vous)
+
+    factures.annuler_document(db, rdv, maintenant)
+
+
 def annuler_par_client(db: Session, client: Compte, rdv: RendezVous, maintenant: datetime) -> RendezVous:
     """Une demande en attente s'annule à tout moment ; un rendez-vous confirmé, jusqu'au délai du prestataire."""
     jamais_paye = pas_encore_paye(db, rdv.id)
@@ -94,6 +101,7 @@ def annuler_par_client(db: Session, client: Compte, rdv: RendezVous, maintenant:
         raise ErreurRegle("Ce rendez-vous n'est plus actif.")
     _changer(rdv, "annule_client", maintenant, "Paiement non terminé" if jamais_paye else None)
     _journal(db, client.id, "annuler_rendez_vous_client", rdv, maintenant)
+    _annuler_document(db, rdv, maintenant)
     if jamais_paye:  # le prestataire n'a jamais vu cette réservation : rien à lui dire
         return rdv
     _prevenir(db, rdv, sujet="rafals : rendez-vous annulé par le client",
@@ -116,6 +124,7 @@ def annuler_par_prestataire(db: Session, prestataire: Prestataire, rdv: RendezVo
     _changer(rdv, "annule_prestataire", maintenant, motif)
     _journal(db, prestataire.compte_id, "annuler_rendez_vous_prestataire", rdv, maintenant,
              moins_de_24_h=rdv.debut - maintenant < timedelta(hours=24))
+    _annuler_document(db, rdv, maintenant)
     _prevenir(db, rdv, sujet="rafals : rendez-vous annulé par le prestataire",
               client=f"{prestataire.nom_affiche} a annulé « {rdv.titre} », {_texte_moment(rdv.debut)}. Motif : « {motif} ».")
     return rdv

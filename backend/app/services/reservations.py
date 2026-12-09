@@ -135,6 +135,9 @@ def reserver(
     db.add(rdv)
     db.flush()
     communs.noter(db, client.id, "reserver_directement", rdv, maintenant, immediat=immediat)
+    from app.services import factures  # (import ici : factures dépend des rendez-vous)
+
+    factures.document_du_rendez_vous(db, rdv, maintenant)  # lot 19.6 : « ⚡ Immédiat » → document dès la réservation
     if mode_paiement != "carte":  # par carte : les mails partent quand Stripe confirme le paiement
         service_rendez_vous.annoncer_reservation(db, rdv, maintenant)
     return rdv
@@ -174,6 +177,9 @@ def accepter(db: Session, prestataire: Prestataire, rdv_id: int, maintenant: dat
     communs.changer(rdv, "confirme", maintenant)
     rdv.reponse_avant = None
     communs.noter(db, prestataire.compte_id, "accepter_reservation", rdv, maintenant)
+    from app.services import factures  # (import ici : factures dépend des rendez-vous)
+
+    factures.document_du_rendez_vous(db, rdv, maintenant)  # lot 19.6 : les deux ont accepté → le document
     quand = communs.texte_moment(rdv.debut)
     communs.prevenir(db, rdv, sujet=f"rafals : réservation acceptée, {quand}",
                      client=f"{prestataire.nom_affiche} a accepté votre réservation « {rdv.titre} » : {quand}.",

@@ -142,7 +142,7 @@ def _ligne_ttc(libelle: str, ttc: int, avec_tva: bool) -> Ligne:
     return Ligne(libelle, 100, (ttc * 1000 + (1000 + taux) // 2) // (1000 + taux), taux)
 
 
-def _vente_rendez_vous(db: Session, rdv: RendezVous, moyen: str, maintenant: datetime, paiement_id: int | None = None) -> Facture:
+def _vente_rendez_vous(db: Session, rdv: RendezVous, moyen: str | None, maintenant: datetime, paiement_id: int | None = None) -> Facture:
     prestataire = db.get_one(Prestataire, rdv.prestataire_id)
     libelle = rdv.titre + (f" · {rdv.heures} h" if rdv.heures else "")
     return _creer(db, prestataire, sorte="vente", objet=f"{rdv.titre}, {communs.texte_moment(rdv.debut)}",
@@ -183,11 +183,8 @@ def pour_paiement(db: Session, paiement: Paiement, maintenant: datetime) -> Fact
     deja = db.scalar(select(Facture).where(Facture.paiement_id == paiement.id, Facture.sorte == "vente"))
     if deja is not None:
         return deja
-    if paiement.rendez_vous_id is not None:
-        rdv = db.get_one(RendezVous, paiement.rendez_vous_id)
-        if db.get_one(Prestataire, rdv.prestataire_id).siret_statut != "verifie":
-            return None
-        return _vente_rendez_vous(db, rdv, "carte", maintenant, paiement.id)
+    if paiement.rendez_vous_id is not None:  # lot 19.6 : seulement si le rendez-vous est déjà confirmé
+        return document_du_rendez_vous(db, db.get_one(RendezVous, paiement.rendez_vous_id), maintenant)
     devis = db.get_one(Devis, paiement.devis_id)
     prestataire, client, titre = _parties_du_devis(db, devis)
     communs_devis = {"sorte": "vente", "maintenant": maintenant, "client": client, "moyen": "carte",
@@ -199,6 +196,45 @@ def pour_paiement(db: Session, paiement: Paiement, maintenant: datetime) -> Fact
     lignes = _lignes_du_devis(db, devis) + (_lignes_arrhes(db, devis, -1) if devis.arrhes_pourcent else [])
     return _creer(db, prestataire, objet=f"Solde du devis {service_devis.numero(devis)} — {titre}", lignes=lignes,
                   **communs_devis)
+
+
+def document_du_rendez_vous(db: Session, rdv: RendezVous, maintenant: datetime) -> Facture | None:
+    """Lot 19.6 (RM-FACTURES, décision de Raphael du 03/12/2026) : la facture d'un rendez-vous est créée dès qu'il est
+    confirmé (les deux ont accepté), pas au paiement. Par carte, on attend aussi le paiement (sans lui la réservation
+    n'existe pas encore pour le prestataire). Jamais « payé » avant le paiement : en espèces, la facture dit « À régler ».
+    Ex. 1 : Léa (SIRET) accepte la coupe de Paul à 30 €, en espèces → F-2026-0012 « À régler : 30,00 € ».
+    Ex. 2 : Paul paie 50 € par carte à Karim (⚡ Immédiat) → facture « Payé par carte ».
+    Sans SIRET vérifié : pas de facture (le récapitulatif sans mention de paiement en tient lieu, voir `recapitulatif`).
+    Appelée à chaque confirmation et après chaque paiement par carte : ne fait rien si la facture existe déjà."""
+    from app.services import paiements  # (import ici : paiements appelle ce module)
+
+    prestataire = db.get_one(Prestataire, rdv.prestataire_id)
+    if rdv.statut != "confirme" or not rdv.prix_centimes or prestataire.siret_statut != "verifie":
+        return None
+    if (deja := du_rendez_vous(db, rdv.id)) is not None:
+        return deja
+    if rdv.mode_paiement == "carte":
+        paiement = paiements.du_rendez_vous(db, rdv.id)
+        if paiement is None or paiement.statut not in ("paye", "verse"):
+            return None
+        return _vente_rendez_vous(db, rdv, "carte", maintenant, paiement.id)
+    return _vente_rendez_vous(db, rdv, None, maintenant)
+
+
+def annuler_document(db: Session, rdv: RendezVous, maintenant: datetime) -> Facture | None:
+    """Rendez-vous annulé après sa facture « À régler » → un avoir du même montant (la facture ne s'efface jamais).
+    Par carte, l'avoir vient du remboursement (`avoir_pour_remboursement`). Ex. coupe à 30 € annulée → avoir de -30 €."""
+    facture = du_rendez_vous(db, rdv.id)
+    if facture is None or facture.paiement_id is not None or facture.moyen_paiement is not None:
+        return None
+    if db.scalar(select(Facture.id).where(Facture.avoir_de_id == facture.id)) is not None:
+        return None
+    lignes = [Ligne(f"{ligne.libelle} (annulé)", ligne.quantite_centiemes, -ligne.prix_unitaire_centimes, ligne.tva_pour_mille)
+              for ligne in lignes_de(db, facture)]
+    return _creer(db, db.get_one(Prestataire, facture.prestataire_id), sorte="avoir",
+                  objet=f"Avoir sur la facture {numero(facture)} (rendez-vous annulé)", lignes=lignes, maintenant=maintenant,
+                  client=db.get_one(Compte, facture.client_id), avec_tva=facture.mention_tva is None,
+                  rendez_vous_id=facture.rendez_vous_id, avoir_de=facture)
 
 
 def pour_devis_en_direct(db: Session, devis: Devis, maintenant: datetime) -> Facture:
@@ -227,7 +263,14 @@ def encaisser_rendez_vous(db: Session, prestataire: Prestataire, rdv: RendezVous
         raise ErreurRegle("Ce rendez-vous n'a pas de prix.")
     rdv.paye_direct_le, rdv.paye_direct_moyen = maintenant, moyen
     communs.noter(db, prestataire.compte_id, "encaisser_rendez_vous", rdv, maintenant, moyen=moyen)
-    return _vente_rendez_vous(db, rdv, moyen, maintenant)
+    # Lot 19.6 : la facture « À régler » existe depuis la confirmation ; elle ne change pas (une facture est figée),
+    # le paiement est noté sur le rendez-vous et imprimé sous la facture. Rendez-vous d'avant le lot : facture créée ici.
+    if (facture := du_rendez_vous(db, rdv.id)) is None:
+        return _vente_rendez_vous(db, rdv, moyen, maintenant)
+    from app.services import demarches  # (import ici : demarches lit les factures)
+
+    demarches.prevenir_seuil_tva(db, prestataire, facture, maintenant)  # elle compte à partir de ce paiement
+    return facture
 
 
 # ---------- Avoirs ----------
@@ -288,9 +331,14 @@ def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int
     for paiement in db.scalars(select(Paiement).where(Paiement.statut.in_(("paye", "verse")), Paiement.paye_le >= de,
                                                       Paiement.paye_le < a)):
         carte.setdefault(paiements.sujet(db, paiement).prestataire.id, []).append(paiement.commission_centimes)
-    # En direct : chaque facture de vente sans paiement par carte ; taux selon la formule du jour de la facture
+    # En direct : taux selon la formule du jour où le paiement a été noté. Rendez-vous : [Payé…] noté sur le
+    # rendez-vous (sa facture date de la confirmation, lot 19.6) ; devis : sa facture de vente réglée en direct.
     direct: dict[int, list[int]] = {}
-    for vente in db.scalars(select(Facture).where(Facture.sorte == "vente", Facture.paiement_id.is_(None),
+    for rdv in db.scalars(select(RendezVous).where(RendezVous.paye_direct_le >= de, RendezVous.paye_direct_le < a)):
+        prestataire = db.get_one(Prestataire, rdv.prestataire_id)
+        direct.setdefault(prestataire.id, []).append(paiements.commission(rdv.prix_centimes or 0, prestataire, rdv.paye_direct_le))
+    for vente in db.scalars(select(Facture).where(Facture.sorte == "vente", Facture.devis_id.is_not(None),
+                                                  Facture.paiement_id.is_(None),
                                                   Facture.moyen_paiement.in_(reglages.FACTURE_MOYENS_DIRECTS),
                                                   Facture.emise_le >= de, Facture.emise_le < a)):
         prestataire = db.get_one(Prestataire, vente.prestataire_id)
@@ -355,6 +403,44 @@ def _siret_lisible(siret: str) -> str:
 def _nombre(centiemes: int) -> str:
     """4000 → « 40 » ; 250 → « 2,5 »"""
     return f"{centiemes / 100:g}".replace(".", ",")
+
+
+def recapitulatif(db: Session, compte: Compte, rdv_id: int) -> bytes:
+    """Lot 19.6 : le « Récapitulatif de rendez-vous » en PDF, pour le client, le prestataire ou un administrateur. C'est
+    le document d'un prestataire sans SIRET (il ne fait pas de facture) ; il n'est jamais une facture et ne dit « réglé »
+    que si le paiement a eu lieu. Ex. Emma (sans SIRET) et Paul : promenade de chien à 15 €, « Paiement : à régler »."""
+    from app.services import paiements, pdf_facture
+
+    rdv = db.get(RendezVous, rdv_id)
+    prestataire = db.get(Prestataire, rdv.prestataire_id) if rdv is not None else None
+    if rdv is None or prestataire is None or (not compte.est_administrateur and compte.id not in (rdv.client_id, prestataire.compte_id)):
+        raise ErreurRegle("Ce rendez-vous n'existe pas.", 404)
+    if rdv.statut != "confirme":
+        raise ErreurRegle("Le récapitulatif existe seulement pour un rendez-vous confirmé.")
+    client = db.get_one(Compte, rdv.client_id)
+    paiement = paiements.du_rendez_vous(db, rdv.id)
+    if paiement is not None and paiement.statut in ("paye", "verse"):
+        regle = f"réglé par carte le {paiement.paye_le.astimezone(PARIS):%d/%m/%Y}" if paiement.paye_le else "réglé par carte"
+    elif rdv.paye_direct_le is not None and rdv.paye_direct_moyen in MOYENS:
+        regle = f"réglé par {MOYENS[rdv.paye_direct_moyen]} le {rdv.paye_direct_le.astimezone(PARIS):%d/%m/%Y}"
+    else:
+        regle = "à régler" + (" par carte sur rafals" if rdv.mode_paiement == "carte" else " directement au prestataire")
+    page = pdf_facture.Page()
+    page.ligne("RÉCAPITULATIF DE RENDEZ-VOUS", taille=18, police="gras")
+    page.descendre(4)
+    page.ligne(f"Rendez-vous n° {rdv.id} — confirmé le {rdv.statut_change_le.astimezone(PARIS):%d/%m/%Y}")
+    page.descendre(10)
+    for titre, valeur in (("Prestataire", prestataire.nom_affiche), ("Client", f"{client.prenom} {client.nom}"),
+                          ("Service", rdv.titre), ("Quand", communs.texte_moment(rdv.debut)),
+                          ("Prix", paiements.euros(rdv.prix_centimes or 0)), ("Paiement", regle)):
+        page.ecrire(titre, police="gras")
+        page.ecrire(valeur, x=150)
+        page.descendre()
+    page.descendre(14)
+    for morceau in pdf_facture.couper("Ce document n'est pas une facture : il récapitule le rendez-vous accepté par le "
+                                      "client et le prestataire sur rafals.", 100):
+        page.ligne(morceau, taille=9)
+    return pdf_facture.assembler(page, f"Récapitulatif du rendez-vous {rdv.id}")
 
 
 def pdf(db: Session, facture: Facture) -> bytes:
@@ -432,10 +518,16 @@ def pdf(db: Session, facture: Facture) -> bytes:
     if facture.mention_tva:
         page.ligne(facture.mention_tva)
     if facture.sorte == "commission":
-        page.ligne("Commission déjà prélevée sur les paiements par carte : rien à régler.")
+        page.ligne(f"À régler à rafals : {somme(t.ttc)}.")  # lot 19.5 : plus rien n'est prélevé au paiement
     elif facture.moyen_paiement:
         verbe = "Remboursé" if facture.sorte == "avoir" else "Payé"
         page.ligne(f"{verbe} par {MOYENS[facture.moyen_paiement]} le {facture.emise_le.astimezone(PARIS):%d/%m/%Y}.")
+    elif facture.sorte == "vente":  # lot 19.6 : créée à la confirmation ; jamais « payé » avant le paiement
+        rdv = db.get(RendezVous, facture.rendez_vous_id) if facture.rendez_vous_id else None
+        if rdv is not None and rdv.paye_direct_le is not None and rdv.paye_direct_moyen in MOYENS:
+            page.ligne(f"Réglé par {MOYENS[rdv.paye_direct_moyen]} le {rdv.paye_direct_le.astimezone(PARIS):%d/%m/%Y}.")
+        else:
+            page.ligne(f"À régler : {somme(t.ttc)}.")
     if facture.sorte != "commission":
         page.descendre(10)
         for morceau in pdf_facture.couper(

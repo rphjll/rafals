@@ -46,8 +46,10 @@ def encaisser_le_mois_dernier(base: Session, lea, dupont) -> date:  # noqa: F811
     passe(base, rdv)
     assert lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/paye", json={"moyen": "especes"}).status_code == 200
     debut, _, _ = demarches.periode_a_declarer("mois", datetime.now(PARIS).date())
-    base.execute(text("UPDATE facture SET emise_le = :quand WHERE prestataire_id = :id"),
-                 {"quand": datetime(debut.year, debut.month, 15, 12, tzinfo=PARIS), "id": profil(base, lea).id})
+    quand = datetime(debut.year, debut.month, 15, 12, tzinfo=PARIS)
+    base.execute(text("UPDATE facture SET emise_le = :quand WHERE prestataire_id = :id"), {"quand": quand, "id": profil(base, lea).id})
+    # Lot 19.6 : la facture est faite à la confirmation ; c'est le jour du [Payé…] qui compte pour l'URSSAF
+    base.execute(text("UPDATE rendez_vous SET paye_direct_le = :quand WHERE id = :id"), {"quand": quand, "id": rdv})
     base.commit()
     return debut
 

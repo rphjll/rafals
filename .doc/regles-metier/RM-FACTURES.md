@@ -45,7 +45,7 @@ Réponse de Raphael, mot pour mot : « j'ai pas compris juste quand il pay un tr
 
 ## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
 
-### Document créé à la confirmation — PRÉVU, À VÉRIFIER juridiquement et comptablement
+### Document créé à la confirmation — CONSTRUIT au lot 19.6 (09/12/2026), À VÉRIFIER juridiquement et comptablement (voir § « Lot 19.6 » en bas)
 - Quand le client et le prestataire ont tous deux cliqué « Accepter », le rendez-vous est confirmé et rafals **crée automatiquement le document** et le range dans le compte du prestataire :
   - prestataire **professionnel** : **facture** ;
   - prestataire **non professionnel** : **reçu** ou document adapté à son statut.
@@ -68,3 +68,23 @@ Ligne de remise sur la facture ou le reçu : À ÉTUDIER (`RM-PROMOTIONS.md`).
 
 ### Conservation
 Documents soumis à une obligation légale de conservation (factures : 10 ans) gardés même après la fermeture du compte (`RM-CLIENTS.md`, 03/12/2026).
+
+## Lot 19.6 — Document créé quand les deux ont accepté (CONSTRUIT le 09/12/2026, À VÉRIFIER par Raphael)
+
+Met en œuvre « Document créé à la confirmation » (03/12/2026). Seulement pour les **rendez-vous** : pour un devis, le document de l'accord est le devis accepté lui-même ; ses factures (arrhes, solde, réglé en direct) ne changent pas.
+
+| Cas | Document | Quand | Ce qu'il dit du paiement |
+|---|---|---|---|
+| Prestataire avec SIRET vérifié, espèces / chèque / virement | **Facture** F-… | dès que le rendez-vous est confirmé (« ⚡ Immédiat » : à la réservation ; « Sur demande » : quand il clique [Accepter] ; proposition : quand le client l'accepte) | « À régler : 30,00 € » ; après [Payé…] : « Réglé par espèces le 12/12/2026 » (la facture ne change pas, la ligne est ajoutée à l'impression) |
+| Prestataire avec SIRET vérifié, carte | **Facture** F-… | quand le rendez-vous est confirmé **et** payé (sans paiement, la réservation n'existe pas encore pour le prestataire) | « Payé par carte le … » |
+| Prestataire sans SIRET vérifié | **Récapitulatif de rendez-vous** (PDF, pas une facture) | consultable dès la confirmation | « à régler directement au prestataire » / « à régler par carte sur rafals », ou « réglé par … le … » une fois payé |
+
+- **Jamais « payé » avant le paiement** : vérifié par les tests (le PDF d'une facture non payée contient « À régler » et pas « Payé »).
+- **Annulation après la facture** (client ou prestataire, ou par rafals) : un **avoir** du même montant (« Avoir sur la facture F-2026-0012 (rendez-vous annulé) »). Par carte, l'avoir vient du remboursement, comme avant.
+- **Chiffre d'affaires, URSSAF, barre de TVA, « Mes clients », tableau de « Mon entreprise »** : une facture compte **le jour où l'argent est arrivé** (`demarches.encaisse_le`), pas le jour de la facture. Ex. facture du 02/12 payée en espèces le 12/12 → compte le 12/12 ; jamais payée puis annulée → ni elle ni son avoir ne comptent. (L'URSSAF d'un micro-entrepreneur compte les encaissements.)
+- **Commission de rafals (lot 19.5)** : un rendez-vous réglé en direct compte le jour du [Payé…].
+- Écrans : sur chaque rendez-vous confirmé, côté prestataire (« Mon agenda › Rendez-vous », à venir et passés) et côté client (« Mes rendez-vous »), un bouton **[Facture (PDF)]** s'il y a une facture, sinon **[Récapitulatif (PDF)]** (`outils/factures.ts` `documentDuRendezVous`).
+- Exemple 1 : Léa (SIRET) accepte la coupe de Paul à 30 € en espèces le 02/12 → F-2026-0012 « À régler : 30,00 € » ; le 12/12 elle clique [Payé…] → même facture, « Réglé par espèces le 12/12/2026 ».
+- Exemple 2 : Emma (sans SIRET) et Paul : promenade de chien à 15 € → pas de facture ; [Récapitulatif (PDF)] : « Paiement : à régler directement au prestataire » et « Ce document n'est pas une facture ».
+- **À VÉRIFIER (juriste / comptable)** : facture émise avant la prestation et avant le paiement (Claude : permis si toutes les mentions y sont, l'avoir corrige une annulation) ; nom et contenu du récapitulatif pour un particulier.
+- Code : `services/factures.py` (`document_du_rendez_vous`, `annuler_document`, `recapitulatif`, `encaisser_rendez_vous`), `services/demarches.py` (`encaisse_le`), appels dans `reservations.py`, `propositions.py`, `rendez_vous.py`, `rendez_vous_communs.py`. Adresse : `GET /api/rendez-vous/{id}/recapitulatif`. Tests : `test_factures.py` (document à la confirmation, avoir à l'annulation, récapitulatif sans SIRET).

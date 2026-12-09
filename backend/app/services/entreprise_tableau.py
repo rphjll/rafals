@@ -194,12 +194,14 @@ def calculer(db: Session, prestataire: Prestataire, maintenant: datetime) -> Tab
     mois_precedent = _mois_avant(aujourd_hui, 1)
     jour_limite = min(aujourd_hui.day, calendar.monthrange(mois_precedent.year, mois_precedent.month)[1])
     precedent_meme_date = 0
-    les_factures = list(db.scalars(select(Facture).where(
-        Facture.prestataire_id == prestataire.id, Facture.sorte.in_(("vente", "avoir")), Facture.emise_le >= debut_fenetre)))
+    # Lot 19.6 : au jour de l'encaissement ; une facture « À régler » ne compte pas encore (demarches.encaisse_le)
+    les_factures = [f for f in db.scalars(select(Facture).where(
+        Facture.prestataire_id == prestataire.id, Facture.sorte.in_(("vente", "avoir")),
+        Facture.emise_le >= debut_fenetre - timedelta(days=366))) if (q := demarches.encaisse_le(db, f)) and q >= debut_fenetre]
     montants: dict[int, int] = {}
     for facture in les_factures:
         montant = montants[facture.id] = demarches.encaisse(db, facture)
-        jour = _jour(facture.emise_le)
+        jour = _jour(demarches.encaisse_le(db, facture) or facture.emise_le)
         if (m := par_cle.get(f"{jour:%Y-%m}")) is not None:
             m.encaisse_centimes += montant
         if (jour.year, jour.month) == (mois_precedent.year, mois_precedent.month) and jour.day <= jour_limite:
@@ -341,7 +343,8 @@ def _recent(db: Session, les_factures: list[Facture], montants: dict[int, int], 
     for f in les_factures:
         numero = service_factures.numero(f)
         if f.sorte == "vente":
-            ajouter(f.emise_le, "facture", lambda n=numero, f=f: f"Facture {n} · {f.acheteur_nom}", montants[f.id], "/devis?onglet=factures")
+            ajouter(demarches.encaisse_le(db, f) or f.emise_le, "facture", lambda n=numero, f=f: f"Facture {n} · {f.acheteur_nom}",
+                    montants[f.id], "/devis?onglet=factures")
         else:
             ajouter(f.emise_le, "avoir", lambda n=numero: f"Remboursement · avoir {n}", montants[f.id], "/devis?onglet=factures")
     for d, demande in les_devis:

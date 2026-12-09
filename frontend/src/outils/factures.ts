@@ -30,3 +30,15 @@ export function moyenLisible(f: FactureVisible): string {
 export function ouvrirPdf(factureId: number): void {
   window.open(`/api/factures/${factureId}/pdf`, '_blank', 'noopener')
 }
+
+/** Lot 19.6 : le document d'un rendez-vous confirmé, pour le client comme pour le prestataire. Avec SIRET : sa facture
+ * (créée dès la confirmation, « À régler » tant que rien n'est payé) ; sinon le récapitulatif, qui n'est pas une facture.
+ * Ex. coupe chez Léa (SIRET) → « Facture (PDF) » ; promenade avec Emma (sans SIRET) → « Récapitulatif (PDF) ». */
+export function documentDuRendezVous(r: { id: number; statut: string; facture_id: number | null }): { texte: string; ouvrir: () => void } | null {
+  if (r.facture_id) {
+    const id = r.facture_id
+    return { texte: 'Facture (PDF)', ouvrir: () => ouvrirPdf(id) }
+  }
+  if (r.statut !== 'confirme') return null
+  return { texte: 'Récapitulatif (PDF)', ouvrir: () => window.open(`/api/rendez-vous/${r.id}/recapitulatif`, '_blank', 'noopener') }
+}

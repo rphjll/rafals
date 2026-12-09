@@ -119,7 +119,8 @@ def clients_de(db: Session, prestataire: Prestataire, maintenant: datetime) -> l
     paye: dict[int, int] = {}
     for facture in db.scalars(select(Facture).where(Facture.prestataire_id == prestataire.id, Facture.client_id.is_not(None),
                                                     Facture.sorte.in_(("vente", "avoir")))):
-        paye[facture.client_id] = paye.get(facture.client_id, 0) + demarches.encaisse(db, facture)
+        if demarches.encaisse_le(db, facture) is not None:  # « À régler » : pas encore payé (lot 19.6)
+            paye[facture.client_id] = paye.get(facture.client_id, 0) + demarches.encaisse(db, facture)
 
     clients = []
     for client_id in les_rendez_vous.keys() | les_devis.keys():

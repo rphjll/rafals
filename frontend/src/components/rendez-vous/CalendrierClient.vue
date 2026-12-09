@@ -16,6 +16,7 @@ import AppFenetre from '../ui/AppFenetre.vue'
 import { useCompte } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
 import { JOURS, MOIS, aParis, jourLisible, jourSemaine } from '../../outils/agenda'
+import { documentDuRendezVous } from '../../outils/factures'
 import { montant } from '../../outils/paiements'
 import { type RendezVousVisible, absenceSignalable, aVenir, contestable, momentCourt, plage } from '../../outils/rendez_vous'
 
@@ -239,6 +240,7 @@ async function retirerAvis(r: RendezVousVisible) {
                   <AppBouton variante="secondaire" petit @click="aAnnuler = r">Annuler</AppBouton>
                 </template>
                 <AppBouton v-else variante="verrouille" petit :raison-verrou="raisonHorsDelai(r)">Annuler</AppBouton>
+                <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" petit @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
               </template>
               <!-- Rendez-vous passé ou annulé : avis, absence -->
               <template v-else>

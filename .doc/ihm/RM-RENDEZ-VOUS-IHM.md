@@ -70,3 +70,6 @@ Un rendez-vous créé quand le client accepte une proposition (`RM-DEMANDES.md`)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Deux heures : **Heure du lieu de la prestation** en gras, puis « Votre heure locale » (`RM-RENDEZ-VOUS.md`, 03/12/2026).
 - [Prestation terminée] (client) et [Faire une réclamation] ; plus de message « vous ne pouvez plus réserver : 3 absences ».
+
+## Document du rendez-vous (lot 19.6, 09/12/2026)
+Sur chaque rendez-vous confirmé, à venir ou passé, côté prestataire (« Mon agenda › Rendez-vous ») et côté client (« Mes rendez-vous ») : bouton secondaire **[Facture (PDF)]** si le prestataire a un SIRET vérifié (facture faite dès la confirmation, « À régler » tant que rien n'est payé), sinon **[Récapitulatif (PDF)]** (« Ce document n'est pas une facture »). Ex. coupe chez Léa (SIRET) → [Facture (PDF)] ; promenade avec Emma (sans SIRET) → [Récapitulatif (PDF)]. Règles : `RM-FACTURES.md` § « Lot 19.6 ».

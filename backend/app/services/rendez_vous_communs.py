@@ -57,6 +57,9 @@ def annuler_par_rafals(db: Session, rdv: RendezVous, motif: str, auteur_id: int 
     (remboursement d'un paiement en ligne : niveau 5). Ex. « Le prestataire n'est pas disponible à cette date. »"""
     changer(rdv, "annule_prestataire", maintenant, motif)
     noter(db, auteur_id, "annuler_rendez_vous_prestataire", rdv, maintenant, automatique=True)
+    from app.services import factures  # (import ici : factures dépend des rendez-vous)
+
+    factures.annuler_document(db, rdv, maintenant)  # lot 19.6 : avoir sur la facture « À régler »
     nom = db.get_one(Prestataire, rdv.prestataire_id).nom_affiche
     prevenir(db, rdv, sujet="rafals : rendez-vous annulé par le prestataire",
              client=f"{nom} a annulé « {rdv.titre} », {texte_moment(rdv.debut)}. Motif : « {motif} ».")

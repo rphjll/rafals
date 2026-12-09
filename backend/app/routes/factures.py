@@ -62,6 +62,13 @@ def telecharger(facture_id: int, db: Base, compte: CompteConnecte) -> Response:
                     headers={"Content-Disposition": f'inline; filename="{service.numero(facture)}.pdf"'})
 
 
+@routeur.get("/rendez-vous/{rdv_id}/recapitulatif")
+def recapitulatif(rdv_id: int, db: Base, compte: CompteConnecte) -> Response:
+    """Lot 19.6 : le récapitulatif d'un rendez-vous confirmé (PDF), jamais « réglé » avant le paiement."""
+    return Response(content=service.recapitulatif(db, compte, rdv_id), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="recapitulatif-{rdv_id}.pdf"'})
+
+
 @routeur.post("/moi/prestataire/rendez-vous/{rdv_id}/paye")
 def paye_en_direct(rdv_id: int, donnees: PayeEnDirect, db: Base, compte: CompteConnecte) -> RendezVousVisible:
     """[Payé] sur un rendez-vous payé en espèces (prestataire avec SIRET) : rafals crée la facture."""

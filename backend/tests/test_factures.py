@@ -76,6 +76,56 @@ def test_paye_en_especes_seulement_avec_un_siret(lea, dupont, base: Session) -> 
     assert "esp" in dupont.client.get(f"/api/factures/{facture['id']}/pdf").content.decode("cp1252", errors="replace")
 
 
+def _confirme(lea, dupont, base: Session) -> int:  # noqa: F811
+    """Léa a un SIRET vérifié ; Mme Dupont réserve une coupe à 50 € en espèces, Léa accepte si besoin."""
+    siret_verifie(base, lea)
+    rdv = reserver(dupont, lea, a(MARDI, 10)).json()
+    if rdv["statut"] == "en_attente":
+        assert lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv['id']}/accepter").status_code == 200
+    return rdv["id"]
+
+
+def test_document_cree_des_la_confirmation_a_regler(lea, dupont, base: Session) -> None:  # noqa: F811
+    """Lot 19.6 : la facture existe dès que les deux ont accepté, « À régler » ; [Payé…] ne crée pas de 2e facture."""
+    rdv = _confirme(lea, dupont, base)
+    avant = du_client(dupont)
+    pdf_avant = dupont.client.get(f"/api/factures/{avant[0]['id']}/pdf").content.decode("cp1252", errors="replace")
+    passe(base, rdv)
+    paye_ = lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/paye", json={"moyen": "especes"})
+    pdf_apres = dupont.client.get(f"/api/factures/{avant[0]['id']}/pdf").content.decode("cp1252", errors="replace")
+
+    assert [(f["sorte"], f["ttc_centimes"], f["moyen_paiement"]) for f in avant] == [("vente", 5000, None)]
+    assert "régler" in pdf_avant and "Payé" not in pdf_avant  # jamais « payé » avant le paiement
+    assert paye_.status_code == 200 and paye_.json()["facture_id"] == avant[0]["id"]
+    assert [f["id"] for f in du_client(dupont)] == [avant[0]["id"]] and "Réglé par espèces" in pdf_apres
+
+
+@pytest.mark.parametrize("qui_annule", ["client", "prestataire"])
+def test_rendez_vous_annule_apres_le_document_un_avoir(qui_annule, lea, dupont, base: Session) -> None:  # noqa: F811
+    rdv = _confirme(lea, dupont, base)
+    if qui_annule == "client":
+        dupont.client.post(f"/api/moi/rendez-vous/{rdv}/annuler")
+    else:
+        lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/annuler", json={"motif": "Malade"})
+
+    avoir, facture = du_client(dupont)
+    assert (avoir["sorte"], avoir["ttc_centimes"], avoir["avoir_de"]) == ("avoir", -5000, facture["numero"])
+
+
+def test_sans_siret_un_recapitulatif_pas_une_facture(lea, dupont, fabrique_compte) -> None:  # noqa: F811
+    rdv = reserver(dupont, lea, a(MARDI, 10)).json()
+    if rdv["statut"] == "en_attente":
+        lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv['id']}/accepter")
+    recap = dupont.client.get(f"/api/rendez-vous/{rdv['id']}/recapitulatif")
+    texte = recap.content.decode("cp1252", errors="replace")
+
+    assert du_client(dupont) == []
+    assert recap.status_code == 200 and recap.content.startswith(b"%PDF") and lea.client.get(
+        f"/api/rendez-vous/{rdv['id']}/recapitulatif").status_code == 200
+    assert "pas une facture" in texte and "régler" in texte and "Réglé" not in texte
+    assert fabrique_compte().client.get(f"/api/rendez-vous/{rdv['id']}/recapitulatif").status_code == 404
+
+
 def test_avec_tva_le_total_reste_le_prix_paye(lea, dupont, base: Session) -> None:  # noqa: F811
     siret_verifie(base, lea)
     lea.client.post("/api/moi/prestataire/tva", json={"facture_tva": True})

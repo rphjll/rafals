@@ -558,6 +558,9 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
             messagerie.informer(db, db.get_one(Conversation, reponse.conversation_id), client.id,
                                 f"{nom_client} a choisi un autre prestataire pour « {demande.titre} ».", maintenant)
     communs.noter(db, client.id, "accepter_proposition", rdv, maintenant, proposition_id=proposition.id)
+    from app.services import factures  # (import ici : factures dépend des rendez-vous)
+
+    factures.document_du_rendez_vous(db, rdv, maintenant)  # lot 19.6 : les deux ont accepté → le document
     if rdv.mode_paiement != "carte":  # par carte : les mails partent quand Stripe confirme le paiement
         service_rendez_vous.annoncer_reservation(db, rdv, maintenant)
     return rdv
