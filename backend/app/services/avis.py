@@ -175,6 +175,20 @@ def avec_reponse(lien):
     return exists().where(lien, ReponseAvis.supprime_le.is_(None))
 
 
+def moyenne_dixiemes(somme: int, nombre: int) -> int | None:
+    """La moyenne des avis en dixièmes, arrondie au plus proche (0,05 vers le haut) : le seul calcul de rafals
+    (décision de Claude du 09/12/2026, point 7 « ok »). Calcul en nombres entiers pour éviter les arrondis de virgule.
+    Ex. 5 + 4 = 9 sur 2 avis → 45 (4,5) ; 5 + 5 + 4 = 14 sur 3 → 47 (4,666… → 4,7) ; 97 sur 20 → 49 (4,85 → 4,9).
+    Sans avis : None."""
+    return (somme * 20 + nombre) // (2 * nombre) if nombre else None
+
+
+def moyenne(somme: int, nombre: int) -> float | None:
+    """La moyenne telle qu'elle s'affiche et sert au classement : 4.7 (« 4,7 ★ »). Voir `moyenne_dixiemes`."""
+    dixiemes = moyenne_dixiemes(somme, nombre)
+    return dixiemes / 10 if dixiemes is not None else None
+
+
 def notes(db: Session, prestataire_ids: list[int]) -> dict[int, tuple[int, int]]:
     """Par prestataire : (somme des notes, nombre d'avis visibles) — pour la note pondérée de la recherche."""
     if not prestataire_ids:

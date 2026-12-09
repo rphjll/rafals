@@ -82,7 +82,7 @@ def texte_note(somme: int, nombre: int) -> str:
     """« 4,8/5 · 23 avis sur rafals », « 5,0/5 · 1 avis sur rafals » ; sans avis : « Nouveau sur rafals »."""
     if not nombre:
         return "Nouveau sur rafals"
-    return f"{somme / nombre:.1f}".replace(".", ",") + f"/5 · {nombre} avis sur rafals"
+    return f"{service_avis.moyenne(somme, nombre):.1f}".replace(".", ",") + f"/5 · {nombre} avis sur rafals"
 
 
 def verifier(prestataire: Prestataire, compte: Compte, *, avec_telephone: bool) -> None:

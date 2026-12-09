@@ -111,12 +111,13 @@ def _noter(db: Session, resultats: list[Resultat]) -> None:
     for r in resultats:
         somme, nombre = notes.get(r.prestataire.id, (0, 0))
         r.nombre_avis = nombre
-        r.note = somme / nombre if nombre else None
+        r.note = avis.moyenne(somme, nombre)  # arrondie au dixième : l'ordre suit la note affichée
 
 
 def _cle_avis(r: Resultat) -> tuple:
     """Vraie moyenne, puis nombre d'avis (décision de Raphael du 03/12/2026). Ex. Julie, 1 avis à 5 ★, passe avant
-    Sophie, 40 avis à 4,8 ★ ; Paul, 3 avis à 5 ★, passe avant Julie."""
+    Sophie, 40 avis à 4,8 ★ ; Paul, 3 avis à 5 ★, passe avant Julie. La moyenne est celle qu'on voit (arrondie au
+    dixième) : 4,86 et 4,9 affichent tous deux « 4,9 » → celui qui a le plus d'avis passe devant."""
     return (r.nouveau, -(r.note or 0), -r.nombre_avis)
 
 

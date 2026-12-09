@@ -89,7 +89,7 @@ def _note_de_l_autre(db: Base, compte: Compte, conversation: Conversation) -> di
         note, nombre = avis_clients.note_de(db, conversation.client_id)
     else:
         somme, nombre = service_avis.notes(db, [conversation.prestataire_id]).get(conversation.prestataire_id, (0, 0))
-        note = round(somme / nombre, 1) if nombre else None
+        note = service_avis.moyenne(somme, nombre)
     return {"avec_note": note, "avec_avis": nombre}
 
 

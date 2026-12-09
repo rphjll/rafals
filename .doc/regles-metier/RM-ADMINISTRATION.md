@@ -98,7 +98,7 @@ Chaque décision de l'administrateur est déjà inscrite au journal des actions 
 |---|---|---|---|
 | Comptes : fiches détaillées, suspension, blocage | Liste des comptes + rôle administrateur ; blocage d'un **prestataire** ; **lot 19.13** : « en attente de vérification » ; **lot 19.17** : suspendre / lever n'importe quel compte, client compris, avec un motif | Fiche détaillée (historique d'un compte sur une page) | PARTIELLEMENT DÉVELOPPÉ |
 | Demandes et réservations | « Cacher une demande » (signalement) ; absences contestées ; **lot 19.17** : onglet « Réservations » (liste, recherche) | Onglet des demandes ; détail d'une réservation | PARTIELLEMENT DÉVELOPPÉ |
-| Statistiques détaillées | Tableau de bord (chiffres du mois) | Statistiques plus détaillées (lesquelles : À ÉTUDIER ; laissé de côté au lot 19.17 faute de liste) | PARTIELLEMENT DÉVELOPPÉ |
+| Statistiques détaillées | Tableau de bord (chiffres du mois) ; **09/12/2026** : « Les 12 derniers mois » (voir § « Statistiques détaillées » en bas) | — | CONSTRUIT, À VÉRIFIER par Raphael |
 | Promotions et réductions | Rien | Liste des réductions, retrait (`RM-PROMOTIONS.md`) | PRÉVU |
 | Litiges | « Problèmes de devis » (marquer traité) | Suivi des dossiers : état, échanges avec le service humain externe | PRÉVU |
 | Conversations signalées | **Lot 19.17** : [Lire la conversation] dans « Signalements » | — | DÉVELOPPÉ |
@@ -111,3 +111,10 @@ Chaque décision de l'administrateur est déjà inscrite au journal des actions 
 
 ### Notifications des clients d'un prestataire suspendu
 Dans l'onglet Notifications (`RM-NOTIFICATIONS.md` § 3).
+
+## Statistiques détaillées (CONSTRUIT le 09/12/2026, À VÉRIFIER par Raphael)
+Raphael : « 7 ok » (« les statistiques détaillées, et le calcul exact de la moyenne des avis ») puis « fait tout en autonomie sans t'arreter » : la liste est choisie par Claude, pour piloter rafals sans montrer une personne en particulier.
+- Dans « Tableau de bord », sous le mois en cours : un tableau **« Les 12 derniers mois »**, le plus récent en haut, mois en cours compris (heure de Paris). Par mois : nouveaux comptes (dont prestataires) ; demandes publiées ; rendez-vous pris (dessous : combien ont été annulés ce mois-là) ; payé par carte (gardé : ni abandonné, ni remboursé) ; commission facturée (factures R-… faites ce mois-là, lot 19.5) ; nombre d'avis et leur moyenne.
+- Exemple 1 : « Décembre 2026 · 14 (dont 3 prestataires) · 9 · 22 (2 annulés) · 812,00 € · 0,00 € · 6 (4,7 ★) ».
+- Exemple 2 : « Janvier 2027 · … · Commission facturée 40,60 € » : la facture du 01/01 porte sur décembre.
+- Lecture seule, calculé à la demande ; rien n'est enregistré. Code : `services/tableau_de_bord.py` (`douze_mois`). Test : `test_services_en_plus.py`.

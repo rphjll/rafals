@@ -181,3 +181,9 @@ Calculées à chaque affichage (aucune table), positives seulement, retirées sa
 - **Classement de la recherche** : **aucun effet** pour l'instant (choix de Claude : les avis restent le seul critère de note ; calculer les pastilles de tous les prestataires à chaque recherche ralentirait la page). À revoir si Raphael le souhaite.
 - **Pas construit** : « Respecte les délais » (prestataire) et « Confirme rapidement la fin des prestations » (client) : rafals n'enregistre pas encore de délai promis ni de confirmation de fin de prestation.
 - Les compteurs publics « N absences sans prévenir » sont retirés (`RM-RENDEZ-VOUS.md`, décision du 03/12/2026).
+
+## Calcul exact de la moyenne (décision de Claude du 09/12/2026, Raphael : « 7 ok »)
+- **Un seul calcul partout** (`services/avis.py` `moyenne`) : somme des notes des avis visibles ÷ nombre d'avis, **arrondie au dixième le plus proche, 0,05 vers le haut**, calculée en nombres entiers (pas d'erreur d'arrondi de virgule). Avant, 7 endroits la calculaient chacun à sa façon (certains n'arrondissaient pas, d'autres arrondissaient « au pair »).
+- Exemple 1 : 5 + 5 + 4 = 14 sur 3 avis → 4,666… → **4,7**. Exemple 2 : 97 sur 20 avis → 4,85 → **4,9** ; 85 sur 20 → 4,25 → **4,3**.
+- **Le classement de la recherche suit la note affichée** : deux prestataires qui affichent « 4,9 ★ » sont à égalité, et celui qui a le plus d'avis passe devant (avant : 4,90 sur 2 avis passait devant 4,86 sur 80 avis alors que les deux montraient « 4,9 »). La vraie moyenne reste la règle (pas d'avis fictifs) : 5,0 sur 1 avis passe toujours devant 4,9 sur 80 avis.
+- Concerne : recherche et plan, page du prestataire, abonnements, messagerie, page publique d'un client, carte de visite, « Mon entreprise » (tableau et concurrents), statistiques de l'administration.

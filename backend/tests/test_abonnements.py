@@ -52,8 +52,10 @@ def test_s_abonner_et_nombre_d_abonnes(fabrique_prestataire, fabrique_compte, cl
     sans_compte = client.post(f"/api/prestataires/{karim_id}/abonnement")
     inconnu = abonner(julie, 999_999_999)
     pessac = id_commune(client, "33600", "Pessac")
-    carte = next(c for c in paul.client.get("/api/recherche", params={"metier_id": metiers["Plombier"], "commune_id": pessac})
-                 .json()["resultats"] if c["prestataire_id"] == karim_id)
+    # Toutes les pages : la base des tests garde les prestataires des tests d'avant (Karim n'est pas toujours en page 1)
+    pages = [paul.client.get("/api/recherche", params={"metier_id": metiers["Plombier"], "commune_id": pessac, "page": n}).json()
+             for n in range(1, 60)]
+    carte = next(c for p in pages for c in p["resultats"] if c["prestataire_id"] == karim_id)
     retire = julie.client.post(f"/api/prestataires/{karim_id}/abonnement/retirer")
 
     assert premier.status_code == 200 and premier.json() == {"abonne": True, "abonnes": 1}

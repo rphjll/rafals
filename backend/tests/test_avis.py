@@ -257,3 +257,12 @@ def test_rappel_le_lendemain_une_seule_fois(lea, dupont, base: Session, mails_en
 
     rappels = [m for m in mails_envoyes if m["a"] == dupont.email and "comment s'est passé" in m["sujet"]]
     assert len(rappels) == 1 and rdv["id"]
+
+
+def test_moyenne_au_dixieme_le_meme_calcul_partout() -> None:
+    """Point 7 (09/12/2026) : arrondi au plus proche, 0,05 vers le haut, en nombres entiers."""
+    from app.services import avis as service_avis
+
+    assert [service_avis.moyenne(s, n) for s, n in ((9, 2), (14, 3), (97, 20), (5, 1), (0, 0))] == [4.5, 4.7, 4.9, 5.0, None]
+    assert service_avis.moyenne_dixiemes(97, 20) == 49 and service_avis.moyenne_dixiemes(85, 20) == 43  # 4,25 → 4,3
+

@@ -162,7 +162,7 @@ def comparer(db: Session, moi: Prestataire, *, rayon_km: int, maintenant: dateti
             somme, nombre = notes.get(p.id, (0, 0))
             concurrents.append(Concurrent(
                 p.id, p.nom_affiche, p.photo_id is not None, ville.nom, round(distance, 1), prix_du_metier(db, p, metier_id),
-                round(somme / nombre, 1) if nombre else None, nombre, p.siret_statut == "verifie", est_immediat(p),
+                avis.moyenne(somme, nombre), nombre, p.siret_statut == "verifie", est_immediat(p),
             ))
         tous_prix = sorted(c.prix_centimes for c in concurrents if c.prix_centimes is not None)
         mon_prix = prix_du_metier(db, moi, metier_id)
@@ -174,7 +174,7 @@ def comparer(db: Session, moi: Prestataire, *, rayon_km: int, maintenant: dateti
             prix=Prix(tous_prix[0], mediane(tous_prix), tous_prix[-1], tous_prix) if len(tous_prix) >= SEUIL else None,
             moins_chers=sum(1 for p in tous_prix if mon_prix is not None and p < mon_prix),
             plus_chers=sum(1 for p in tous_prix if mon_prix is not None and p > mon_prix),
-            note_moyenne=round(somme_zone / nombre_zone, 1) if len(notes_zone) >= SEUIL else None,
+            note_moyenne=avis.moyenne(somme_zone, nombre_zone) if len(notes_zone) >= SEUIL else None,
             nombre_notes=len(notes_zone), immediats=sum(1 for c in concurrents if c.reservation_immediate),
             concurrents=concurrents[:CONCURRENTS_MONTRES],
         )
@@ -185,5 +185,5 @@ def comparer(db: Session, moi: Prestataire, *, rayon_km: int, maintenant: dateti
 
     return Comparaison(
         rayon_km=rayon_km, ville=depart.nom, ma_page_visible=page_publique_visible(moi),
-        ma_note=round(ma_somme / mon_nombre, 1) if mon_nombre else None, mon_nombre_avis=mon_nombre, metiers=comparatifs,
+        ma_note=avis.moyenne(ma_somme, mon_nombre), mon_nombre_avis=mon_nombre, metiers=comparatifs,
     )

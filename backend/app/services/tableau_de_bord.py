@@ -8,7 +8,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import reglages
+from app.modeles.avis import Avis
 from app.modeles.demandes import Demande
+from app.modeles.factures import Facture, LigneFacture
 from app.modeles.comptes import Compte
 from app.modeles.fichiers import AccordParental
 from app.modeles.metiers import PropositionMetier
@@ -16,6 +18,7 @@ from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.services import absences, devis, signalements
+from app.services import avis as service_avis
 
 PARIS = reglages.FUSEAU_AFFICHAGE
 PAYES = ("paye", "verse")  # paiements par carte gardés (ni abandonnés, ni remboursés)
@@ -85,6 +88,60 @@ def activite(db: Session, maintenant: datetime) -> Activite:
         commission_centimes=db.scalar(select(func.coalesce(func.sum(Paiement.commission_centimes), 0)).where(*payes)) or 0,
         rembourses=compter(Paiement, Paiement.statut == "rembourse", Paiement.rembourse_le >= depuis),
     )
+
+
+@dataclass
+class Mois:
+    """Une ligne des « 12 derniers mois » (statistiques détaillées, décision de Claude du 09/12/2026, point 7 « ok »)."""
+
+    mois: str  # « 2026-12 »
+    nouveaux_comptes: int
+    nouveaux_prestataires: int
+    demandes: int  # demandes publiées
+    rendez_vous: int  # rendez-vous pris (tous, même annulés ensuite)
+    annules: int  # rendez-vous annulés (par le client ou le prestataire)
+    paiements_centimes: int  # payé par carte, gardé
+    commission_facturee_centimes: int  # factures de commission R-… émises ce mois-là (lot 19.5)
+    avis: int
+    note_moyenne: float | None  # moyenne des avis du mois (même calcul que partout)
+
+
+def _mois_avant(debut: datetime, n: int) -> datetime:
+    annee, mois = divmod(debut.year * 12 + debut.month - 1 - n, 12)
+    return debut.replace(year=annee, month=mois + 1)
+
+
+def douze_mois(db: Session, maintenant: datetime) -> list[Mois]:
+    """Les 12 derniers mois, le plus récent d'abord, mois en cours compris (heure de Paris).
+    Ex. « Décembre 2026 : 14 nouveaux comptes dont 3 prestataires · 22 rendez-vous, 2 annulés · 812,00 € par carte ·
+    6 avis, 4,7 ★ »."""
+    ce_mois = debut_du_mois(maintenant)
+    lignes = []
+    for n in range(12):
+        de, a = _mois_avant(ce_mois, n), _mois_avant(ce_mois, n - 1)
+
+        def compter(modele, *conditions) -> int:
+            return db.scalar(select(func.count()).select_from(modele).where(*conditions)) or 0
+
+        somme_avis, nombre_avis = db.execute(select(func.coalesce(func.sum(Avis.note), 0), func.count()).where(
+            Avis.cree_le >= de, Avis.cree_le < a, Avis.retire_le.is_(None), Avis.cache_le.is_(None))).one()
+        commission = db.scalar(select(func.coalesce(func.sum(LigneFacture.prix_unitaire_centimes), 0))
+                               .join(Facture, Facture.id == LigneFacture.facture_id)
+                               .where(Facture.sorte == "commission", Facture.emise_le >= de, Facture.emise_le < a)) or 0
+        lignes.append(Mois(
+            mois=f"{de:%Y-%m}",
+            nouveaux_comptes=compter(Compte, Compte.cree_le >= de, Compte.cree_le < a),
+            nouveaux_prestataires=compter(Prestataire, Prestataire.cree_le >= de, Prestataire.cree_le < a),
+            demandes=compter(Demande, Demande.cree_le >= de, Demande.cree_le < a),
+            rendez_vous=compter(RendezVous, RendezVous.cree_le >= de, RendezVous.cree_le < a),
+            annules=compter(RendezVous, RendezVous.statut.in_(("annule_client", "annule_prestataire")),
+                            RendezVous.statut_change_le >= de, RendezVous.statut_change_le < a),
+            paiements_centimes=db.scalar(select(func.coalesce(func.sum(Paiement.montant_centimes), 0)).where(
+                Paiement.statut.in_(PAYES), Paiement.paye_le >= de, Paiement.paye_le < a)) or 0,
+            commission_facturee_centimes=int(commission),
+            avis=int(nombre_avis), note_moyenne=service_avis.moyenne(int(somme_avis), int(nombre_avis)),
+        ))
+    return lignes
 
 
 def paiements(db: Session, page: int) -> tuple[list[Paiement], int]:

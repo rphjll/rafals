@@ -196,7 +196,7 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
     maintenant_ = maintenant()
     metiers = [db.get_one(Metier, i) for i in service.metiers_montres(db, prestataire, aujourd_hui(maintenant_))]
     somme, nombre = service_avis.notes(db, [prestataire.id]).get(prestataire.id, (0, 0))
-    note = somme / nombre if nombre else None
+    note = service_avis.moyenne(somme, nombre)
     telephone, email = service_prestataires.coordonnees_publiques(db, prestataire)
     return PrestatairePublic(
         id=prestataire.id, nom_affiche=prestataire.nom_affiche, presentation=prestataire.presentation,

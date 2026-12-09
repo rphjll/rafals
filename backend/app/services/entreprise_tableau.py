@@ -265,7 +265,9 @@ def calculer(db: Session, prestataire: Prestataire, maintenant: datetime) -> Tab
     # Avis visibles (ni retirés, ni cachés)
     les_avis = list(db.scalars(select(Avis).where(Avis.prestataire_id == prestataire.id, Avis.retire_le.is_(None),
                                                   Avis.cache_le.is_(None)).order_by(Avis.cree_le.desc())))
-    moyenne = round(sum(a.note for a in les_avis) * 10 / len(les_avis)) if les_avis else None
+    from app.services import avis as service_avis  # (import ici : même calcul que partout, lot « moyenne exacte »)
+
+    moyenne = service_avis.moyenne_dixiemes(sum(a.note for a in les_avis), len(les_avis))
 
     tableau = Tableau(
         mois_en_cours=MOIS_LONGS[aujourd_hui.month - 1],

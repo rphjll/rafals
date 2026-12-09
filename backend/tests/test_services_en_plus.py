@@ -27,6 +27,10 @@ def test_tableau_de_bord_reserve_a_l_administrateur(paye, dupont, fabrique_compt
     # La base de test contient aussi les paiements des autres tests : au moins celui-ci (50,00 €, commission 2,50 €)
     assert activite["paiements"] >= 1 and activite["paiements_centimes"] >= 5000 and activite["commission_centimes"] >= 250
     assert activite["nouveaux_comptes"] >= 3 and activite["prestataires_actifs"] >= 1 and activite["rendez_vous"] >= 1
+    # Statistiques détaillées (09/12/2026) : 12 mois, le mois en cours d'abord, puis le mois d'avant
+    mois = tableau["douze_mois"]
+    assert len(mois) == 12 and mois[0]["mois"] == f"{AUJOURD_HUI:%Y-%m}" and mois[1]["mois"] < mois[0]["mois"]
+    assert mois[0]["paiements_centimes"] >= 5000 and mois[0]["rendez_vous"] >= 1 and mois[0]["nouveaux_prestataires"] >= 1
 
 
 def test_une_absence_contestee_compte_dans_ce_qui_est_a_traiter(lea, dupont, fabrique_compte, base: Session) -> None:  # noqa: F811

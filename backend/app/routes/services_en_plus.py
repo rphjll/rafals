@@ -28,6 +28,7 @@ routeur = APIRouter(prefix="/api")
 class TableauDeBord(BaseModel):
     a_traiter: dict[str, int]  # par onglet : accords, absences, devis, propositions, signalements
     activite: dict[str, int | str]
+    douze_mois: list[dict[str, int | float | str | None]]  # statistiques détaillées, le plus récent d'abord
 
 
 class PaiementAdministre(BaseModel):
@@ -54,7 +55,9 @@ class PagePaiements(BaseModel):
 
 @routeur.get("/admin/tableau-de-bord")
 def tableau(db: Base, _admin: Administrateur) -> TableauDeBord:
-    return TableauDeBord(a_traiter=asdict(tableau_de_bord.a_traiter(db)), activite=asdict(tableau_de_bord.activite(db, maintenant())))
+    moment = maintenant()
+    return TableauDeBord(a_traiter=asdict(tableau_de_bord.a_traiter(db)), activite=asdict(tableau_de_bord.activite(db, moment)),
+                         douze_mois=[asdict(m) for m in tableau_de_bord.douze_mois(db, moment)])
 
 
 @routeur.get("/admin/paiements")

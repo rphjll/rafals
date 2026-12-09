@@ -144,7 +144,7 @@ def note_de(db: Session, client_id: int) -> tuple[float | None, int]:
     """(moyenne arrondie au dixième, nombre d'avis visibles). Ex. (4.8, 6) ; sans avis : (None, 0)."""
     somme, nombre = db.execute(select(func.coalesce(func.sum(AvisClient.note), 0), func.count()).where(
         AvisClient.client_id == client_id, AvisClient.retire_le.is_(None), AvisClient.cache_le.is_(None))).one()
-    return (round(int(somme) / int(nombre), 1) if nombre else None), int(nombre)
+    return service_avis.moyenne(int(somme), int(nombre)), int(nombre)
 
 
 def client_public_ou_404(db: Session, client_id: int) -> Compte:

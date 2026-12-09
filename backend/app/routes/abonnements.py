@@ -109,7 +109,7 @@ def mes_abonnements(db: Base, compte: CompteConnecte) -> list[AbonnementVisible]
         cartes.append(AbonnementVisible(
             prestataire_id=p.id, nom_affiche=p.nom_affiche, a_une_photo=p.photo_id is not None,
             ville=db.get_one(Commune, p.commune_id).nom, metier=db.get_one(Metier, p.metier_principal_id).nom,
-            note=somme / nombre if nombre else None, nombre_avis=nombre, abonnes=nombres.get(p.id, 0),
+            note=service_avis.moyenne(somme, nombre), nombre_avis=nombre, abonnes=nombres.get(p.id, 0),
             visible=page_publique_visible(p),
             muet=a.muet,
             abonne_le=a.cree_le,
