@@ -268,9 +268,11 @@ def _mois_passe(maintenant: datetime) -> tuple[date, date]:
 
 
 def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int]:
-    """Lancé une fois par jour : les commissions du mois passé, une facture R-… par prestataire payé par carte
-    (faite une seule fois). Ex. le 01/11 : « Commissions d'octobre 2026 — 12 paiements par carte — 30,00 € ».
-    Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
+    """Lancé une fois par jour : la commission du mois passé, une facture R-… par prestataire (faite une seule fois).
+    Lot 19.5 (RM-PAIEMENTS N14.2, « Tout en fin de mois ») : rien n'est pris au moment du paiement par carte ; tout est
+    facturé le 1er du mois suivant, sur la carte ET sur ce qui est payé en direct (espèces, chèque, virement, déclaré par
+    [Payé…]). Ex. le 01/01 : Léa (prémium) a eu 100 € par carte et 50 € en espèces en décembre → 5,00 € + 2,50 € = 7,50 €.
+    En gratuit, rien (taux 0). Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
     compte = {"factures": 0}
     if not rafals_peut_facturer():
         return compte
@@ -279,23 +281,34 @@ def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int
     a = datetime.combine(fin, datetime.min.time(), tzinfo=PARIS)
     mois = MOIS[debut.month - 1]
     objet = f"Commissions {'d' + chr(39) if mois[0] in 'ao' else 'de '}{mois} {debut.year}"  # « d'octobre », « de mars »
-    # Paiements par carte du mois, gardés (un paiement remboursé a rendu sa commission)
     from app.services import paiements  # (import ici : paiements appelle ce module)
 
-    par_prestataire: dict[int, list[Paiement]] = {}
-    lignes = db.scalars(select(Paiement).where(Paiement.statut.in_(("paye", "verse")), Paiement.paye_le >= de, Paiement.paye_le < a))
-    for paiement in lignes:
-        par_prestataire.setdefault(paiements.sujet(db, paiement).prestataire.id, []).append(paiement)
-    for prestataire_id, payes in par_prestataire.items():
-        total = sum(p.commission_centimes for p in payes)
+    # Par carte : la commission figée au paiement ; un paiement remboursé ne compte pas
+    carte: dict[int, list[int]] = {}
+    for paiement in db.scalars(select(Paiement).where(Paiement.statut.in_(("paye", "verse")), Paiement.paye_le >= de,
+                                                      Paiement.paye_le < a)):
+        carte.setdefault(paiements.sujet(db, paiement).prestataire.id, []).append(paiement.commission_centimes)
+    # En direct : chaque facture de vente sans paiement par carte ; taux selon la formule du jour de la facture
+    direct: dict[int, list[int]] = {}
+    for vente in db.scalars(select(Facture).where(Facture.sorte == "vente", Facture.paiement_id.is_(None),
+                                                  Facture.moyen_paiement.in_(reglages.FACTURE_MOYENS_DIRECTS),
+                                                  Facture.emise_le >= de, Facture.emise_le < a)):
+        prestataire = db.get_one(Prestataire, vente.prestataire_id)
+        direct.setdefault(prestataire.id, []).append(paiements.commission(totaux(db, vente).ttc, prestataire, vente.emise_le))
+    for prestataire_id in sorted(set(carte) | set(direct)):
+        lignes = []
+        for montants, comment in ((carte.get(prestataire_id, []), "par carte"),
+                                  (direct.get(prestataire_id, []), "réglé{s} en direct (espèces, chèque, virement)")):
+            if sum(montants) > 0:
+                s = "s" if len(montants) > 1 else ""
+                lignes.append(Ligne(f"Commission de {reglages.COMMISSION_POURCENT} % sur {len(montants)} paiement{s} "
+                                    + comment.format(s=s), 100, sum(montants)))
         deja = db.scalar(select(Facture.id).where(Facture.prestataire_id == prestataire_id, Facture.sorte == "commission",
                                                   Facture.objet == objet))
-        if deja is not None or total <= 0:
+        if deja is not None or not lignes:
             continue
-        pluriel = "s" if len(payes) > 1 else ""
         _creer(db, db.get_one(Prestataire, prestataire_id), sorte="commission", objet=objet, maintenant=maintenant,
-               lignes=[Ligne(f"Commission de {reglages.COMMISSION_POURCENT} % sur {len(payes)} paiement{pluriel} par carte",
-                             100, total)])
+               lignes=lignes)
         compte["factures"] += 1
     return compte
 

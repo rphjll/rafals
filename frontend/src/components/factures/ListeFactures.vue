@@ -50,7 +50,7 @@ const commissions = computed(() => duPrestataire.value.filter((f) => f.sorte ===
   <AppSection v-else-if="recues && vue === 'commission' && prestataire">
     <TableauFactures v-if="commissions.length" :factures="commissions" autre="vendeur" />
     <p v-else class="text-texte-doux">
-      Pas encore de facture de commission : rafals vous en envoie une le 1er de chaque mois si vous avez été payé par carte.
+      Pas encore de facture de commission : en prémium, rafals vous en envoie une le 1er de chaque mois, sur ce que vous avez encaissé (carte, espèces, chèque, virement).
     </p>
   </AppSection>
   <AppSection v-else-if="recues">

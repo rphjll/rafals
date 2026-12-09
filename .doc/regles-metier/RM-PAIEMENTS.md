@@ -479,3 +479,22 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
 - **Créer son auto-entreprise avec rafals : prémium seulement** (Raphael, mot pour mot : « mon auto entreprise on peut la créer que avec l'abonnement prenium enfin le prenuim quoi »). Remplace la décision de Claude de N15.7 qui la laissait dans le gratuit. Restent ouverts à tous : le guide « Je préfère le faire moi-même » et « J'ai déjà un SIRET » ; un dossier déjà envoyé se suit toujours. Sans profil de prestataire : il faut d'abord proposer ses services, puis passer en prémium.
 - **« Vous recevrez … » sous les prix** (Raphael : « oui ») : en prémium seulement. Ex. 105,00 € → « Vous recevrez 99,75 € (5 % pour rafals) » ; 105,26 € → 100,00 €. Même arrondi que le serveur.
 - **Tableau comparatif** dans « Paramètres › Ma formule » (Raphael : « je veux que y'ai les comparatifs […] entre les forfais et tout ») : une ligne par fonction, colonnes Gratuit / Prémium avec ✓, — ou un texte (0 € / 0 € d'abonnement, 0 % / 5 % de commission, « Bientôt »), colonne de sa formule surlignée. Liste dans `frontend/src/outils/formules.ts`.
+
+## Lot 19.5 — Commission facturée une fois par mois (CONSTRUIT le 09/12/2026, À VÉRIFIER par Raphael)
+
+Met en œuvre N14.2 (« Tout en fin de mois ») et N14.3, avec le taux de N15 (0 % en gratuit, 5 % en prémium).
+
+| Avant | Après (lot 19.5) |
+|---|---|
+| 5 % pris par Stripe au moment du paiement par carte (`application_fee_amount`) | **Rien n'est pris au paiement** : le prestataire reçoit le prix moins les seuls frais de Stripe |
+| Facture R-… du 1er du mois : seulement les paiements par carte | Facture R-… du 1er du mois : **carte + réglé en direct** (espèces, chèque, virement) |
+| Remboursement : rafals rend ses 5 % à Stripe | Rien à rendre ; un paiement remboursé **sort** de la facture du mois |
+
+- **Carte** : la commission est calculée et gardée sur le paiement au moment où il est créé (`commission_centimes`, 0 en gratuit) ; la facture additionne celles des paiements payés ou versés du mois passé (un paiement remboursé ne compte pas).
+- **En direct** : chaque facture de vente faite par [Payé…] (rendez-vous ou devis réglé en espèces, chèque ou virement) compte. Taux selon la formule du prestataire **le jour de cette facture**. Ex. prémium : devis de 1 190,00 € payé par chèque → 59,50 €.
+- **Justificatif (décision de Claude, mode « tout seul »)** : la déclaration [Payé…] elle-même suffit (elle crée déjà une facture de vente au nom du prestataire, avec le moyen de paiement). Pas de photo demandée : plus simple, et rafals ne pourrait pas vérifier une photo d'espèces. Un prestataire sans SIRET n'a pas de facture de vente pour un rendez-vous réglé en direct : rien à facturer pour lui.
+- **Règlement (décision de Claude)** : la facture de commission est une **facture à régler** (écran : « rafals · à régler »). Le moyen de la régler (virement à rafals, prélèvement) n'est pas encore construit : à décider avec la mise en ligne (lot 19.19). Que faire d'une facture impayée : **À DÉCIDER par Raphael**.
+- **Exemple 1** : en novembre, Léa (prémium) encaisse 50 € par carte et 1 190 € par chèque → facture du 01/12 « Commissions de novembre 2026 » : « Commission de 5 % sur 1 paiement par carte » 2,50 € + « Commission de 5 % sur 1 paiement réglé en direct (espèces, chèque, virement) » 59,50 € = 62,00 €.
+- **Exemple 2** : Karim est en gratuit → commission 0 → pas de facture.
+- Écrans : Porte-monnaie › Paiements, colonne « Commission » (au lieu de « Pour rafals »), « Pour vous » = prix − frais de Stripe ; Paramètres › Paiement par carte : « Coupe à 50 € : Stripe 1,00 € de frais, vous recevez 49,00 € ; le 1er du mois, rafals vous facture 2,50 € (5 %) ».
+- Code : `services/factures.py` `facturer_les_commissions`, `services/paiements.py` (`_page_de_paiement`, `net`, `_rembourser`). Tests : `test_factures.py::test_commission_aussi_sur_ce_qui_est_paye_en_direct`, `test_paiements.py`.

@@ -143,7 +143,7 @@ async function envoyer() {
       </div>
       <p class="text-[13px] text-texte-doux">
         Si {{ avec }} accepte, un rendez-vous confirmé est créé dans votre agenda, même hors de votre semaine type. Par carte :
-        {{ premium ? '5 % pour rafals, ' : '' }}versement 48 h après.
+        versement 48 h après{{ premium ? ' ; 5 % pour rafals sur la facture du mois' : '' }}.
       </p>
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>

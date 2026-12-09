@@ -128,10 +128,29 @@ def test_commissions_du_mois_passe_une_seule_facture(paye, lea_carte, base: Sess
     base.commit()
 
     assert sans_identite["factures"] == 0  # rafals n'est pas encore une entreprise : rien n'est facturé
-    assert premiere["factures"] == 1 and seconde["factures"] == 0
+    assert premiere["factures"] >= 1 and seconde["factures"] == 0  # (tests passés : ventes déjà là)
     commission = next(f for f in du_prestataire(lea_carte) if f["sorte"] == "commission")
     assert commission["numero"].startswith(f"R-{ANNEE}-") and commission["ttc_centimes"] == 250
     assert commission["objet"].startswith("Commissions d") and commission["vendeur"] == "ZZTEST rafals"
+
+
+def test_commission_aussi_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, base: Session, monkeypatch) -> None:  # noqa: F811
+    """Lot 19.5 : un devis de 1 190,00 € payé par chèque → 5 % = 59,50 € sur la facture du 1er du mois."""
+    dupont.client.post(f"/api/moi/devis/{envoye}/accepter", json={"mode_paiement": "direct"})
+    paul.client.post(f"/api/moi/prestataire/devis/{envoye}/paye", json={"moyen": "cheque"})
+    base.execute(text("UPDATE facture SET emise_le = date_trunc('month', now()) - interval '10 days' WHERE devis_id = :id"),
+                 {"id": envoye})
+    base.commit()
+    monkeypatch.setattr(config, "RAFALS_NOM", "ZZTEST rafals")
+    monkeypatch.setattr(config, "RAFALS_SIRET", "12345678900012")
+    monkeypatch.setattr(config, "RAFALS_ADRESSE", "1 rue ZZTEST, 33000 Bordeaux")
+    factures.facturer_les_commissions(base, datetime.now(UTC))
+    base.commit()
+
+    commission = next(f for f in du_prestataire(paul) if f["sorte"] == "commission")
+    lignes = factures.lignes_de(base, base.get_one(factures.Facture, commission["id"]))
+    assert commission["ttc_centimes"] == 5950 and [ligne.libelle for ligne in lignes] == [
+        "Commission de 5 % sur 1 paiement réglé en direct (espèces, chèque, virement)"]
 
 
 def test_mois_passe_en_janvier() -> None:

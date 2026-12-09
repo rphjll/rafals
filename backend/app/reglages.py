@@ -103,7 +103,7 @@ SUSPENSION_REFUS_MAX = 3
 SUSPENSION_REFUS_FENETRE = timedelta(hours=24)
 
 # Paiement par carte (RM-PAIEMENTS.md, validé par Raphael le 02/10/2026)
-COMMISSION_POURCENT = 5  # gardé par rafals sur chaque paiement par carte (rien sur les espèces)
+COMMISSION_POURCENT = 5  # prémium : facturé le 1er du mois, sur la carte et le direct (lot 19.5)
 PAIEMENT_DELAI = timedelta(minutes=30)  # pour payer sur la page de Stripe ; ensuite la réservation est annulée (MLD 5.1)
 VERSEMENT_APRES_FIN = timedelta(hours=48)  # l'argent part vers le prestataire 48 h après la fin du rendez-vous
 ABSENCE_SIGNALEMENT_DELAI_CARTE = timedelta(hours=48)  # payé par carte : 48 h pour signaler l'absence du prestataire

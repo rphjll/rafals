@@ -19,9 +19,9 @@ export interface FactureVisible {
 
 export type MoyenDirect = keyof typeof MOYENS_DIRECTS
 
-/** « carte », « espèces », « chèque », « virement » ; la commission est « déjà prélevée » */
+/** « carte », « espèces », « chèque », « virement » ; la commission est « à régler » (lot 19.5 : plus rien n'est prélevé au paiement) */
 export function moyenLisible(f: FactureVisible): string {
-  if (f.sorte === 'commission') return 'déjà prélevée'
+  if (f.sorte === 'commission') return 'à régler'
   if (f.moyen_paiement === 'carte') return 'carte'
   return f.moyen_paiement ? MOYENS_DIRECTS[f.moyen_paiement] : ''
 }
