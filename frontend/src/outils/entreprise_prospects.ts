@@ -28,6 +28,17 @@ export interface Personne {
   vu_le: string
 }
 
+/** Le petit graphique de l'onglet : nouveaux clients et clients revenus, mois par mois sur 12 mois. */
+export interface EvolutionClients {
+  total: number
+  nouveaux_mois: number
+  nouveaux_mois_precedent: number
+  fideles: number // venus au moins 2 fois
+  mois: { cle: string; libelle: string; libelle_long: string; nouveaux: number; revenus: number }[]
+}
+
+export const ADRESSE_EVOLUTION_CLIENTS = '/api/moi/entreprise/clients/evolution'
+
 export interface ProspectSaisi {
   nom: string
   telephone: string | null

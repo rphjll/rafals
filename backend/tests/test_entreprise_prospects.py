@@ -187,3 +187,35 @@ def test_prospect_au_meme_telephone_qu_un_client_est_relie_sans_doublon(lea, dup
     # Supprimer la fiche ajoutée à la main : la cliente rafals reste dans la liste
     assert lea.client.post(f"{PROSPECTS}/{prospect['id']}/supprimer").json() == {"notes_supprimees": 1}
     assert [(p["cle"], p["prospect_id"], p["notes"]) for p in liste(lea)] == [(f"client-{dupont.id}", None, 1)]
+
+
+# ---------- Évolution des clients (graphique de l'onglet) ----------
+
+
+def test_evolution_des_clients(lea, dupont, base: Session) -> None:  # noqa: F811
+    """Julie réserve un 1er rendez-vous (encore à venir) : nouvelle cliente ce mois-ci. Puis, vu 10 semaines plus tard,
+    avec un 2e rendez-vous 5 semaines après le 1er : nouvelle le mois du 1er, revenue le mois du 2e, fidèle."""
+    from datetime import datetime, timedelta
+
+    from app.modeles.prestataires import Prestataire
+    from app.services import entreprise_prospects as service
+
+    premier = reserver(dupont, lea, a(MARDI, 10)).json()
+    deuxieme = reserver(dupont, lea, a(MARDI, 15)).json()
+    siret_verifie(base, lea)  # après la réservation : elle remet le SIRET d'essai à « absent »
+    vue = lea.client.get("/api/moi/entreprise/clients/evolution")
+    assert vue.status_code == 200, vue.text
+    resultat = vue.json()
+    assert (resultat["total"], resultat["nouveaux_mois"], resultat["fideles"], len(resultat["mois"])) == (1, 1, 1, 12)
+    assert sum(m["revenus"] for m in resultat["mois"]) == 0  # rien de passé : personne n'est encore « revenu »
+
+    # 5 semaines plus tard : forcément un autre mois
+    base.execute(text("UPDATE rendez_vous SET debut = debut + interval '35 days', fin = fin + interval '35 days' WHERE id = :id"), {"id": deuxieme["id"]})
+    base.commit()
+    debut = datetime.fromisoformat(a(MARDI, 10))
+    prestataire = base.scalars(select(Prestataire).where(Prestataire.compte_id == lea.id)).one()
+    plus_tard = service.evolution(base, prestataire, debut + timedelta(days=70))
+    par_mois = {m.cle: (m.nouveaux, m.revenus) for m in plus_tard.mois}
+    assert par_mois[f"{debut:%Y-%m}"] == (1, 0)
+    assert par_mois[f"{debut + timedelta(days=35):%Y-%m}"] == (0, 1)
+    assert premier["id"] != deuxieme["id"]

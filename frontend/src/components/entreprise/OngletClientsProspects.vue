@@ -15,6 +15,7 @@ import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppIcone from '../ui/AppIcone.vue'
 import AppInitiales from '../ui/AppInitiales.vue'
+import ClientsEvolution from './ClientsEvolution.vue'
 import ProspectFenetre from './ProspectFenetre.vue'
 import ProspectHistorique from './ProspectHistorique.vue'
 
@@ -121,6 +122,8 @@ function detail(personne: Personne): string {
       </div>
       <AppBouton v-if="!erreur" @click="ajouter"><AppIcone nom="plus" />Ajouter un prospect</AppBouton>
     </div>
+
+    <ClientsEvolution />
 
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <p v-else-if="personnes === null" class="doux">Lecture…</p>

@@ -87,6 +87,22 @@ def _note(note: NoteEchange) -> NoteVisible:
                        cree_le=note.cree_le)
 
 
+class MoisClientsVisible(BaseModel):
+    cle: str
+    libelle: str
+    libelle_long: str
+    nouveaux: int
+    revenus: int
+
+
+class EvolutionClientsVisible(BaseModel):
+    total: int
+    nouveaux_mois: int
+    nouveaux_mois_precedent: int
+    fideles: int
+    mois: list[MoisClientsVisible]
+
+
 # ---------- Liste et prospects ----------
 
 
@@ -95,6 +111,12 @@ def ma_liste(db: Base, compte: CompteConnecte) -> list[PersonneVisible]:
     """Clients rafals et prospects, en une seule liste sans doublon, la dernière nouvelle d'abord."""
     personnes = service.liste(db, prestataire_entreprise(db, compte), maintenant())
     return [PersonneVisible(**asdict(p)) for p in personnes]
+
+
+@routeur.get("/clients/evolution")
+def evolution_des_clients(db: Base, compte: CompteConnecte) -> EvolutionClientsVisible:
+    """Le petit graphique de l'onglet « Clients » : nouveaux clients et clients revenus, mois par mois sur 12 mois."""
+    return EvolutionClientsVisible(**asdict(service.evolution(db, prestataire_entreprise(db, compte), maintenant())))
 
 
 @routeur.post("/prospects", status_code=201)

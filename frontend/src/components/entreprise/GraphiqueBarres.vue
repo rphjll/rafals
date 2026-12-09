@@ -13,9 +13,10 @@ const props = defineProps<{
   series: Serie[] // la première est posée en bas
   formater: (valeur: number) => string // valeur exacte de la bulle, ex. « 1 240,00 € »
   formaterAxe: (valeur: number) => string // graduations, ex. « 1 500 € »
+  hauteur?: number // en pixels, 220 par défaut ; ex. 150 pour le petit graphique de l'onglet « Clients »
 }>()
 
-const HAUT = 220
+const HAUT = props.hauteur ?? 220
 const MARGE = { haut: 12, droite: 8, bas: 28, gauche: 56 }
 const ECART = 2 // trait clair entre deux parts empilées
 

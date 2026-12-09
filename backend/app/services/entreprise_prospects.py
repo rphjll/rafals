@@ -16,9 +16,12 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.modeles.devis import DemandeDevis, Devis
 from app.modeles.entreprise_prospects import NoteEchange, Prospect
 from app.modeles.prestataires import Prestataire
+from app.modeles.rendez_vous import RendezVous
 from app.services import activite, journal
+from app.services.entreprise_tableau import PARIS, douze_mois
 from app.services.erreurs import ErreurRegle
 
 ETATS = ("a_contacter", "en_discussion", "devenu_client", "perdu")
@@ -320,3 +323,62 @@ def corriger_note(db: Session, prestataire: Prestataire, note_id: int, texte: st
 def supprimer_note(db: Session, prestataire: Prestataire, note_id: int) -> None:
     db.delete(note_du_prestataire(db, prestataire, note_id))
     db.flush()
+
+
+# ---------- Évolution des clients (graphique de l'onglet) ----------
+
+
+@dataclass
+class MoisClients:
+    """Une barre du graphique. Ex. « nov. » 2026 : 2 nouveaux clients, 3 clients déjà venus qui sont revenus."""
+
+    cle: str  # « 2026-11 »
+    libelle: str  # « nov. »
+    libelle_long: str  # « novembre 2026 »
+    nouveaux: int
+    revenus: int
+
+
+@dataclass
+class EvolutionClients:
+    total: int  # clients rafals en tout (même règle que « Mes clients »)
+    nouveaux_mois: int  # nouveaux ce mois-ci
+    nouveaux_mois_precedent: int
+    fideles: int  # clients venus au moins 2 fois (rendez-vous confirmés + devis)
+    mois: list[MoisClients]
+
+
+def evolution(db: Session, prestataire: Prestataire, maintenant: datetime) -> EvolutionClients:
+    """Les 12 derniers mois des clients rafals. Un client compte comme « nouveau » le mois de sa 1re venue (1er rendez-vous
+    confirmé ou 1er devis ; un 1er rendez-vous encore à venir compte ce mois-ci), puis « revenu » chaque mois suivant où
+    il a un rendez-vous passé ou un devis. Ex. Julie : devis le 03/10, rendez-vous le 12/11 → nouvelle en octobre, revenue
+    en novembre. Les prospects ajoutés à la main ne comptent pas (ils n'ont pas de date de venue)."""
+    dates: dict[int, list[datetime]] = {}
+    for client_id, debut in db.execute(select(RendezVous.client_id, RendezVous.debut).where(
+            RendezVous.prestataire_id == prestataire.id, RendezVous.statut == "confirme")):
+        dates.setdefault(client_id, []).append(debut)
+    for client_id, envoye_le in db.execute(select(DemandeDevis.client_id, Devis.envoye_le).join(
+            DemandeDevis, DemandeDevis.id == Devis.demande_devis_id).where(DemandeDevis.prestataire_id == prestataire.id)):
+        dates.setdefault(client_id, []).append(envoye_le)
+
+    def mois_de(moment: datetime) -> str:
+        return f"{moment.astimezone(PARIS):%Y-%m}"
+
+    les_mois = douze_mois(maintenant.astimezone(PARIS).date())
+    nouveaux = {m.cle: 0 for m in les_mois}
+    revenus = {m.cle: 0 for m in les_mois}
+    for les_dates in dates.values():
+        premier = mois_de(min(min(les_dates), maintenant))
+        if premier in nouveaux:
+            nouveaux[premier] += 1
+        for mois in {mois_de(d) for d in les_dates if d <= maintenant} - {premier}:
+            if mois in revenus:
+                revenus[mois] += 1
+
+    return EvolutionClients(
+        total=len(dates),
+        nouveaux_mois=nouveaux[les_mois[-1].cle],
+        nouveaux_mois_precedent=nouveaux[les_mois[-2].cle],
+        fideles=sum(1 for les_dates in dates.values() if len(les_dates) >= 2),
+        mois=[MoisClients(m.cle, m.libelle, m.libelle_long, nouveaux[m.cle], revenus[m.cle]) for m in les_mois],
+    )

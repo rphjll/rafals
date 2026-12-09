@@ -24,6 +24,8 @@ Demande de Raphael du 08/12/2026 (niveau 20). Règles : `RM-ENTREPRISE.md` (acc�
 
 ## Onglet « Clients » (lot 20.2)
 
+- En haut (ajout du 09/12/2026), encadré repliable « Évolution de mes clients » avec, même replié, la ligne « 12 clients · +3 en décembre · 5 fidèles ». Ouvert : 3 petits chiffres (Clients en tout ; Nouveaux en décembre, avec le mois d'avant entre parenthèses ; Fidèles, venus 2 fois ou plus) et un graphique en barres de 12 mois, 150 px de haut : vert = nouveaux clients, orange = clients qui reviennent ; survol = la bulle des valeurs. Replié ou ouvert : retenu sur l'appareil. Caché tant qu'il n'y a aucun client rafals. Composant `entreprise/ClientsEvolution.vue` (réutilise `GraphiqueBarres.vue`, option `hauteur`).
+
 - « Clients et prospects », [+ Ajouter un prospect]. Pastilles avec leur nombre : Tous · À contacter · En discussion · Clients · Perdus ; recherche (nom, ville, source, e-mail, téléphone, sans tenir compte des accents).
 - Une carte par personne, sans doublon : initiales colorées, nom, étiquette « rafals » pour un client du site, « Pessac · Ajouté à la main · voisin de Mme Petit » ou « Client rafals · 2 rendez-vous · 1 devis », dernière note en italique ; pastille d'état à droite (À contacter orange pâle, En discussion orange, Client vert, Perdu gris). La dernière nouvelle d'abord, 30 par 30.
 - Clic = la ligne s'ouvre : [téléphone] [e-mail] ; pour un client rafals [Écrire sur rafals] [Voir sa fiche client] ; « Noter un échange » [+ Ajouter la note du 09/12/2026] ; les notes, la plus récente en haut, [Corriger] [Effacer] ; pour une fiche ajoutée à la main [Modifier] [Supprimer…] (la fenêtre dit combien de notes partent).

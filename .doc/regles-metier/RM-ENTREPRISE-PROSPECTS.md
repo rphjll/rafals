@@ -42,6 +42,16 @@ La dernière nouvelle d'abord : dernière note, dernier rendez-vous ou devis, ou
 - Un prospect relié à un client rafals : seule la fiche ajoutée à la main part (et ses notes) ; le client rafals reste dans la liste avec ses propres notes.
 - Le journal garde « ajouter / modifier / supprimer un prospect » avec l'état seulement, sans nom ni coordonnée (personne extérieure à rafals).
 
+## Évolution des clients (petit graphique de l'onglet, demande de Raphael du 09/12/2026)
+Raphael : « genre y'ai un graphique qui montre l'évolution de ses clients etc sans que l'onglet soit trop plein ». Règles choisies par Claude :
+- Ne compte que les **clients rafals** (rendez-vous confirmé ou devis, même règle que « Mes clients ») : un prospect ajouté à la main n'a pas de date de venue.
+- **Nouveau client** : compté le mois de sa 1re venue (1er rendez-vous confirmé ou 1er devis envoyé). Un 1er rendez-vous encore à venir compte le mois en cours.
+- **Client qui revient** : compté chaque mois suivant où il a un rendez-vous déjà passé ou un devis (une fois par mois au plus).
+- **Fidèle** : au moins 2 venues en tout (rendez-vous confirmés + devis).
+- Exemple 1 : Julie, devis le 03/10/2026 puis rendez-vous le 12/11/2026 → nouvelle en octobre, revient en novembre, fidèle.
+- Exemple 2 : Paul, un seul rendez-vous le 20/12/2026 (vu le 09/12) → nouveau en décembre, pas fidèle.
+- Calcul : `services/entreprise_prospects.py` `evolution()` ; adresse `GET /api/moi/entreprise/clients/evolution` ; test `test_entreprise_prospects.py::test_evolution_des_clients`.
+
 ## Données de test
 Prospect saisi à la main pour essayer : nom commençant par « ZZTEST » ; `nettoyer-donnees-test.bat` le retrouve (avec ses notes). Les prospects et notes d'un compte d'essai `@example.com` partent avec lui.
 
