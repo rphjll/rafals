@@ -23,7 +23,7 @@ Il faut **les deux** : un SIRET vérifié (`prestataire.siret_statut = 'verifie'
 
 Choix de Claude du 09/12/2026 : à la fermeture du compte d'un prestataire, ses prospects, notes d'échanges, tâches et documents déposés (et leurs fichiers dans Garage) sont effacés avec ses autres données personnelles (`services/entreprise.py`, appelé par `services/clients.py`). Ex. Karim ferme son compte : ses 3 prospects, 12 notes, 5 tâches et 2 PDF disparaissent.
 
-Quand c'est un **client** qui ferme son compte, les notes qu'un prestataire a prises sur lui restent chez ce prestataire (ce sont ses notes de travail) ; le client y apparaît comme « Compte fermé ». Pas encore fait : ces données ne sont pas dans « Télécharger mes données ».
+Quand c'est un **client** qui ferme son compte, les notes qu'un prestataire a prises sur lui restent chez ce prestataire (ce sont ses notes de travail) ; le client y apparaît comme « Compte fermé ». « Télécharger mes données » (fait le 09/12/2026) : le prestataire y retrouve, dans « profil_prestataire › mon_entreprise », ses prospects, notes d'échanges, tâches et la liste de ses documents déposés (nom, taille, date ; les fichiers eux-mêmes se téléchargent dans l'onglet « Documents »).
 
 ## E2. Pas de doublon
 

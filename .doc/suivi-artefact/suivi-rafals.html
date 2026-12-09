@@ -54,12 +54,12 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
     <h1>Suivi de rafals<i>.</i></h1>
     <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 09/12/2026. 129 lots, du niveau 0 au niveau 20, et 21 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="53 faits, 63 à vérifier, 0 en cours, 34 à faire">
-    <span class="fait" style="width:35.333333333333336%"></span><span class="verifier" style="width:42%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:22.666666666666664%"></span>
+  <div class="barre" role="img" aria-label="53 faits, 66 à vérifier, 0 en cours, 31 à faire">
+    <span class="fait" style="width:35.333333333333336%"></span><span class="verifier" style="width:44%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:20.666666666666668%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
     <button type="button" data-f="tout" aria-pressed="true">Tout <b>150</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>34</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>63</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>31</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>66</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
@@ -602,14 +602,14 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">19.4</td>
   <td><span class="titre">Communications de l’administrateur</span><span class="type">Base + Serveur + Écrans</span><p><b>Communications de l'administrateur</b> (un, plusieurs, tous les clients, tous les prestataires ; notification et / ou e-mail ; historique)</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.5</td>
   <td><span class="titre">Commission mensuelle du prestataire</span><span class="type">Base + Serveur + Écrans</span><p><b>Commission facturée au prestataire chaque mois</b>, aussi sur les paiements hors Stripe avec justificatif (<code>RM-PAIEMENTS.md</code> § N14)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">19.6</td>
   <td><span class="titre">Document créé à l’accord</span><span class="type">Serveur + Écrans</span><p><b>Document créé quand les deux ont accepté</b> : facture (pro) ou reçu adapté (non pro), jamais « payé » avant paiement (<code>RM-FACTURES.md</code>) ; remplace en partie 15.1</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="verifier">
   <td class="lot">19.7</td>
   <td><span class="titre">Sécurité des comptes</span><span class="type">Serveur + Écrans</span><p><b>Sécurité</b> : mot de passe 6 à 200, blocage à la 10e erreur (1 min puis croissant) + e-mail, session 6 mois, « Appareils connectés », liens 24 h / 1 h avec 30 s d'attente et ancien lien invalide (<code>RM-COMPTES.md</code>)</p></td>
@@ -654,10 +654,10 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">19.17</td>
   <td><span class="titre">Écrans d’administration manquants</span><span class="type">Écrans</span><p><b>Écrans d'administration</b> manquants : journal, conversations signalées, retours, alertes IA, fiches de comptes, demandes et réservations, statistiques (<code>RM-ADMINISTRATION.md</code>)</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.18</td>
   <td><span class="titre">Entreprises à plusieurs agences</span><span class="type">Base + Serveur + Écrans</span><p><b>Entreprises à plusieurs agences</b> (complète 18.1) : un SIRET et une facture par agence, employés, Stripe commun ou séparé</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">19.19</td>
   <td><span class="titre">Routine du soir</span><span class="type">Serveur + Écrans</span><p><b>Routine du soir</b> (complète 13.2-13.3) : 5 zones interdites, arrêt et e-mail après plusieurs échecs, idées en branche séparée, rapport quotidien (<code>RM-RETOURS.md</code>)</p></td>

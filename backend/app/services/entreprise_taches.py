@@ -127,12 +127,12 @@ def _noms_des_prospects(db: Session, prestataire: Prestataire) -> dict[int, str]
 
 
 def _devis_du_prestataire(db: Session, prestataire: Prestataire) -> list[tuple[Devis, Compte]]:
-    return list(db.execute(
+    return [(devis, client) for devis, client in db.execute(
         select(Devis, Compte).join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
         .join(Compte, Compte.id == DemandeDevis.client_id)
         .where(DemandeDevis.prestataire_id == prestataire.id)
         .order_by(Devis.annee.desc(), Devis.numero.desc())
-    ).tuples())
+    )]
 
 
 def _texte_devis(devis: Devis, client: Compte) -> str:

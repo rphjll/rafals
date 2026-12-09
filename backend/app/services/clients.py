@@ -250,6 +250,8 @@ def exporter(db: Session, compte: Compte, maintenant: datetime) -> dict[str, Any
                 "rendez_vous_bloque_autres_metiers": prestataire.rendez_vous_bloque_autres_metiers,
             },
         }
+        from app.services import entreprise  # « Mon entreprise » (RM-ENTREPRISE § E3) ; ici pour éviter un import en boucle
+        donnees["profil_prestataire"]["mon_entreprise"] = entreprise.exporter_espace_du_prestataire(db, prestataire.id)
     donnees["conversations"] = _conversations(db, compte)
     journal.noter(
         db, auteur_id=compte.id, action="telecharger_mes_donnees", table_cible="compte", ligne_id=compte.id, maintenant=maintenant

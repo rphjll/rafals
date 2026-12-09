@@ -206,3 +206,17 @@ def test_compter_taches_pour_le_tableau_de_bord(paul, base: Session) -> None:  #
     ajouter(paul, echeance=(aujourd_hui() + timedelta(days=10)).isoformat())
     compte = service.compter_taches(base, id_prestataire(paul))
     assert compte["en_retard"] + compte["aujourd_hui"] == 3 and compte["a_venir"] == 1
+
+
+# ---------- « Télécharger mes données » (RM-ENTREPRISE § E3) ----------
+
+
+def test_mes_donnees_contiennent_mon_entreprise(paul) -> None:  # noqa: F811
+    ajouter(paul, titre="Rappeler Mme Martin", priorite="urgente")
+    assert paul.client.post("/api/moi/entreprise/prospects", json={"nom": "ZZTEST Mme Martin"}).status_code == 201
+
+    espace = paul.client.get("/api/moi/donnees").json()["profil_prestataire"]["mon_entreprise"]
+
+    assert [(t["titre"], t["priorite"]) for t in espace["taches"]] == [("Rappeler Mme Martin", "urgente")]
+    assert [p["nom"] for p in espace["prospects"]] == ["ZZTEST Mme Martin"]
+    assert espace["notes_d_echanges"] == [] and espace["documents_deposes"] == []
