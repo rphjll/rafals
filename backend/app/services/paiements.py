@@ -332,9 +332,11 @@ def recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> st
             _abandonner(db, paiement, sujet(db, paiement).rdv, maintenant)
             return "abandonné"
     elif sorte == "account.updated":
-        prestataire = db.scalar(select(Prestataire).where(Prestataire.stripe_compte == objet.get("id")))
-        if prestataire is not None:
+        # Un compte Stripe peut être commun à plusieurs agences (lot 19.18) : toutes sont mises à jour
+        agences = list(db.scalars(select(Prestataire).where(Prestataire.stripe_compte == objet.get("id"))))
+        for prestataire in agences:
             prestataire.stripe_pret = bool(objet.get("charges_enabled") and objet.get("payouts_enabled"))
+        if agences:
             return "compte à jour"
     return "ignoré"
 

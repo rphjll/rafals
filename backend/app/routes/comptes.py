@@ -8,13 +8,12 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app import config, reglages
-from sqlalchemy import select
 
 from app.modeles.comptes import Compte
-from app.modeles.prestataires import Prestataire
 from app.routes.dependances import Base, CompteConnecte, CookieAppareil, CookieSession, maintenant
 from app.services import comptes as service
 from app.services import droits, suspensions
+from app.services.prestataires import profil_de
 
 routeur = APIRouter(prefix="/api")
 
@@ -66,7 +65,7 @@ class CompteVisible(BaseModel):
 
     @classmethod
     def depuis(cls, db: Session, compte: Compte, moment: datetime) -> "CompteVisible":
-        prestataire = db.execute(select(Prestataire.id, Prestataire.photo_id).where(Prestataire.compte_id == compte.id)).first()
+        prestataire = profil_de(db, compte)  # l'agence qu'il gère en ce moment (lot 19.18)
         return cls(
             id=compte.id,
             email=compte.email,

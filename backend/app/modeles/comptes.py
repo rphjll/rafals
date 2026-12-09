@@ -38,6 +38,7 @@ class Compte(Base):
     suspension: Mapped[str | None] = mapped_column(Text)
     suspension_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     suspension_motif: Mapped[str | None] = mapped_column(Text)
+    agence_active_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("prestataire.id"))  # schema_v48 (lot 19.18)
 
 
 class SessionConnexion(Base):

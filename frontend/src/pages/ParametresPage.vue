@@ -13,6 +13,7 @@ import ReglagesAbonnements from '../components/abonnements/ReglagesAbonnements.v
 import ReglagesAlertes from '../components/alertes/ReglagesAlertes.vue'
 import ReglagesSecurite from '../components/compte/ReglagesSecurite.vue'
 import ReglagesFormule from '../components/formule/ReglagesFormule.vue'
+import ReglagesAgences from '../components/prestataire/ReglagesAgences.vue'
 import ReglagesCoordonnees from '../components/prestataire/ReglagesCoordonnees.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
 import AppSegment from '../components/ui/AppSegment.vue'
@@ -32,6 +33,8 @@ const PARTIES: { id: string; texte: string; picto: NomIcone; connecte: boolean; 
   { id: 'notifications', texte: 'Notifications', picto: 'cloche', connecte: true },
   { id: 'formule', texte: 'Ma formule', picto: 'fusee', connecte: true, prestataire: true },
   { id: 'coordonnees', texte: 'Mes coordonnées', picto: 'telephone', connecte: true, prestataire: true },
+  // Lot 19.18 : agences du responsable, et invitations reçues par un employé (pour tout compte connecté)
+  { id: 'agences', texte: 'Mes agences', picto: 'batiment', connecte: true },
   { id: 'apparence', texte: 'Apparence', picto: 'reglages', connecte: false },
 ]
 const onglets = computed(() =>
@@ -77,6 +80,7 @@ function changer(nouveau: ChoixTheme) {
         <ReglagesSecurite v-if="onglet === 'compte'" />
         <ReglagesFormule v-else-if="onglet === 'formule'" />
         <ReglagesCoordonnees v-else-if="onglet === 'coordonnees'" />
+        <ReglagesAgences v-else-if="onglet === 'agences'" />
         <div v-else-if="onglet === 'notifications'" class="flex flex-col gap-6">
           <ReglagesAlertes v-if="compte?.prestataire_id" />
           <ReglagesAbonnements />

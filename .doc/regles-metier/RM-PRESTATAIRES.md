@@ -287,3 +287,27 @@ Restent simples (« Mon activité ») ; pas d'analyses avancées pour l'instant.
 
 ### Sites vitrines
 Toujours prévus **plus tard**, pas au lancement (lots 6.5-6.6).
+
+## Lot 19.18 — Entreprises à plusieurs agences et leurs employés (CONSTRUIT le 08-09/12/2026)
+Raphael : décisions du 30/11 et du 03/12 (plus haut), puis « bah fait tout » et « fait tout en autonomie sans t'arreter » (le reste choisi par Claude).
+
+**Agences**
+- Une agence = une fiche de prestataire du **même compte** : sa page publique, ses avis, son agenda, ses statistiques, ses devis et factures (numérotées par agence), son SIRET. Plus d'« un seul profil par compte ».
+- **[Ajouter une agence]** (« Paramètres › Mes agences ») : nom, ville, **SIRET obligatoire** (un par établissement), Stripe commun ou séparé. La nouvelle agence reprend de l'agence gérée : métiers, présentation, rayon, lieu, réglages de l'agenda, formule (gratuit / prémium), TVA. Ses **horaires** sont à remplir dans « Mon agenda » (pas copiés : chaque agence a les siens).
+- Refus : même nom qu'une autre de ses agences ; SIRET déjà pris par une autre de ses agences (« chaque agence a son propre SIRET ») ou par quelqu'un d'autre ; pas encore prestataire ; agence gérée arrêtée ou bloquée.
+- **« Je gère : … »** : « Mon agenda », « Mon activité », les devis, les factures, « Paramètres › Ma formule / Mes coordonnées » montrent l'agence choisie (rubrique `compte.agence_active_id`) ; sans choix, la première. Une nouvelle agence devient celle qu'on gère.
+- **Stripe commun** : même connexion Stripe et même mandat de facturation que l'agence d'où l'on part ; Stripe met à jour toutes les agences de ce compte Stripe. **Séparé** : à connecter dans l'agence.
+- Messagerie : le responsable voit les conversations de toutes ses agences.
+- Suspension du responsable : **toutes** ses agences sont bloquées (rendez-vous annulés, clients prévenus) ; la levée les rouvre toutes.
+- Fermer son compte : refusé tant qu'une agence n'est pas arrêtée ; un paiement en cours dans n'importe quelle agence bloque aussi.
+
+**Employés**
+- Un employé a **son propre compte rafals**. Le responsable l'invite par l'adresse e-mail de ce compte (« Aucun compte rafals avec cette adresse… » sinon) ; l'employé reçoit une notification et un e-mail, puis **accepte** ou **refuse** dans « Paramètres › Mes agences ». Le responsable peut retirer un employé ou annuler une invitation ; l'employé peut quitter l'agence.
+- **Droits d'un employé** (choix de Claude) : voir les **rendez-vous à venir** de son agence (client « Marie D. ») et **fermer / rouvrir un créneau** de son agenda (page « Agenda · Coiffure Léa Talence »). Un rendez-vous déjà pris pendant un créneau fermé est **gardé** : un employé n'annule jamais un client.
+- **Pas** pour un employé : paiements, Stripe, factures, devis, page publique, SIRET, formule, coordonnées, autres employés, messagerie de l'agence. Un compte suspendu ne gère plus d'agenda.
+- Ex. 1 : « Coiffure Léa » : Pessac (SIRET …00014) et Talence (SIRET …00022) ; Léa voit tout ; Sarah, employée à Talence, ferme le samedi 12/12 de 14 h à 16 h (« Formation »).
+- Ex. 2 : un plombier avec 3 agences et un seul compte Stripe : les 3 encaissent sur le même compte.
+
+**Base** (`schema_v48.sql`) : plus d'unicité sur `prestataire.compte_id` ni `prestataire.stripe_compte` (simples index) ; `compte.agence_active_id` ; table `employe_agence` (agence, compte, invité par, statut `invite` / `actif`, invité le, accepté le ; une seule ligne par agence et par compte). Ex. : (Talence, Sarah, Léa, `actif`, 08/12/2026, 09/12/2026).
+
+**Pas encore fait (à demander à Raphael s'il le veut)** : un tableau qui additionne toutes les agences ; d'autres droits pour les employés (devis, messagerie).

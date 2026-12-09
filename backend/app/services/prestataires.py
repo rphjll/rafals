@@ -61,16 +61,19 @@ def siret_valide(siret: str) -> bool:
     return total % 10 == 0
 
 
-def _verifier_siret_libre(db: Session, siret: str | None, compte: Compte) -> None:
-    """Un SIRET ne sert qu'à un seul profil en activité (audit du 14/11/2026). Ex. refusé : le frère de Karim donne
-    le SIRET de Karim."""
+def _verifier_siret_libre(db: Session, siret: str | None, compte: Compte, sauf_id: int | None = None) -> None:
+    """Un SIRET ne sert qu'à un seul profil en activité (audit du 14/11/2026), donc aussi qu'à une seule agence
+    (lot 19.18 : un SIRET par établissement). Ex. refusé : le frère de Karim donne le SIRET de Karim ; Léa redonne le
+    SIRET de Pessac pour son agence de Talence."""
     if siret is None:
         return
-    autre = db.scalar(select(Prestataire.id).where(Prestataire.siret == siret, Prestataire.compte_id != compte.id,
-                                                   Prestataire.statut != "arrete").limit(1))
+    autre = db.scalar(select(Prestataire.id).where(Prestataire.siret == siret, Prestataire.statut != "arrete",
+                                                   *([Prestataire.id != sauf_id] if sauf_id is not None else [])).limit(1))
     if autre is not None:
-        raise ErreurRegle("Ce SIRET est déjà utilisé par un autre profil sur rafals. Si c'est une erreur, contactez "
-                          "l'administrateur de rafals.")
+        mien = db.get_one(Prestataire, autre).compte_id == compte.id
+        raise ErreurRegle("Ce SIRET est déjà celui d'une autre de vos agences : chaque agence a son propre SIRET."
+                          if mien else "Ce SIRET est déjà utilisé par un autre profil sur rafals. Si c'est une erreur, "
+                          "contactez l'administrateur de rafals.")
 
 
 def _controler_siret(siret: str | None, compte: Compte, maintenant: datetime) -> tuple[str, datetime | None]:
@@ -94,7 +97,7 @@ def ajouter_siret(db: Session, compte: Compte, prestataire: Prestataire, siret: 
     propre = normaliser_siret(siret)
     if propre is None or not siret_valide(propre):
         raise ErreurRegle(SIRET_NON_VALIDE)
-    _verifier_siret_libre(db, propre, compte)
+    _verifier_siret_libre(db, propre, compte, prestataire.id)
     prestataire.siret_statut, prestataire.siret_verifie_le = _controler_siret(propre, compte, maintenant)
     prestataire.siret = propre
     journal.noter(
@@ -144,8 +147,16 @@ def valider_siret_a_la_main(db: Session, administrateur: Compte, prestataire_id:
 # ---------- Création et modification ----------
 
 
+def agences_de(db: Session, compte: Compte) -> list[Prestataire]:
+    """Toutes ses fiches de prestataire, une par agence (lot 19.18), la première créée d'abord."""
+    return list(db.scalars(select(Prestataire).where(Prestataire.compte_id == compte.id).order_by(Prestataire.id)))
+
+
 def profil_de(db: Session, compte: Compte) -> Prestataire | None:
-    return db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
+    """Sa fiche de prestataire : l'agence qu'il gère en ce moment (« Je gère : Talence », lot 19.18), sinon la
+    première. Un prestataire à une seule agence (presque tous) : sa fiche, comme avant."""
+    agences = agences_de(db, compte)
+    return next((p for p in agences if p.id == compte.agence_active_id), agences[0] if agences else None)
 
 
 def aujourd_hui(maintenant: datetime) -> date:
@@ -372,7 +383,7 @@ def modifier_profil(db: Session, prestataire: Prestataire, profil: Profil, maint
     deja = {prestataire.metier_principal_id, *(ligne.metier_id for ligne in lignes_secondaires(db, prestataire))}
     p = _verifier(db, profil, compte, deja)
     if p.siret != prestataire.siret:
-        _verifier_siret_libre(db, p.siret, compte)
+        _verifier_siret_libre(db, p.siret, compte, prestataire.id)
         # Un SIRET nouveau ou changé est vérifié tout de suite auprès de l'État ; le retirer = « absent »
         prestataire.siret_statut, prestataire.siret_verifie_le = _controler_siret(p.siret, compte, maintenant)
         prestataire.siret = p.siret

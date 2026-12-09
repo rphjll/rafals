@@ -207,8 +207,8 @@ async def ajouter_photo(demande_id: int, fichier: UploadFile, db: Base, compte: 
 def voir_photo(demande_id: int, ordre: int, db: Base, compte: CompteConnecte) -> Response:
     """Seulement le client qui a écrit la demande, et le prestataire qui l'a reçue."""
     demande = db.get(DemandeDevis, demande_id)
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
-    if demande is None or (demande.client_id != compte.id and (prestataire is None or prestataire.id != demande.prestataire_id)):
+    miens = set(db.scalars(select(Prestataire.id).where(Prestataire.compte_id == compte.id)))  # toutes ses agences
+    if demande is None or (demande.client_id != compte.id and demande.prestataire_id not in miens):
         raise ErreurRegle("Cette photo n'existe pas.", 404)
     photo = next((p for p in service.photos_de(db, demande) if p.ordre == ordre), None)
     if photo is None:

@@ -99,14 +99,17 @@ def suspendre(db: Session, compte: Compte, motif: str, maintenant: datetime, par
     compte.suspension, compte.suspension_le, compte.suspension_motif = etat, maintenant, motif
     journal.noter(db, auteur_id=par.id if par else None, action="suspendre_compte_ia" if par is None else "suspendre_compte",
                   table_cible="compte", ligne_id=compte.id, apres={"suspension": etat, "motif": motif}, maintenant=maintenant)
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
-    if prestataire is not None and prestataire.statut in ("actif", "pause"):
+    agences = list(db.scalars(select(Prestataire).where(Prestataire.compte_id == compte.id)))  # toutes ses agences
+    prestataire = agences[0] if agences else None  # (pour le mail : « vos rendez-vous à venir ont été annulés »)
+    for agence in agences:
+        if agence.statut not in ("actif", "pause"):
+            continue
         # Même effet qu'un blocage : hors de la recherche ; même instant que la suspension, pour la lever proprement
-        ancien = prestataire.statut
-        prestataire.statut, prestataire.statut_change_le = "bloque", maintenant
+        ancien = agence.statut
+        agence.statut, agence.statut_change_le = "bloque", maintenant
         journal.noter(db, auteur_id=par.id if par else None, action="suspendre_prestataire", table_cible="prestataire",
-                      ligne_id=prestataire.id, avant={"statut": ancien}, apres={"statut": "bloque"}, maintenant=maintenant)
-        for rdv in communs.actifs_a_venir(db, prestataire, maintenant):
+                      ligne_id=agence.id, avant={"statut": ancien}, apres={"statut": "bloque"}, maintenant=maintenant)
+        for rdv in communs.actifs_a_venir(db, agence, maintenant):
             communs.annuler_par_rafals(db, rdv, "Ce prestataire n'est plus disponible sur rafals pour le moment.",
                                        None, maintenant)
             boite_notifications.rendez_vous_annule(db, rdv, maintenant)
@@ -179,9 +182,9 @@ def lever(db: Session, administrateur: Compte, compte_id: int, maintenant: datet
         raise ErreurRegle("Ce compte n'est pas suspendu.", 404)
     depuis = compte.suspension_le
     compte.suspension = compte.suspension_le = compte.suspension_motif = None
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
-    if prestataire is not None and prestataire.statut == "bloque" and prestataire.statut_change_le == depuis:
-        prestataire.statut, prestataire.statut_change_le = "actif", maintenant
+    for prestataire in db.scalars(select(Prestataire).where(Prestataire.compte_id == compte.id)):  # toutes ses agences
+        if prestataire.statut == "bloque" and prestataire.statut_change_le == depuis:
+            prestataire.statut, prestataire.statut_change_le = "actif", maintenant
     db.execute(delete(RefusTexte).where(RefusTexte.compte_id == compte.id))
     journal.noter(db, auteur_id=administrateur.id, action="lever_suspension", table_cible="compte", ligne_id=compte.id,
                   apres={"suspension": None}, maintenant=maintenant)

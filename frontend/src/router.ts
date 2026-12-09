@@ -55,6 +55,8 @@ export const routeur = createRouter({
     { path: '/trouver', name: 'trouver', component: TrouverPage },
     { path: '/messages', name: 'messages', component: MessagesPage },
     { path: '/messages/:id(\\d+)', name: 'conversation', component: MessagesPage },
+    // Lot 19.18 : l'agenda d'une agence, pour son employé (ou le responsable)
+    { path: '/agences/:id(\\d+)/agenda', name: 'agenda-agence', component: () => import('./pages/AgendaAgencePage.vue') },
     { path: '/mon-activite', name: 'mon-activite', component: MonActivitePage },
     { path: '/mon-entreprise', name: 'mon-entreprise', component: MonEntreprisePage }, // niveau 20
     { path: '/mes-clients', name: 'mes-clients', component: MesClientsPage },

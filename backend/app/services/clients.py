@@ -31,7 +31,9 @@ from app.services.securite import hacher_mot_de_passe, mot_de_passe_correct
 
 def _prestataire_modifiable(db: Session, compte: Compte) -> Prestataire | None:
     """Son profil de prestataire, sauf s'il est arrêté ou bloqué (son local ne se modifie plus)."""
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
+    from app.services.prestataires import profil_de  # (import ici : prestataires importe ce module indirectement)
+
+    prestataire = profil_de(db, compte)  # l'agence qu'il gère (lot 19.18)
     return prestataire if prestataire is not None and prestataire.statut not in ("arrete", "bloque") else None
 
 
@@ -147,7 +149,7 @@ def exporter(db: Session, compte: Compte, maintenant: datetime) -> dict[str, Any
     """Tout ce que rafals sait sur la personne, lisible (pas de mot de passe ni de jeton secret)."""
     adresse = adresse_de(db, compte)
     commune = db.get(Commune, adresse.commune_id) if adresse else None
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
+    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id).order_by(Prestataire.id))  # 1re agence
     donnees: dict[str, Any] = {
         "exporte_le": _date(maintenant),
         "compte": {
@@ -264,8 +266,7 @@ def _effacer_donnees_personnelles(db: Session, compte: Compte, maintenant: datet
     if adresse is not None:
         db.delete(adresse)
     # L'adresse du local d'un ancien prestataire peut être son domicile : effacée aussi
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
-    if prestataire is not None:
+    for prestataire in db.scalars(select(Prestataire).where(Prestataire.compte_id == compte.id)):  # toutes ses agences
         for local in db.scalars(select(Local).where(Local.prestataire_id == prestataire.id)):
             db.delete(local)
         from app.services import entreprise  # « Mon entreprise » (RM-ENTREPRISE § E3) ; ici pour éviter un import en boucle
@@ -295,8 +296,7 @@ def _effacer_donnees_personnelles(db: Session, compte: Compte, maintenant: datet
 
 
 def _verifier_fermeture_possible(db: Session, compte: Compte, maintenant: datetime) -> None:
-    prestataire = db.scalar(select(Prestataire).where(Prestataire.compte_id == compte.id))
-    if prestataire is not None and prestataire.statut != "arrete":
+    if db.scalar(select(Prestataire.id).where(Prestataire.compte_id == compte.id, Prestataire.statut != "arrete").limit(1)):
         raise ErreurRegle("Arrêtez d'abord votre activité de prestataire (page « Mon activité »), puis fermez votre compte.")
     if compte.est_administrateur:
         autres = db.scalar(select(Compte.id).where(Compte.est_administrateur, Compte.id != compte.id).limit(1))
@@ -317,23 +317,24 @@ def _verifier_fermeture_possible(db: Session, compte: Compte, maintenant: dateti
                           "attendez la fin des travaux (page « Devis »), puis fermez votre compte.")
     # Lot 19.16 (RM-CLIENTS, « bloquée tant que quelque chose reste à régler ») : un paiement par carte encore en cours,
     # payé par ce compte ou pour ce prestataire, ni versé ni remboursé. Ex. 50 € payés lundi, versés mercredi.
-    if _paiement_en_cours(db, compte, prestataire) is not None:
+    agences = list(db.scalars(select(Prestataire.id).where(Prestataire.compte_id == compte.id)))  # toutes ses agences
+    if _paiement_en_cours(db, compte, agences) is not None:
         raise ErreurRegle("Un paiement par carte n'est pas encore terminé (versement au prestataire ou remboursement en "
                           "cours, 48 h environ) : réessayez dans quelques jours.")
 
 
-def _paiement_en_cours(db: Session, compte: Compte, prestataire: Prestataire | None) -> int | None:
+def _paiement_en_cours(db: Session, compte: Compte, agences: list[int]) -> int | None:
     """Un paiement au statut « payé » (ni versé ni remboursé) d'un rendez-vous ou d'un devis où ce compte est client
     ou prestataire. Renvoie son numéro, ou None."""
     from app.modeles.devis import DemandeDevis, Devis
     from app.modeles.paiements import Paiement
 
-    pro = prestataire.id if prestataire is not None else -1
+    pro = agences or [-1]
     par_rdv = select(Paiement.id).join(RendezVous, RendezVous.id == Paiement.rendez_vous_id).where(
-        Paiement.statut == "paye", or_(RendezVous.client_id == compte.id, RendezVous.prestataire_id == pro))
+        Paiement.statut == "paye", or_(RendezVous.client_id == compte.id, RendezVous.prestataire_id.in_(pro)))
     par_devis = (select(Paiement.id).join(Devis, Devis.id == Paiement.devis_id)
                  .join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
-                 .where(Paiement.statut == "paye", or_(DemandeDevis.client_id == compte.id, DemandeDevis.prestataire_id == pro)))
+                 .where(Paiement.statut == "paye", or_(DemandeDevis.client_id == compte.id, DemandeDevis.prestataire_id.in_(pro))))
     return db.scalar(par_rdv.limit(1)) or db.scalar(par_devis.limit(1))
 
 
