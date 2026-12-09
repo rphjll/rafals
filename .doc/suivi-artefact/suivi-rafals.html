@@ -52,17 +52,21 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 08/12/2026. 124 lots, du niveau 0 au niveau 19, et 20 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 09/12/2026. 129 lots, du niveau 0 au niveau 20, et 21 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="53 faits, 49 à vérifier, 0 en cours, 42 à faire">
-    <span class="fait" style="width:36.80555555555556%"></span><span class="verifier" style="width:34.02777777777778%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:29.166666666666668%"></span>
+  <div class="barre" role="img" aria-label="53 faits, 63 à vérifier, 0 en cours, 34 à faire">
+    <span class="fait" style="width:35.333333333333336%"></span><span class="verifier" style="width:42%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:22.666666666666664%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
-    <button type="button" data-f="tout" aria-pressed="true">Tout <b>144</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>42</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>49</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
+    <button type="button" data-f="tout" aria-pressed="true">Tout <b>150</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>34</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>63</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>53</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">—</td>
+  <td><span class="titre">Réglages de l’agenda : les 5 réglages reviennent</span><span class="type">Écrans</span><p>Demande du 08/12/2026 : « remet les 5 mais faut que ça soit facilement accessible bien présenté très compréhensible […] un peu comme les paramètres ». Fait le 08/12/2026 : fenêtre « Réglages de mon agenda » en lignes courtes avec exemples (⚡ / Sur demande, au plus tôt, au plus tard, annulation gratuite, heures de début, pause, autres métiers). Serveur inchangé.</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">—</td>
   <td><span class="titre">rafals gratuit et rafals prémium</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 08/12/2026 : « oe voila peut on le mettree en place » (chaque prestataire choisit sa formule, retour au gratuit permis), puis « le payement doit etre dans le gratuit facturation automatique enfin tout ce qu’il y a dans argent ». Fait le 08/12/2026 : schema_v42 (formule du prestataire, 32 prestataires passés en prémium), « Paramètres › Ma formule », cadenas prémium sur Mes clients, encaissé et TVA, carte de visite, URSSAF, ⚡ immédiat ; carte, devis et factures dans le gratuit ; interrupteur PREMIUM_OUVERT. 67 tests passent. Puis : aucune commission en gratuit, 5 % en prémium ; création d’auto-entreprise en prémium ; « Vous recevrez … » sous les prix ; tableau comparatif des formules.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
@@ -582,22 +586,22 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td><span class="titre">IA : recommandations et analyses</span><span class="type">Règles</span><p><b>IA</b> : recommandations et analyses (la détection des textes injurieux existe ; le métier deviné par l'IA est le niveau 12) ; plusieurs IA possibles</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
 </tr></tbody></table></div></section>
-  <section><header><h2><span>Niveau 19</span>Décisions de Raphael du 03/12/2026</h2><span class="avance">0 fait sur 19</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="faire">
+  <section><header><h2><span>Niveau 19</span>Décisions de Raphael du 03/12/2026</h2><span class="avance">0 fait sur 19</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
   <td class="lot">19.1</td>
   <td><span class="titre">Page publique « Demandes » classée</span><span class="type">Serveur + Écrans</span><p><b>Page publique « Demandes »</b> classée pour chaque prestataire (métier, zone, date, récence) ; plus de limite de 10 réponses (<code>RM-DEMANDES.md</code>, 03/12/2026)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">19.2</td>
   <td><span class="titre">Messagerie sans texte libre</span><span class="type">Base + Serveur + Écrans</span><p><b>Messagerie sans texte libre</b> : étapes et messages préprogrammés (<code>RM-MESSAGERIE.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">19.3</td>
   <td><span class="titre">Onglet Notifications</span><span class="type">Base + Serveur + Écrans</span><p><b>Onglet « Notifications »</b> : non lues en gras, pastille, tout marquer comme lu, supprimer (<code>RM-NOTIFICATIONS.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">19.4</td>
   <td><span class="titre">Communications de l’administrateur</span><span class="type">Base + Serveur + Écrans</span><p><b>Communications de l'administrateur</b> (un, plusieurs, tous les clients, tous les prestataires ; notification et / ou e-mail ; historique)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">19.5</td>
   <td><span class="titre">Commission mensuelle du prestataire</span><span class="type">Base + Serveur + Écrans</span><p><b>Commission facturée au prestataire chaque mois</b>, aussi sur les paiements hors Stripe avec justificatif (<code>RM-PAIEMENTS.md</code> § N14)</p></td>
@@ -626,30 +630,30 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">19.11</td>
   <td><span class="titre">Pastilles de comportement</span><span class="type">Serveur + Écrans</span><p><b>Pastilles de comportement</b> positives (prestataires et clients)</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.12</td>
   <td><span class="titre">Absences sans sanction automatique</span><span class="type">Serveur + Écrans</span><p><b>Absences</b> : plus de sanction après 3 absences, cas simples automatiques, cas complexes au service externe (<code>RM-RENDEZ-VOUS.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
   <td class="lot">19.13</td>
   <td><span class="titre">Modération IA et suspension</span><span class="type">Base + Serveur + Écrans</span><p><b>Modération IA</b> qui peut suspendre : « En attente de vérification », e-mail + notification, vérification humaine ; clients d'un prestataire suspendu prévenus (<code>RM-IA.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">19.14</td>
   <td><span class="titre">Agent personnel IA</span><span class="type">Règles + Serveur + Écrans</span><p><b>Agent personnel IA</b> facultatif (désactivé par défaut, mémoire effaçable, n'agit jamais à la place de l'utilisateur)</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.15</td>
   <td><span class="titre">Téléphone et e-mail publics au choix</span><span class="type">Base + Serveur + Écrans</span><p><b>Coordonnées publiques au choix du prestataire</b> (téléphone, e-mail)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="verifier">
   <td class="lot">19.16</td>
   <td><span class="titre">Fermeture des comptes</span><span class="type">Serveur</span><p><b>Fermeture des comptes</b> : jamais automatique pour un prestataire ; bloquée tant que quelque chose reste à régler (<code>RM-CLIENTS.md</code>)</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
-</tr><tr data-etat="faire">
+</tr><tr data-etat="verifier">
   <td class="lot">19.17</td>
   <td><span class="titre">Écrans d’administration manquants</span><span class="type">Écrans</span><p><b>Écrans d'administration</b> manquants : journal, conversations signalées, retours, alertes IA, fiches de comptes, demandes et réservations, statistiques (<code>RM-ADMINISTRATION.md</code>)</p></td>
-  <td class="etat"><span class="badge faire">À faire</span></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="faire">
   <td class="lot">19.18</td>
   <td><span class="titre">Entreprises à plusieurs agences</span><span class="type">Base + Serveur + Écrans</span><p><b>Entreprises à plusieurs agences</b> (complète 18.1) : un SIRET et une facture par agence, employés, Stripe commun ou séparé</p></td>
@@ -658,6 +662,27 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="lot">19.19</td>
   <td><span class="titre">Routine du soir</span><span class="type">Serveur + Écrans</span><p><b>Routine du soir</b> (complète 13.2-13.3) : 5 zones interdites, arrêt et e-mail après plusieurs échecs, idées en branche séparée, rapport quotidien (<code>RM-RETOURS.md</code>)</p></td>
   <td class="etat"><span class="badge faire">À faire</span></td>
+</tr></tbody></table></div></section>
+  <section><header><h2><span>Niveau 20</span>Espace « Mon entreprise » pour les prestataires</h2><span class="avance">0 fait sur 5</span></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
+  <td class="lot">20.1</td>
+  <td><span class="titre">Tableau de bord de l’entreprise</span><span class="type">Serveur + Écrans</span><p><b>Tableau de bord</b> : chiffres clés, encaissements mois par mois, devis et factures, activité récente, à partir des vraies données</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">20.2</td>
+  <td><span class="titre">Clients et prospects</span><span class="type">Base + Serveur + Écrans</span><p><b>Clients et prospects</b> : contacts ajoutés à la main (sans compte rafals) et notes d'échanges</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">20.3</td>
+  <td><span class="titre">Tâches « À faire »</span><span class="type">Base + Serveur + Écrans</span><p><b>À faire</b> : tâches avec échéance et priorité, reliées à un client, un devis ou un document</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">20.4</td>
+  <td><span class="titre">Documents</span><span class="type">Base + Serveur + Écrans</span><p><b>Documents</b> : devis et factures retrouvés d'eux-mêmes + fichiers déposés (Garage)</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="verifier">
+  <td class="lot">20.5</td>
+  <td><span class="titre">Concurrents</span><span class="type">Serveur + Écrans</span><p><b>Concurrents</b> : prix, notes et délais des prestataires du même métier dans la même zone, d'après rafals seulement</p></td>
+  <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr></tbody></table></div></section>
 </div>
 

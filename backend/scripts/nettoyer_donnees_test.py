@@ -24,6 +24,7 @@ from app.services import stockage
 MARQUES: list[tuple[str, str, str]] = [
     ("compte", "email", "%@example.com"),
     ("metier", "nom", "ZZTEST %"),
+    ("prospect", "nom", "ZZTEST %"),  # lot 20.2 : prospect d'essai saisi par un vrai prestataire
 ]
 
 # Lignes rattachées à effacer AVANT la ligne principale, dans cet ordre (la base refuse sinon).
@@ -114,6 +115,16 @@ RATTACHEES: dict[str, list[str]] = {
         "DELETE FROM ouverture WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
         "DELETE FROM metier_secondaire WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
         "DELETE FROM photo_prestataire WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        # Documents déposés dans « Mon entreprise » (lot 20.4) ; leurs fichiers : FICHIERS_RATTACHES
+        "DELETE FROM document_pro WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        # Tâches de « Mon entreprise » (lot 20.3), après les documents qui peuvent les désigner ; le lien vers un client
+        # d'essai s'efface tout seul (ON DELETE SET NULL)
+        "DELETE FROM tache WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        # Clients et prospects de « Mon entreprise » (lot 20.2) : notes, puis prospects du prestataire d'essai ; notes
+        # prises sur ce compte d'essai comme client, et lien d'un prospect vers lui
+        "DELETE FROM note_echange WHERE client_compte_id = :id OR prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        "UPDATE prospect SET client_compte_id = NULL WHERE client_compte_id = :id",
+        "DELETE FROM prospect WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
         "DELETE FROM prestataire WHERE compte_id = :id",
         "DELETE FROM accord_parental WHERE compte_id = :id",
         "DELETE FROM fichier WHERE depose_par_id = :id",
@@ -125,11 +136,18 @@ RATTACHEES: dict[str, list[str]] = {
         "DELETE FROM journal_action WHERE table_cible = 'metier' AND ligne_id = :id",
         "DELETE FROM proposition_metier WHERE metier_retenu_id = :id",
     ],
+    # Prospect « ZZTEST … » saisi à la main par un vrai prestataire (lot 20.2) : ses notes et son journal d'abord
+    "prospect": [
+        "DELETE FROM journal_action WHERE table_cible = 'prospect' AND ligne_id = :id",
+        "DELETE FROM note_echange WHERE prospect_id = :id",
+    ],
 }
 
 # Fichiers rangés dans le stockage, à retirer aussi : table → requête qui donne leurs clés
 FICHIERS_RATTACHES: dict[str, str] = {
-    "compte": "SELECT cle_stockage FROM fichier WHERE depose_par_id = :id",
+    "compte": "SELECT cle_stockage FROM fichier WHERE depose_par_id = :id"
+              " UNION ALL SELECT cle_stockage FROM document_pro"  # lot 20.4
+              " WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
 }
 
 # Identifiants de vraies lignes à ne jamais toucher, même si elles portent une marque.

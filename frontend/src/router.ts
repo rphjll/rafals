@@ -24,6 +24,7 @@ const MessagesPage = () => import('./pages/MessagesPage.vue')
 const MoiPage = () => import('./pages/MoiPage.vue')
 const NouvelleDemandePage = () => import('./pages/NouvelleDemandePage.vue')
 const MonActivitePage = () => import('./pages/MonActivitePage.vue')
+const MonEntreprisePage = () => import('./pages/MonEntreprisePage.vue')
 const MotDePasseOubliePage = () => import('./pages/MotDePasseOubliePage.vue')
 const NouveauMotDePassePage = () => import('./pages/NouveauMotDePassePage.vue')
 const ParametresPage = () => import('./pages/ParametresPage.vue')
@@ -55,6 +56,7 @@ export const routeur = createRouter({
     { path: '/messages', name: 'messages', component: MessagesPage },
     { path: '/messages/:id(\\d+)', name: 'conversation', component: MessagesPage },
     { path: '/mon-activite', name: 'mon-activite', component: MonActivitePage },
+    { path: '/mon-entreprise', name: 'mon-entreprise', component: MonEntreprisePage }, // niveau 20
     { path: '/mes-clients', name: 'mes-clients', component: MesClientsPage },
     { path: '/ma-carte-de-visite', name: 'ma-carte-de-visite', component: MaCarteVisitePage },
     { path: '/mes-abonnements', name: 'mes-abonnements', component: MesAbonnementsPage },

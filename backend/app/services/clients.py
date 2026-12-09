@@ -268,6 +268,9 @@ def _effacer_donnees_personnelles(db: Session, compte: Compte, maintenant: datet
     if prestataire is not None:
         for local in db.scalars(select(Local).where(Local.prestataire_id == prestataire.id)):
             db.delete(local)
+        from app.services import entreprise  # « Mon entreprise » (RM-ENTREPRISE § E3) ; ici pour éviter un import en boucle
+
+        entreprise.effacer_espace_du_prestataire(db, prestataire.id)  # prospects, notes, tâches, documents
     # Un compte d'essai garde sa marque @example.com : le nettoyage des données d'essai le retrouvera
     domaine = "example.com" if compte.email.endswith("@example.com") else "rafals.invalid"
     compte.email = f"compte-ferme-{compte.id}@{domaine}"

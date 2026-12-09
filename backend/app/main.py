@@ -18,6 +18,11 @@ from app.routes import (
     notifications, paiements, propositions,
     prestataires, recherche, rendez_vous, reservations, services_en_plus, avis_clients, carte_visite, retours,
 )
+from app.routes import entreprise_tableau  # lot 20.1
+from app.routes import entreprise_prospects  # lot 20.2
+from app.routes import entreprise_concurrents  # lot 20.5
+from app.routes import entreprise_documents  # lot 20.4
+from app.routes import entreprise_taches  # lot 20.3
 from app.services import abonnements as service_abonnements
 from app.services import alertes as service_alertes
 from app.services import avis as service_avis
@@ -161,6 +166,11 @@ app.include_router(notifications.routeur)
 app.include_router(abonnements.routeur)
 app.include_router(carte_visite.routeur)
 app.include_router(retours.routeur)
+app.include_router(entreprise_tableau.routeur)  # lot 20.1
+app.include_router(entreprise_prospects.routeur)  # lot 20.2
+app.include_router(entreprise_concurrents.routeur)  # lot 20.5
+app.include_router(entreprise_taches.routeur)  # lot 20.3
+app.include_router(entreprise_documents.routeur)  # lot 20.4
 
 
 @app.exception_handler(ErreurRegle)

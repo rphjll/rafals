@@ -42,6 +42,7 @@ export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   { cle: 'agenda-prestataire', groupe: 'gerer', texte: 'Mon agenda', detail: 'Mes rendez-vous, mes horaires, mes jours fermés', icone: 'agenda', pour: 'prestataire', vers: '/mon-agenda' },
   { cle: 'agenda-client', groupe: 'gerer', texte: 'Mon agenda', detail: 'Le calendrier de mes rendez-vous', icone: 'agenda', pour: 'client', vers: '/mon-agenda' },
   // « Devis » et « Factures » réunis le 25/11/2026, puis « Paiements » aussi le 26/11/2026 : une seule tuile « Porte-monnaie »
+  { cle: 'entreprise', groupe: 'gerer', texte: 'Mon entreprise', detail: 'Mes chiffres, mes tâches, mes documents', icone: 'activite', pour: 'prestataire', vers: '/mon-entreprise', premium: true },
   { cle: 'porte-monnaie', groupe: 'gerer', texte: 'Porte-monnaie', detail: 'Mes paiements, mes devis et mes factures', icone: 'euro', pour: 'tous', vers: '/devis' },
   { cle: 'clients', groupe: 'gerer', texte: 'Mes clients', detail: 'Les personnes pour qui j’ai déjà travaillé', icone: 'clients', pour: 'prestataire', vers: '/mes-clients', premium: true },
   { cle: 'avis-client', groupe: 'gerer', texte: 'Mes avis', detail: 'À donner après un rendez-vous passé', icone: 'etoile', pour: 'client', vers: '/mon-agenda' },
