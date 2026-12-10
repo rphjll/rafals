@@ -4,7 +4,6 @@
 import EnteteActivite from '../components/EnteteActivite.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { appelerServeur, messageErreur } from '../api'
 import OngletDevisRecus from '../components/devis/OngletDevisRecus.vue'
 import OngletMesDemandes from '../components/devis/OngletMesDemandes.vue'
 import CartePaiements from '../components/compte/CartePaiements.vue'
@@ -15,32 +14,27 @@ import AppBouton from '../components/ui/AppBouton.vue'
 import AppCarte from '../components/ui/AppCarte.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
 import { useCompte } from '../composables/useCompte'
-import { type DemandeVisible, aFaire } from '../outils/devis'
-import type { ProfilPrestataire } from '../outils/prestataires'
+import { useDevis } from '../composables/useDevis'
+import { useFormule } from '../composables/useFormule'
+import { ongletEntreprise } from '../outils/devis'
 
 const route = useRoute()
 const routeur = useRouter()
 const { compte, chargementFait } = useCompte()
-const onglet = ref('demandes')
-const mesDemandes = ref<DemandeVisible[] | null>(null)
-const recues = ref<DemandeVisible[]>([])
-const profil = ref<ProfilPrestataire | null>(null)
-const erreur = ref('')
+const onglet = ref(typeof route.query.onglet === 'string' ? route.query.onglet : 'demandes')
+const { mesDemandes, recues, profil, erreur, charger: chargerDevis, compteurs } = useDevis()
+const charger = () => chargerDevis(!!compte.value?.prestataire_id)
 
-async function charger() {
-  if (!compte.value) return
-  try {
-    mesDemandes.value = await appelerServeur<DemandeVisible[]>('/api/moi/devis')
-    if (compte.value.prestataire_id) {
-      ;[recues.value, profil.value] = await Promise.all([
-        appelerServeur<DemandeVisible[]>('/api/moi/prestataire/devis'),
-        appelerServeur<ProfilPrestataire>('/api/moi/prestataire'),
-      ])
-    }
-  } catch (e) {
-    erreur.value = messageErreur(e)
-  }
+// 10/12/2026 (Raphael : « le porte monai ne doit plus exister pour les siret UNIQUEMENT ») : SIRET vérifié + prémium →
+// tout est dans « Mon entreprise ». Les anciens liens (/devis?onglet=factures…) y mènent. Retour de Stripe : on reste ici.
+const { aMonEntreprise, chargerFormule } = useFormule()
+async function versMonEntreprise() {
+  if (!compte.value?.prestataire_id || route.query.paiement) return
+  await chargerFormule(compte.value.prestataire_id)
+  if (aMonEntreprise.value) routeur.replace({ path: '/mon-entreprise', query: ongletEntreprise(String(route.query.onglet ?? '')) })
 }
+onMounted(versMonEntreprise)
+watch(compte, versMonEntreprise)
 onMounted(charger)
 watch(compte, charger)
 
@@ -48,15 +42,11 @@ watch(compte, charger)
 // « Mon agenda »), les devis et les factures. Le prestataire voit d'abord ce qu'il a encaissé.
 const onglets = computed(() =>
   compte.value?.prestataire_id
-    ? [{ id: 'paiements', texte: 'Paiements' }, { id: 'recus', texte: 'Devis reçus' }, { id: 'demandes', texte: 'Mes demandes de devis' }, { id: 'factures', texte: 'Factures' }]
+    ? [{ id: 'paiements', texte: 'Paiements' }, { id: 'recus', texte: 'Devis reçus' }, { id: 'demandes', texte: 'Mes demandes de devis' },
+       // Sans SIRET : pas de facture à lui, mais ses reçus de paiement (10/12/2026)
+       { id: 'factures', texte: profil.value && profil.value.siret_statut !== 'verifie' ? 'Reçus et factures' : 'Factures' }]
     : [{ id: 'demandes', texte: 'Mes demandes de devis' }, { id: 'paiements', texte: 'Paiements' }, { id: 'factures', texte: 'Factures' }],
 )
-// Compteurs orange : ce qui attend une action
-const compteurs = computed(() => ({
-  demandes: (mesDemandes.value ?? []).filter((d) => aFaire(d, 'client')).length,
-  recus: recues.value.filter((d) => aFaire(d, 'prestataire')).length,
-}))
-
 // ---------- Retour de la page de paiement de Stripe ----------
 const retourPaiement = ref<{ etat: 'ok' | 'attente'; texte: string } | null>(null)
 let relecture: ReturnType<typeof setTimeout> | undefined
@@ -93,7 +83,7 @@ onUnmounted(() => clearTimeout(relecture))
     <AppOnglets v-model="onglet" :onglets="onglets" :compteurs="compteurs" />
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <AppAlerte v-if="retourPaiement" :etat="retourPaiement.etat">{{ retourPaiement.texte }}</AppAlerte>
-    <ListeFactures v-if="onglet === 'factures'" :prestataire="!!compte.prestataire_id" />
+    <ListeFactures v-if="onglet === 'factures' && (!compte.prestataire_id || profil)" :prestataire="!!compte.prestataire_id" :sans-siret="profil?.siret_statut !== 'verifie'" />
     <template v-else-if="onglet === 'paiements'">
       <OngletPaiements v-if="compte.prestataire_id" />
       <CartePaiements v-else dans-onglet />

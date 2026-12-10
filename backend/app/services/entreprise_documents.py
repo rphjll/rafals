@@ -321,7 +321,7 @@ def _depose(document: DocumentPro, clients: dict[int, str], prospects: dict[int,
 
 
 def _automatiques(db: Session, prestataire: Prestataire, client_compte_id: int | None) -> list[Element]:
-    """Ses factures (ventes, avoirs, commissions de rafals) et ses devis, déjà produits par rafals."""
+    """Ses factures (ventes, avoirs, commissions de rafals, et celles reçues comme client) et ses devis, déjà produits par rafals."""
     elements = []
     for facture in service_factures.du_prestataire(db, prestataire.id):
         if client_compte_id is not None and facture.client_id != client_compte_id:
@@ -335,6 +335,20 @@ def _automatiques(db: Session, prestataire: Prestataire, client_compte_id: int |
             client_compte_id=facture.client_id, client_nom=facture.acheteur_nom if facture.client_id else None,
             prospect_id=None, prospect_nom=None, tache_id=None, tache_nom=None,
         ))
+    # Ce qu'il a acheté comme client (10/12/2026 : plus de Porte-monnaie pour SIRET + prémium, tout est ici).
+    # Ex. Karim fait couper ses cheveux chez Léa → « Facture reçue F-2026-0012 · Léa Martin ».
+    if client_compte_id is None:
+        for facture in service_factures.du_client(db, prestataire.compte_id):
+            if facture.prestataire_id == prestataire.id:
+                continue
+            titre = "Avoir reçu" if facture.sorte == "avoir" else "Facture reçue"
+            elements.append(Element(
+                cle=f"facture-{facture.id}", sorte="facture", id=facture.id,
+                nom=f"{titre} {service_factures.numero(facture)} · {facture.vendeur_nom}", dossier=None,
+                type_mime="application/pdf", format="PDF", taille_octets=None, cree_le=facture.emise_le,
+                lien=f"/api/factures/{facture.id}/pdf", client_compte_id=None, client_nom=None,
+                prospect_id=None, prospect_nom=None, tache_id=None, tache_nom=None,
+            ))
     requete = (select(Devis, DemandeDevis.client_id).join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
                .where(DemandeDevis.prestataire_id == prestataire.id))
     if client_compte_id is not None:

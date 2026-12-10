@@ -32,6 +32,8 @@ export function useFormule() {
   return {
     profilFormule: profil,
     premium: computed(() => profil.value?.premium ?? false),
+    /** SIRET vérifié ET prémium : « Mon entreprise » s'ouvre, le Porte-monnaie et « Mes clients » disparaissent (10/12/2026) */
+    aMonEntreprise: computed(() => profil.value?.siret_statut === 'verifie' && (profil.value?.premium ?? false)),
     chargerFormule,
     choisirFormule,
   }

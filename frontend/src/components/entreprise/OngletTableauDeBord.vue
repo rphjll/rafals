@@ -164,7 +164,7 @@ const raccourcis = [
         <button v-for="r in raccourcis" :key="r.onglet" type="button" class="tb-raccourci" @click="emit('aller', r.onglet)">
           <AppIcone :nom="r.icone" class="size-4" />{{ r.texte }}
         </button>
-        <RouterLink to="/devis?onglet=paiements" class="tb-raccourci"><AppIcone nom="euro" class="size-4" />Porte-monnaie</RouterLink>
+        <button type="button" class="tb-raccourci" @click="emit('aller', 'paiements')"><AppIcone nom="euro" class="size-4" />Paiements</button>
         <RouterLink to="/mon-agenda" class="tb-raccourci"><AppIcone nom="agenda" class="size-4" />Mon agenda</RouterLink>
       </div>
     </section>

@@ -17,7 +17,7 @@ import { ADRESSE_FORMULE, type ProfilPrestataire } from '../outils/prestataires'
 const routeur = useRouter()
 const { compte, chargementFait } = useCompte()
 // rafals gratuit : les tuiles prémium gardent leur place, avec 🔒, et mènent à « Paramètres › Ma formule » (RM-PAIEMENTS N15)
-const { premium, chargerFormule } = useFormule()
+const { premium, aMonEntreprise, chargerFormule } = useFormule()
 
 const prestataireId = computed(() => compte.value?.prestataire_id ?? null)
 // « Mes avis reçus » (avis laissés sur moi comme client) : cachée chez un prestataire qui n'en a aucun (25/11/2026)
@@ -28,7 +28,7 @@ const groupes = computed(() =>
   GROUPES_ACTIVITE.map((groupe) => ({
     cle: groupe.cle,
     titre: prestataireId.value === null ? (groupe.titreClient ?? groupe.titre) : groupe.titre,
-    tuiles: fonctionsPour(prestataireId.value, sansAvisRecus.value)
+    tuiles: fonctionsPour(prestataireId.value, sansAvisRecus.value, aMonEntreprise.value)
       .filter((f) => f.groupe === groupe.cle)
       .map((f) => {
         const verrou = prestataireId.value !== null && !!f.premium && !premium.value

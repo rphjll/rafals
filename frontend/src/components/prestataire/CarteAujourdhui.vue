@@ -11,13 +11,13 @@ import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { aParis, heure, jourLisible } from '../../outils/agenda'
 import { texteDuree } from '../../outils/reservations'
-import type { MoyenDirect } from '../../outils/factures'
+import { type MoyenDirect, messagePaye } from '../../outils/factures'
 import { montant } from '../../outils/paiements'
 import { type RendezVousVisible, encaissable } from '../../outils/rendez_vous'
 import FenetrePayeDirect from '../FenetrePayeDirect.vue'
 import AppIcone from '../ui/AppIcone.vue'
 
-const props = defineProps<{ siretVerifie: boolean }>()
+defineProps<{ siretVerifie: boolean }>()
 const emit = defineEmits<{ maj: [] }>()
 const { afficherMessage } = useMessage()
 
@@ -65,9 +65,9 @@ const confirmes = computed(() =>
 const duJour = computed(() => confirmes.value.filter((r) => aParis(r.debut).jour === aujourdhui.value))
 /** Le prochain du jour : pas encore fini */
 const prochain = computed(() => duJour.value.find((r) => new Date(r.fin) > maintenant.value) ?? null)
-/** Celui qui reste à encaisser (espèces, commencé, pas encore noté payé), seulement avec un SIRET vérifié */
+/** Celui qui reste à encaisser (espèces, commencé, pas encore noté payé) ; sans SIRET aussi depuis le 10/12/2026 (reçu) */
 const aEncaisserDuJour = computed(() =>
-  props.siretVerifie ? (duJour.value.find((r) => r !== prochain.value && encaissable(r, maintenant.value)) ?? null) : null,
+  duJour.value.find((r) => r !== prochain.value && encaissable(r, maintenant.value)) ?? null,
 )
 const autres = computed(() => duJour.value.filter((r) => r !== prochain.value && r !== aEncaisserDuJour.value))
 /** Sans rendez-vous aujourd'hui : le prochain des jours suivants */
@@ -91,7 +91,7 @@ async function encaisser(moyen: MoyenDirect) {
   if (!r) return
   try {
     const fait = await appelerServeur<RendezVousVisible>(`/api/moi/prestataire/rendez-vous/${r.id}/paye`, { moyen })
-    afficherMessage(`Paiement noté : la facture ${fait.facture_numero} est créée.`)
+    afficherMessage(messagePaye(fait))
     await charger()
     emit('maj')
   } catch (e) {
@@ -160,6 +160,7 @@ async function encaisser(moyen: MoyenDirect) {
 
   <FenetrePayeDirect
     :demande="aEncaisser ? { nom: aEncaisser.autre.nom, centimes: aEncaisser.prix_centimes ?? 0 } : null"
+    :sans-facture="!siretVerifie"
     @fermer="aEncaisser = null"
     @confirmer="encaisser"
   />

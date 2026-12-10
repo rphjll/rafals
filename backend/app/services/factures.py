@@ -204,7 +204,7 @@ def document_du_rendez_vous(db: Session, rdv: RendezVous, maintenant: datetime) 
     n'existe pas encore pour le prestataire). Jamais « payé » avant le paiement : en espèces, la facture dit « À régler ».
     Ex. 1 : Léa (SIRET) accepte la coupe de Paul à 30 €, en espèces → F-2026-0012 « À régler : 30,00 € ».
     Ex. 2 : Paul paie 50 € par carte à Karim (⚡ Immédiat) → facture « Payé par carte ».
-    Sans SIRET vérifié : pas de facture (le récapitulatif sans mention de paiement en tient lieu, voir `recapitulatif`).
+    Sans SIRET vérifié : pas de facture ; une fois payé, le « Reçu de paiement » en tient lieu (voir `recu`).
     Appelée à chaque confirmation et après chaque paiement par carte : ne fait rien si la facture existe déjà."""
     from app.services import paiements  # (import ici : paiements appelle ce module)
 
@@ -245,10 +245,10 @@ def pour_devis_en_direct(db: Session, devis: Devis, maintenant: datetime) -> Fac
                   avec_tva=devis.facture_tva, devis_id=devis.id)
 
 
-def encaisser_rendez_vous(db: Session, prestataire: Prestataire, rdv: RendezVous, moyen: str, maintenant: datetime) -> Facture:
-    """[Payé] sur un rendez-vous payé en direct (espèces…) par un prestataire avec SIRET → facture « Payé en espèces »."""
-    if prestataire.siret_statut != "verifie":
-        raise ErreurRegle("Les factures demandent un SIRET vérifié : sans lui, rafals ne fait pas de facture.")
+def encaisser_rendez_vous(db: Session, prestataire: Prestataire, rdv: RendezVous, moyen: str, maintenant: datetime) -> Facture | None:
+    """[Payé] sur un rendez-vous payé en direct (espèces…) : avec SIRET → facture « Payé en espèces ».
+    Sans SIRET (10/12/2026) : le paiement est seulement noté, aucune facture ; le « Reçu de paiement » devient disponible.
+    Ex. Paul donne 15 € en espèces à Emma (sans SIRET) → [Payé…] → « Reçu de paiement (PDF) », « payé en espèces le 12/12/2026 »."""
     if rdv.mode_paiement != "especes" or rdv.statut != "confirme":
         raise ErreurRegle("Ce rendez-vous ne se paie pas en direct, ou il n'est pas confirmé.")
     if rdv.paye_direct_le is not None:
@@ -263,6 +263,8 @@ def encaisser_rendez_vous(db: Session, prestataire: Prestataire, rdv: RendezVous
         raise ErreurRegle("Ce rendez-vous n'a pas de prix.")
     rdv.paye_direct_le, rdv.paye_direct_moyen = maintenant, moyen
     communs.noter(db, prestataire.compte_id, "encaisser_rendez_vous", rdv, maintenant, moyen=moyen)
+    if prestataire.siret_statut != "verifie":
+        return None
     # Lot 19.6 : la facture « À régler » existe depuis la confirmation ; elle ne change pas (une facture est figée),
     # le paiement est noté sur le rendez-vous et imprimé sous la facture. Rendez-vous d'avant le lot : facture créée ici.
     if (facture := du_rendez_vous(db, rdv.id)) is None:
@@ -405,10 +407,49 @@ def _nombre(centiemes: int) -> str:
     return f"{centiemes / 100:g}".replace(".", ",")
 
 
-def recapitulatif(db: Session, compte: Compte, rdv_id: int) -> bytes:
-    """Lot 19.6 : le « Récapitulatif de rendez-vous » en PDF, pour le client, le prestataire ou un administrateur. C'est
-    le document d'un prestataire sans SIRET (il ne fait pas de facture) ; il n'est jamais une facture et ne dit « réglé »
-    que si le paiement a eu lieu. Ex. Emma (sans SIRET) et Paul : promenade de chien à 15 €, « Paiement : à régler »."""
+def paiement_du_rendez_vous(db: Session, rdv: RendezVous) -> tuple[datetime | None, str | None]:
+    """(payé le, moyen) d'un rendez-vous : par carte sur rafals, ou noté [Payé…] ; (None, None) s'il n'est pas payé."""
+    from app.services import paiements
+
+    paiement = paiements.du_rendez_vous(db, rdv.id)
+    if paiement is not None and paiement.statut in ("paye", "verse"):
+        return paiement.paye_le, "carte"
+    if rdv.paye_direct_le is not None and rdv.paye_direct_moyen in MOYENS:
+        return rdv.paye_direct_le, rdv.paye_direct_moyen
+    return None, None
+
+
+@dataclass
+class Recu:
+    rendez_vous_id: int
+    client: str
+    service: str
+    montant_centimes: int
+    paye_le: datetime | None
+    moyen: str  # carte · especes · cheque · virement
+
+
+def recus_du_prestataire(db: Session, prestataire: Prestataire) -> list[Recu]:
+    """Les reçus de paiement d'un prestataire sans SIRET : ses rendez-vous confirmés et payés qui n'ont pas de facture,
+    le plus récent d'abord. Ex. Emma : « Promenade de chien · Paul D. · 15,00 € · payé par carte le 12/12/2026 »."""
+    recus = []
+    rdvs = db.scalars(select(RendezVous).where(RendezVous.prestataire_id == prestataire.id, RendezVous.statut == "confirme",
+                                               RendezVous.prix_centimes.is_not(None)))
+    for rdv in rdvs:
+        paye_le, moyen = paiement_du_rendez_vous(db, rdv)
+        if moyen is None or du_rendez_vous(db, rdv.id) is not None:
+            continue
+        client = db.get_one(Compte, rdv.client_id)
+        recus.append(Recu(rendez_vous_id=rdv.id, client=f"{client.prenom} {client.nom}", service=rdv.titre,
+                          montant_centimes=rdv.prix_centimes or 0, paye_le=paye_le, moyen=moyen))
+    return sorted(recus, key=lambda r: r.paye_le or datetime.min.replace(tzinfo=PARIS), reverse=True)
+
+
+def recu(db: Session, compte: Compte, rdv_id: int) -> bytes:
+    """Le « Reçu de paiement » en PDF (avant le 10/12/2026 : « Récapitulatif de rendez-vous », lot 19.6), pour le client,
+    le prestataire ou un administrateur. C'est le document d'un prestataire sans SIRET (il ne fait pas de facture) : ni TVA,
+    ni numéro de facture, ni SIRET, et il n'existe qu'une fois le rendez-vous payé (Raphael : « met le nom recu de payement »).
+    Ex. Emma (sans SIRET) et Paul : promenade de chien à 15 €, « Paiement : réglé par carte le 12/12/2026 »."""
     from app.services import paiements, pdf_facture
 
     rdv = db.get(RendezVous, rdv_id)
@@ -416,31 +457,28 @@ def recapitulatif(db: Session, compte: Compte, rdv_id: int) -> bytes:
     if rdv is None or prestataire is None or (not compte.est_administrateur and compte.id not in (rdv.client_id, prestataire.compte_id)):
         raise ErreurRegle("Ce rendez-vous n'existe pas.", 404)
     if rdv.statut != "confirme":
-        raise ErreurRegle("Le récapitulatif existe seulement pour un rendez-vous confirmé.")
+        raise ErreurRegle("Le reçu de paiement existe seulement pour un rendez-vous confirmé.")
     client = db.get_one(Compte, rdv.client_id)
-    paiement = paiements.du_rendez_vous(db, rdv.id)
-    if paiement is not None and paiement.statut in ("paye", "verse"):
-        regle = f"réglé par carte le {paiement.paye_le.astimezone(PARIS):%d/%m/%Y}" if paiement.paye_le else "réglé par carte"
-    elif rdv.paye_direct_le is not None and rdv.paye_direct_moyen in MOYENS:
-        regle = f"réglé par {MOYENS[rdv.paye_direct_moyen]} le {rdv.paye_direct_le.astimezone(PARIS):%d/%m/%Y}"
-    else:
-        regle = "à régler" + (" par carte sur rafals" if rdv.mode_paiement == "carte" else " directement au prestataire")
+    paye_le, moyen = paiement_du_rendez_vous(db, rdv)
+    if moyen is None:
+        raise ErreurRegle("Le reçu de paiement sera disponible une fois le rendez-vous payé.")
+    regle = f"réglé par {MOYENS[moyen]}" + (f" le {paye_le.astimezone(PARIS):%d/%m/%Y}" if paye_le else "")
     page = pdf_facture.Page()
-    page.ligne("RÉCAPITULATIF DE RENDEZ-VOUS", taille=18, police="gras")
+    page.ligne("REÇU DE PAIEMENT", taille=18, police="gras")
     page.descendre(4)
     page.ligne(f"Rendez-vous n° {rdv.id} — confirmé le {rdv.statut_change_le.astimezone(PARIS):%d/%m/%Y}")
     page.descendre(10)
     for titre, valeur in (("Prestataire", prestataire.nom_affiche), ("Client", f"{client.prenom} {client.nom}"),
                           ("Service", rdv.titre), ("Quand", communs.texte_moment(rdv.debut)),
-                          ("Prix", paiements.euros(rdv.prix_centimes or 0)), ("Paiement", regle)):
+                          ("Montant payé", paiements.euros(rdv.prix_centimes or 0)), ("Paiement", regle)):
         page.ecrire(titre, police="gras")
         page.ecrire(valeur, x=150)
         page.descendre()
     page.descendre(14)
-    for morceau in pdf_facture.couper("Ce document n'est pas une facture : il récapitule le rendez-vous accepté par le "
-                                      "client et le prestataire sur rafals.", 100):
+    for morceau in pdf_facture.couper("Ce document n'est pas une facture : il prouve que le client a payé ce rendez-vous à "
+                                      "un particulier, qui n'a pas de SIRET. Il n'y a donc pas de TVA.", 100):
         page.ligne(morceau, taille=9)
-    return pdf_facture.assembler(page, f"Récapitulatif du rendez-vous {rdv.id}")
+    return pdf_facture.assembler(page, f"Reçu de paiement du rendez-vous {rdv.id}")
 
 
 def pdf(db: Session, facture: Facture) -> bytes:

@@ -54,6 +54,21 @@ def factures_du_prestataire(db: Base, compte: CompteConnecte) -> list[FactureVis
     return [visible(db, f) for f in service.du_prestataire(db, mon_profil_ou_404(db, compte).id)]
 
 
+class RecuVisible(BaseModel):
+    rendez_vous_id: int
+    client: str
+    service: str
+    montant_centimes: int
+    paye_le: datetime | None
+    moyen: str  # carte · especes · cheque · virement
+
+
+@routeur.get("/moi/prestataire/recus")
+def recus_du_prestataire(db: Base, compte: CompteConnecte) -> list[RecuVisible]:
+    """Prestataire sans SIRET : ses reçus de paiement (rendez-vous payés sans facture), PDF : /api/rendez-vous/{id}/recu."""
+    return [RecuVisible(**vars(r)) for r in service.recus_du_prestataire(db, mon_profil_ou_404(db, compte))]
+
+
 @routeur.get("/factures/{facture_id}/pdf")
 def telecharger(facture_id: int, db: Base, compte: CompteConnecte) -> Response:
     """Le PDF, pour le client de la facture, le prestataire concerné ou un administrateur."""
@@ -62,16 +77,16 @@ def telecharger(facture_id: int, db: Base, compte: CompteConnecte) -> Response:
                     headers={"Content-Disposition": f'inline; filename="{service.numero(facture)}.pdf"'})
 
 
-@routeur.get("/rendez-vous/{rdv_id}/recapitulatif")
-def recapitulatif(rdv_id: int, db: Base, compte: CompteConnecte) -> Response:
-    """Lot 19.6 : le récapitulatif d'un rendez-vous confirmé (PDF), jamais « réglé » avant le paiement."""
-    return Response(content=service.recapitulatif(db, compte, rdv_id), media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="recapitulatif-{rdv_id}.pdf"'})
+@routeur.get("/rendez-vous/{rdv_id}/recu")
+def recu(rdv_id: int, db: Base, compte: CompteConnecte) -> Response:
+    """Le « Reçu de paiement » d'un rendez-vous payé (PDF), document d'un prestataire sans SIRET (10/12/2026)."""
+    return Response(content=service.recu(db, compte, rdv_id), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="recu-de-paiement-{rdv_id}.pdf"'})
 
 
 @routeur.post("/moi/prestataire/rendez-vous/{rdv_id}/paye")
 def paye_en_direct(rdv_id: int, donnees: PayeEnDirect, db: Base, compte: CompteConnecte) -> RendezVousVisible:
-    """[Payé] sur un rendez-vous payé en espèces (prestataire avec SIRET) : rafals crée la facture."""
+    """[Payé] sur un rendez-vous payé en espèces : avec SIRET, rafals crée la facture ; sans SIRET, le reçu (10/12/2026)."""
     prestataire = mon_profil_ou_404(db, compte)
     rdv = service_rdv.rendez_vous_du_prestataire(db, prestataire, rdv_id)
     service.encaisser_rendez_vous(db, prestataire, rdv, donnees.moyen, maintenant())

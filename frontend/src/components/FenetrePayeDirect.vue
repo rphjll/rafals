@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Fenêtre « Payé en direct ? » (RM-DEVIS-IHM, RM-RENDEZ-VOUS-IHM) : le prestataire a reçu l'argent hors de rafals et
 // dit comment (espèces, chèque, virement) ; rafals crée la facture. Commune aux devis et aux rendez-vous en espèces.
+// Sans SIRET (sansFacture, 10/12/2026) : pas de facture, le paiement est noté et le « Reçu de paiement » devient disponible.
 import { ref, watch } from 'vue'
 import type { MoyenDirect } from '../outils/factures'
 import { montant } from '../outils/paiements'
@@ -9,7 +10,7 @@ import AppChoix from './ui/AppChoix.vue'
 import AppFenetre from './ui/AppFenetre.vue'
 
 /** `nom` : le client ; `centimes` : la somme reçue */
-const props = defineProps<{ demande: { nom: string; centimes: number } | null }>()
+const props = defineProps<{ demande: { nom: string; centimes: number } | null; sansFacture?: boolean }>()
 const emit = defineEmits<{ fermer: []; confirmer: [moyen: MoyenDirect] }>()
 const moyen = ref<MoyenDirect>('especes')
 watch(() => props.demande, () => (moyen.value = 'especes'))
@@ -19,7 +20,8 @@ watch(() => props.demande, () => (moyen.value = 'especes'))
   <AppFenetre :ouverte="demande !== null" titre="Payé en direct ?" @fermer="emit('fermer')">
     <div v-if="demande" class="flex flex-col gap-3 text-texte">
       <p class="text-[14px] text-texte-doux">
-        {{ demande.nom }} vous a payé {{ montant(demande.centimes) }} hors de rafals. rafals crée la facture à votre nom.
+        {{ demande.nom }} vous a payé {{ montant(demande.centimes) }} hors de rafals.
+        {{ sansFacture ? 'rafals prépare un reçu de paiement (ce n’est pas une facture).' : 'rafals crée la facture à votre nom.' }}
       </p>
       <AppChoix
         v-model="moyen"

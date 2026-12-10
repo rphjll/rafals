@@ -12,6 +12,7 @@ from app.services import factures
 from tests.test_absences import passe
 from tests.test_agenda import MARDI, lea  # noqa: F401 (fixtures)
 from tests.test_prestataires import AUJOURD_HUI, fabrique_prestataire, metiers, siret_verifie  # noqa: F401
+from tests.test_entreprise_documents import jean  # noqa: F401 (fixture)
 from tests.test_devis import accepte_carte, au_debut_des_travaux, envoye, paul, paul_carte  # noqa: F401 (fixtures)
 from tests.test_paiements import lea_carte, paye, traiter  # noqa: F401 (fixtures)
 from tests.test_rendez_vous import a, dupont, reserver  # noqa: F401 (fixtures)
@@ -59,15 +60,13 @@ def test_un_remboursement_donne_un_avoir(qui_annule, rendu, paye, lea_carte, dup
     assert len(du_client(dupont)) == 2  # un seul avoir, même si la tâche repasse
 
 
-def test_paye_en_especes_seulement_avec_un_siret(lea, dupont, base: Session) -> None:  # noqa: F811
-    rdv = reserver(dupont, lea, a(MARDI, 10)).json()["id"]
+def test_paye_en_especes_une_facture_avec_un_siret(lea, dupont, base: Session) -> None:  # noqa: F811
+    rdv = reserver(dupont, lea, a(MARDI, 10)).json()["id"]  # rendez-vous d'avant le SIRET : facture créée au [Payé…]
     passe(base, rdv)
-    sans_siret = lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/paye", json={"moyen": "especes"})
     siret_verifie(base, lea)
     paye_ = lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/paye", json={"moyen": "especes"})
     deux_fois = lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/paye", json={"moyen": "especes"})
 
-    assert sans_siret.status_code == 400 and "SIRET vérifié" in sans_siret.json()["detail"]
     assert paye_.status_code == 200 and paye_.json()["paye_direct_moyen"] == "especes"
     assert paye_.json()["facture_numero"] == f"F-{ANNEE}-0001" and paye_.json()["facture_id"]
     assert deux_fois.status_code == 400 and "déjà" in deux_fois.json()["detail"]
@@ -112,18 +111,43 @@ def test_rendez_vous_annule_apres_le_document_un_avoir(qui_annule, lea, dupont, 
     assert (avoir["sorte"], avoir["ttc_centimes"], avoir["avoir_de"]) == ("avoir", -5000, facture["numero"])
 
 
-def test_sans_siret_un_recapitulatif_pas_une_facture(lea, dupont, fabrique_compte) -> None:  # noqa: F811
+def test_sans_siret_un_recu_de_paiement_seulement_une_fois_paye(lea, dupont, base: Session, fabrique_compte) -> None:  # noqa: F811
+    """10/12/2026 : sans SIRET, pas de facture ; [Payé…] note le paiement, puis le « Reçu de paiement » (sans TVA)."""
     rdv = reserver(dupont, lea, a(MARDI, 10)).json()
     if rdv["statut"] == "en_attente":
         lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv['id']}/accepter")
-    recap = dupont.client.get(f"/api/rendez-vous/{rdv['id']}/recapitulatif")
-    texte = recap.content.decode("cp1252", errors="replace")
+    avant = dupont.client.get(f"/api/rendez-vous/{rdv['id']}/recu")
+    passe(base, rdv["id"])
+    paye_ = lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv['id']}/paye", json={"moyen": "especes"})
+    recu = dupont.client.get(f"/api/rendez-vous/{rdv['id']}/recu")
+    texte = recu.content.decode("cp1252", errors="replace")
+    liste = lea.client.get("/api/moi/prestataire/recus").json()
 
-    assert du_client(dupont) == []
-    assert recap.status_code == 200 and recap.content.startswith(b"%PDF") and lea.client.get(
-        f"/api/rendez-vous/{rdv['id']}/recapitulatif").status_code == 200
-    assert "pas une facture" in texte and "régler" in texte and "Réglé" not in texte
-    assert fabrique_compte().client.get(f"/api/rendez-vous/{rdv['id']}/recapitulatif").status_code == 404
+    assert avant.status_code == 400 and "une fois le rendez-vous payé" in avant.json()["detail"]
+    assert paye_.status_code == 200 and paye_.json()["facture_id"] is None and paye_.json()["paye_direct_moyen"] == "especes"
+    assert du_client(dupont) == [] and du_prestataire(lea) == []
+    assert recu.status_code == 200 and recu.content.startswith(b"%PDF") and lea.client.get(
+        f"/api/rendez-vous/{rdv['id']}/recu").status_code == 200
+    assert "REÇU DE PAIEMENT" in texte and "pas une facture" in texte and "espèces" in texte and "TVA" in texte
+    assert "FACTURE" not in texte and "SIRET :" not in texte
+    assert [(r["rendez_vous_id"], r["montant_centimes"], r["moyen"]) for r in liste] == [(rdv["id"], 5000, "especes")]
+    assert fabrique_compte().client.get(f"/api/rendez-vous/{rdv['id']}/recu").status_code == 404
+
+
+def test_facture_recue_comme_client_dans_mes_documents(lea, jean, base: Session) -> None:  # noqa: F811
+    """10/12/2026 : plus de Porte-monnaie pour SIRET + prémium ; ce qu'il achète comme client est dans « Documents »."""
+    siret_verifie(base, lea)
+    rdv = reserver(jean, lea, a(MARDI, 10)).json()
+    if rdv["statut"] == "en_attente":
+        assert lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv['id']}/accepter").status_code == 200
+    facture = du_client(jean)[0]
+
+    documents = jean.client.get("/api/moi/entreprise/documents").json()
+    recue = next(d for d in documents if d["cle"] == f"facture-{facture['id']}")
+    assert recue["nom"] == f"Facture reçue {facture['numero']} · {facture['vendeur']}"
+    assert recue["lien"] == f"/api/factures/{facture['id']}/pdf"
+    assert all(d["cle"] != f"facture-{facture['id']}" for d in lea.client.get("/api/moi/entreprise/documents").json()
+               if d["nom"].startswith("Facture reçue"))
 
 
 def test_avec_tva_le_total_reste_le_prix_paye(lea, dupont, base: Session) -> None:  # noqa: F811

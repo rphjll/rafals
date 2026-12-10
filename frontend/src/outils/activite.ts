@@ -55,10 +55,16 @@ export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   { cle: 'auto-entreprise', groupe: 'demarches', texte: 'Mon auto-entreprise', detail: 'La créer et suivre mon dossier', icone: 'bouclier', pour: 'prestataire', vers: '/creer-mon-auto-entreprise' },
 ]
 
+/** Déjà dans « Mon entreprise » : cachées à qui l'ouvre (SIRET vérifié + prémium, Raphael le 10/12/2026 : « enlève moi
+ * les doubles onglet »). Ex. Karim (SIRET, prémium) ne voit plus « Porte-monnaie » ni « Mes clients » ; Emma (sans SIRET)
+ * et Léa (SIRET, gratuit) les gardent. */
+const DANS_MON_ENTREPRISE = ['porte-monnaie', 'clients']
+
 /** Les fonctions que ce compte voit (prestataireId : null pour un compte sans profil de prestataire) */
-export function fonctionsPour(prestataireId: number | null, sansAvisRecus = false): FonctionActivite[] {
+export function fonctionsPour(prestataireId: number | null, sansAvisRecus = false, aMonEntreprise = false): FonctionActivite[] {
   return FONCTIONS_ACTIVITE.filter((f) => f.pour === 'tous' || (f.pour === 'prestataire') === (prestataireId !== null))
     .filter((f) => !(f.cle === 'mes-avis-recus' && prestataireId !== null && sansAvisRecus))
+    .filter((f) => !(aMonEntreprise && DANS_MON_ENTREPRISE.includes(f.cle)))
 }
 
 /** L'adresse ouverte par une fonction, ou null si elle n'est pas encore construite */

@@ -4,7 +4,7 @@ import { aParis, jourLisible } from '../../outils/agenda'
 import { computed, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
-import { type MoyenDirect, documentDuRendezVous } from '../../outils/factures'
+import { type MoyenDirect, documentDuRendezVous, messagePaye } from '../../outils/factures'
 import { VERROU_SIRET } from '../../outils/prestataires'
 import { type RendezVousVisible, absenceSignalable, aVenir, contestable, encaissable, plage } from '../../outils/rendez_vous'
 import FenetrePayeDirect from '../FenetrePayeDirect.vue'
@@ -23,7 +23,7 @@ const { afficherMessage } = useMessage()
 const confirmes = computed(() => props.rendezVous.filter((r) => r.statut === 'confirme' && aVenir(r)).sort((a, b) => a.debut.localeCompare(b.debut)))
 const passes = computed(() => props.rendezVous.filter((r) => !aVenir(r)))
 
-// [Payé…] (lot 5.6) : rendez-vous payé en espèces, prestataire avec SIRET → rafals crée la facture
+// [Payé…] (lot 5.6) : rendez-vous payé en espèces → avec SIRET, rafals crée la facture ; sans SIRET, le reçu (10/12/2026)
 const aEncaisser = ref<RendezVousVisible | null>(null)
 async function encaisser(moyen: MoyenDirect) {
   const r = aEncaisser.value
@@ -31,7 +31,7 @@ async function encaisser(moyen: MoyenDirect) {
   if (!r) return
   try {
     const jour = await appelerServeur<RendezVousVisible>(`/api/moi/prestataire/rendez-vous/${r.id}/paye`, { moyen })
-    afficherMessage(`Paiement noté : la facture ${jour.facture_numero} est créée.`)
+    afficherMessage(messagePaye(jour))
     emit('maj')
   } catch (e) {
     afficherMessage(messageErreur(e), 'erreur')
@@ -102,7 +102,7 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
     </template>
   </div>
 
-  <details v-if="passes.length" class="carte p-[18px]" :open="passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.supprime && !r.avis.reponses.length) || (siretVerifie && encaissable(r)))">
+  <details v-if="passes.length" class="carte p-[18px]" :open="passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.supprime && !r.avis.reponses.length) || encaissable(r))">
     <summary class="min-h-[28px] cursor-pointer font-bold">Passés et annulés ({{ passes.length }})</summary>
     <div class="liste mt-3">
       <LigneRendezVous v-for="r in passes" :key="r.id" :rdv="r" libelle-autre="Client">
@@ -110,7 +110,7 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
           <div v-if="r.avis" class="w-full rounded-rafals bg-fond p-3">
             <AvisAffiche :avis="r.avis" :titre="`Avis de ${r.avis.auteur}`" />
           </div>
-          <AppBouton v-if="siretVerifie && encaissable(r)" @click="aEncaisser = r">Payé…</AppBouton>
+          <AppBouton v-if="encaissable(r)" @click="aEncaisser = r">Payé…</AppBouton>
           <AppBouton v-else-if="encaissable(r)" variante="verrouille" :raison-verrou="VERROU_SIRET.facture">Payé…</AppBouton>
           <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
           <AppBouton v-if="absenceSignalable(r, 'prestataire')" variante="danger" @click="clientAbsent(r)">Client absent</AppBouton>
@@ -152,6 +152,7 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
   <FenetreTexte :demande="aContester" @fermer="aContester = null" @fait="(aContester = null), emit('maj')" />
   <FenetrePayeDirect
     :demande="aEncaisser ? { nom: aEncaisser.autre.nom, centimes: aEncaisser.prix_centimes ?? 0 } : null"
+    :sans-facture="!siretVerifie"
     @fermer="aEncaisser = null"
     @confirmer="encaisser"
   />
