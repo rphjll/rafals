@@ -44,7 +44,7 @@ def creneau(compte, prestataire_id: int, metier_id: int, duree: int = 120, jour:
 
 def reserver(compte, prestataire_id: int, metier_id: int, debut: str, duree: int = 120):
     return compte.client.post(f"/api/prestataires/{prestataire_id}/reserver", json={
-        "metier_id": metier_id, "debut": debut, "duree_minutes": duree, "lieu": "chez_client", "mode_paiement": "especes"})
+        "metier_id": metier_id, "debut": debut, "duree_minutes": duree, "lieu": "chez_client", "mode_paiement": "especes", "risques_acceptes": True})
 
 
 def test_immediat_confirme_tout_de_suite(fabrique_prestataire, fabrique_compte, client, base: Session, metiers) -> None:  # noqa: F811

@@ -29,6 +29,9 @@ class Metier(Base):
     mots_cles: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     est_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     siret_obligatoire: Mapped[bool] = mapped_column(Boolean, server_default="true")  # schema_v26
+    # Sans SIRET (schema_v54) : « libre », « petits_travaux » ou « diplome » ; texte entre parenthèses des petits travaux
+    acces_sans_siret: Mapped[str] = mapped_column(Text, server_default="diplome")
+    precision_non_pro: Mapped[str | None] = mapped_column(Text)
 
 
 class PropositionMetier(Base):

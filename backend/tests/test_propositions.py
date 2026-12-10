@@ -47,7 +47,7 @@ def proposition_de_karim(karim, fuite, **modifs) -> dict:  # noqa: F811
 
 
 def accepter(client, proposition_id: int, mode: str = "especes"):
-    return client.client.post(f"/api/propositions/{proposition_id}/accepter", json={"mode_paiement": mode})
+    return client.client.post(f"/api/propositions/{proposition_id}/accepter", json={"mode_paiement": mode, "risques_acceptes": True})
 
 
 def propositions_vues(compte, conversation_id: int) -> list[dict]:

@@ -14,7 +14,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Base, CompteOuPersonne, maintenant
 from app.routes.prestataires import CommuneVisible, MetierAvecPrix, MetierCourt, commune_visible
 from app.services import abonnements as service_abonnements
-from app.services import formules, pastilles
+from app.services import diplomes, formules, pastilles, particuliers
 from app.services import avis as service_avis
 from app.services import prestataires as service_prestataires
 from app.services import recherche as service
@@ -98,6 +98,7 @@ class PrestatairePublic(BaseModel):
     premium: bool = False  # rafals prémium : devis, abonnement… proposés (RM-PAIEMENTS N15)
     telephone: str | None = None  # seulement s'il a choisi de l'afficher (lot 19.15)
     email: str | None = None  # idem
+    case_client: str | None = None  # sans SIRET : la case à cocher avant de réserver (10/12/2026)
 
 
 def cartes(db: Base, resultats: list[service.Resultat], compte: Compte | None) -> list[CarteResultat]:
@@ -119,7 +120,8 @@ def carte(db: Base, r: service.Resultat, abonnes: int, abonne: bool, position: t
     photos = service_prestataires.photos_de(db, r.prestataire.id)[: reglages.RECHERCHE_PHOTOS_SUR_CARTE]
     return CarteResultat(
         prestataire_id=r.prestataire.id, nom_affiche=r.prestataire.nom_affiche, a_une_photo=r.prestataire.photo_id is not None,
-        ville=r.commune.nom, distance_km=round(r.distance_km), metier=db.get_one(Metier, r.metier_id).nom,
+        ville=r.commune.nom, distance_km=round(r.distance_km),
+        metier=particuliers.nom_du_metier(r.prestataire, db.get_one(Metier, r.metier_id)),
         principal=r.principal, siret_verifie=r.prestataire.siret_statut == "verifie", photos=[p.ordre for p in photos],
         note=r.note, nombre_avis=r.nombre_avis,
         nouveau=r.nouveau, vient_chez_vous=service.vient_chez_le_client(r),
@@ -202,8 +204,10 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
         id=prestataire.id, nom_affiche=prestataire.nom_affiche, presentation=prestataire.presentation,
         a_une_photo=prestataire.photo_id is not None, ville=db.get_one(Commune, prestataire.commune_id).nom,
         distance_km=prestataire.distance_km, lieu=prestataire.lieu,
-        metiers=[MetierAvecPrix(id=m.id, nom=m.nom, prix_centimes=service_prestataires.prix_du_metier(db, prestataire, m.id),
-                                reservable=service_reservations.metier_reservable(db, prestataire, m.id, aujourd_hui(maintenant_)))
+        metiers=[MetierAvecPrix(id=m.id, nom=particuliers.nom_du_metier(prestataire, m),
+                                prix_centimes=service_prestataires.prix_du_metier(db, prestataire, m.id),
+                                reservable=service_reservations.metier_reservable(db, prestataire, m.id, aujourd_hui(maintenant_)),
+                                diplome_id=diplome.id if (diplome := diplomes.en_cours(db, prestataire, m.id)) else None)
                  for m in metiers],
         reservation_immediate=service_reservations.est_immediat(prestataire),
         premium=formules.a_le_premium(prestataire, maintenant_),
@@ -213,6 +217,7 @@ def page_publique(prestataire_id: int, db: Base, compte: CompteOuPersonne) -> Pr
         abonnes=service_abonnements.nombres(db, [prestataire.id]).get(prestataire.id, 0),
         abonne=prestataire.id in service_abonnements.suivis(db, compte, [prestataire.id]),
         telephone=telephone, email=email,
+        case_client=particuliers.CASE_CLIENT.format(nom=prestataire.nom_affiche) if particuliers.est_particulier(prestataire) else None,
     )
 
 
@@ -262,7 +267,7 @@ def autour(commune_id: int, db: Base, compte: CompteOuPersonne) -> PageAutour:
         for metier_id in a.metiers:
             m = db.get_one(Metier, metier_id)
             metiers.append(MetierDeLaCarte(
-                id=m.id, nom=m.nom, dossier_id=m.categorie_id, dossier_code=dossiers[m.categorie_id].code,
+                id=m.id, nom=particuliers.nom_du_metier(p, m), dossier_id=m.categorie_id, dossier_code=dossiers[m.categorie_id].code,
                 prix_centimes=service_prestataires.prix_du_metier(db, p, m.id),
                 reservable=service_reservations.metier_reservable(db, p, m.id, jour)))
         resultats.append(CarteAutour(**base | {

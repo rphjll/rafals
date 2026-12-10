@@ -248,6 +248,8 @@ PARTICULIER_PRIX_MAX_CENTIMES = 100_00  # 100 € au plus par proposition
 # (Plus de limite de 2 rendez-vous par mois : retirée par Raphael le 25/11/2026)
 PARTICULIER_TOTAL_CENTIMES = 2000_00  # 2 000 € de rendez-vous qui ont eu lieu (1 000 € jusqu'au 25/11/2026)…
 PARTICULIER_TOTAL_SUR = timedelta(days=365)  # … sur les 12 derniers mois
+# Diplôme attesté sur l'honneur (RM-METIERS-SANS-SIRET.md, 10/12/2026) : retiré au 3e signalement de 3 clients différents
+DIPLOME_SIGNALEMENTS_POUR_RETIRER = 3
 
 # Avis d'un prestataire sur un client (RM-AVIS.md § « Notation dans les deux sens », validé le 04/10/2026)
 AVIS_CLIENT_TEXTE = (10, 500)

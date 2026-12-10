@@ -41,6 +41,7 @@ class Prix(BaseModel):
 
 class Acceptation(BaseModel):
     mode_paiement: str = "especes"
+    risques_acceptes: bool = False  # la case du client, obligatoire avec un prestataire sans SIRET (10/12/2026)
 
 
 class NegociationVisible(BaseModel):
@@ -68,6 +69,7 @@ class PropositionVisible(BaseModel):
     negociation: NegociationVisible | None  # le prix proposé par le client, s'il attend une réponse
     rendez_vous_id: int | None
     particulier: bool  # prestataire sans SIRET vérifié : étiquette « Particulier, non professionnel » et avertissement
+    case_client: str | None  # sans SIRET : la case à cocher par le client avant d'accepter (10/12/2026)
 
 
 class RendezVousCree(BaseModel):
@@ -88,7 +90,7 @@ def _proposition(db: Base, proposition: Proposition) -> PropositionVisible:
     rdv = db.scalar(select(RendezVous.id).where(RendezVous.proposition_id == proposition.id))
     return PropositionVisible(
         id=proposition.id, conversation_id=proposition.conversation_id, demande_id=proposition.demande_id,
-        demande_titre=demande.titre if demande is not None else None, metier=db.get_one(Metier, proposition.metier_id).nom,
+        demande_titre=demande.titre if demande is not None else None, metier=particuliers.nom_du_metier(prestataire, db.get_one(Metier, proposition.metier_id)),
         prix_centimes=proposition.prix_centimes, debut=proposition.debut, fin=proposition.fin, lieu=proposition.lieu,
         paiement_carte=proposition.paiement_carte, paiement_especes=proposition.paiement_especes,
         modes_de_paiement=service.modes_de_paiement(proposition, prestataire), statut=proposition.statut,
@@ -96,6 +98,7 @@ def _proposition(db: Base, proposition: Proposition) -> PropositionVisible:
         negociation=None if negociation is None else NegociationVisible(
             id=negociation.id, prix_centimes=negociation.prix_centimes, statut=negociation.statut),
         rendez_vous_id=rdv, particulier=particuliers.est_particulier(prestataire),
+        case_client=particuliers.CASE_CLIENT.format(nom=prestataire.nom_affiche) if particuliers.est_particulier(prestataire) else None,
     )
 
 
@@ -307,7 +310,7 @@ def refuser_le_prix(negociation_id: int, db: Base, compte: CompteConnecte) -> Pr
 
 @routeur.post("/propositions/{proposition_id}/accepter", status_code=201)
 def accepter(proposition_id: int, donnees: Acceptation, db: Base, compte: CompteConnecte) -> RendezVousCree:
-    rdv = service.accepter(db, compte, proposition_id, donnees.mode_paiement, maintenant())
+    rdv = service.accepter(db, compte, proposition_id, donnees.mode_paiement, maintenant(), donnees.risques_acceptes)
     adresse = service_paiements.commencer(db, rdv, compte, maintenant()) if rdv.mode_paiement == "carte" else None
     db.commit()
     return RendezVousCree(rendez_vous_id=rdv.id, proposition=_proposition(db, db.get_one(Proposition, proposition_id)),

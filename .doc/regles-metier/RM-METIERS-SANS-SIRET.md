@@ -84,42 +84,48 @@ Un métier ajouté plus tard à la liste est « SIRET obligatoire » d'office, t
 - **Courses et accompagnement : autorisé** ; conduire une personne contre de l'argent reste interdit sans SIRET (transport de personnes).
 - **Photographe, DJ, Musicien, Magicien, cours particuliers, dépannage informatique : autorisés.**
 
-## Qui peut faire quoi
+## Tous les métiers ouverts sans SIRET (construit le 10/12/2026, à vérifier)
+Idée de Raphael (09-10/12/2026) : « un prestataire sans siret met plombier bah il a le droit […] sur sa fiche il y a écrit plombier (homme a toute main) et toujours la pastile non pro » ; « faut que ca soit cohérent pas genre coiffeur (homme toute main) ». Elle **remplace** l'ancien « métier à prendre à la place » du 25/11/2026 (liste `EQUIVALENTS_SANS_SIRET`, retirée).
+
+Chaque métier a un **accès sans SIRET** (colonne `metier.acces_sans_siret`, rangé dans `backend/app/donnees/metiers.json` → `petits_travaux`) :
+
+| Accès | Quels métiers | Ce que voit le client | Ce que peut faire le non-pro |
+|---|---|---|---|
+| `libre` | les 50 métiers « autorisés sans SIRET » (liste plus haut) | « Jardinier · Non pro » | tout, avec les limites de `RM-PRESTATAIRES.md` |
+| `petits_travaux` | 29 métiers à SIRET où de petits travaux restent possibles | « Plombier (petits dépannages) · Non pro » | répond à toutes leurs demandes, mêmes limites (100 € par proposition, 2 000 € sur 12 mois) |
+| `diplome` | tous les autres métiers à SIRET (santé, coiffure, esthétique, sport, conduite, gaz, toiture…) | « Coiffeur / Coiffeuse (diplômé) · Non pro » | 🔒 tant qu'il n'a pas ajouté son diplôme |
+
+La parenthèse des « petits travaux » est propre à chaque métier (colonne `metier.precision_non_pro`) :
+Plombier (petits dépannages) · Électricien (petits dépannages) · Peintre en bâtiment (petits travaux de peinture) · Plaquiste (petits travaux) · Carreleur (petits travaux) · Poseur de sols (petits travaux) · Stores / Volets (petits dépannages) · Clôtures (petits travaux) · Menuisier (petits travaux) · Cuisiniste (montage de meubles) · Paysagiste (entretien de jardin) · Élagueur (petite taille) · Déménageur (aide au déménagement) · Coursier (à pied ou à vélo) · Aide à domicile (courses et compagnie) · Éducateur canin (promenades et jeux) · Chef à domicile (cuisine maison) · Traiteur (plats maison) · Pâtissier pour événements (pâtisserie maison) · Maquilleur (conseils maquillage) · Comptable (aide administrative) · Architecte d'intérieur (conseils déco) · Antenniste (réglage d'antenne) · Pisciniste (entretien de piscine) · Vitrier (petites réparations) · Mécanicien (petit entretien) · Moto (petit entretien) · Réparation de vélos (petites réparations) · Autre (petits services).
+Avec un SIRET vérifié, le nom seul s'affiche partout (« Plombier »).
+
+### Le diplôme sur l'honneur (décision de Raphael du 10/12/2026 : choix B)
+« c pas mon probleme si il y a un probleme et je n'ai pas a régler les problemes » : **rafals ne vérifie pas le diplôme**.
+- Dans « Mon profil › Mes diplômes », chaque métier à diplôme de sa liste a une ligne : 🔒 Coiffeur / Coiffeuse [Ajouter mon diplôme].
+- [Ajouter mon diplôme] : une photo ou un PDF (PDF, JPG ou PNG, 5 Mo au plus) et la case « J'atteste avoir ce diplôme. Un faux diplôme entraîne la fermeture de mon compte. » Le cadenas s'en va tout de suite.
+- Il peut le retirer : le cadenas revient.
+- Exemple 1 : Sarah, sans SIRET, coiffeuse, ajoute son CAP en photo le 10/12 → elle répond à « Coupe à domicile » ; sa fiche dit « Coiffeur / Coiffeuse (diplômé) · Non pro ».
+- Exemple 2 : Karim, sans SIRET, choisit « Infirmier » sans diplôme → [Répondre] reste verrouillé : « « Infirmier / Infirmière » demande un diplôme : ajoutez-le dans « Mon profil › Mes diplômes » (sur l'honneur), ou créez votre auto-entreprise… ».
+
+### Signaler un faux diplôme (ajouté par Claude le 10/12/2026)
+- Sur la fiche du prestataire, sous chaque métier « (diplômé) » : [Signaler un faux diplôme : …].
+- Seul un client qui a eu un rendez-vous confirmé avec lui peut signaler, une seule fois.
+- Au **3e client différent** (`DIPLOME_SIGNALEMENTS_POUR_RETIRER`), le diplôme est retiré tout seul, le prestataire est prévenu (notification + mail), et il ne peut plus le redéposer pour ce métier : il doit créer son auto-entreprise. Aucun travail pour l'administrateur.
+
+### La case du client (10/12/2026)
+Avant d'accepter une proposition ou de réserver un non-pro, le client coche : « J'ai compris que Emma Leroy n'est pas un professionnel : pas de facture, pas de garantie, pas d'assurance professionnelle. Je le choisis en connaissance de cause, et rafals n'est pas responsable de la prestation. » Sans la case, le serveur refuse (« Cochez la case… »). La date est gardée (`rendez_vous.risques_acceptes_le`).
+
+### Qui peut faire quoi
 | Action | Qui | Condition |
 |---|---|---|
-| Répondre à une demande d'un métier « SIRET obligatoire » | Prestataire | SIRET vérifié |
-| Répondre à une demande d'un métier « autorisé sans SIRET » | Prestataire | Les limites de `RM-PRESTATAIRES.md` s'il n'a pas de SIRET vérifié |
-| Changer le groupe d'un métier | Claude, dans ce fichier et dans la liste des métiers, sur décision de Raphael | Pas d'écran d'administration |
+| Répondre à une demande d'un métier `libre` ou `petits_travaux` | Prestataire | Les limites de `RM-PRESTATAIRES.md` s'il n'a pas de SIRET vérifié |
+| Répondre à une demande d'un métier `diplome` | Prestataire | SIRET vérifié, ou diplôme ajouté sur l'honneur |
+| Ajouter ou retirer un diplôme | Prestataire sans SIRET vérifié | Le métier est dans sa liste ; pas retiré après 3 signalements |
+| Signaler un faux diplôme | Client | Un rendez-vous confirmé avec ce prestataire ; une fois |
+| Changer l'accès d'un métier | Claude, dans `metiers.json`, sur décision de Raphael | Pas d'écran d'administration |
 
-## Le métier à prendre à la place, sans SIRET (demande de Raphael du 25/11/2026)
-Demande mot pour mot : « pour les métiers interdit je veux un équivalent faisable pour les presataires genre pour plombier ca serai bricoleur ». Choix de Raphael (« A ») : l'équivalent est **proposé à la place**. Le prestataire sans SIRET **ne voit jamais** les demandes du métier interdit.
-- Exemple 1 : Karim, sans SIRET, choisit « Plombier » dans « Ajouter un métier ». Bandeau orange : « « Plombier » demande un SIRET : sans SIRET, vous ne pourrez pas répondre à ses demandes. Choisissez plutôt « Homme toutes mains / Multiservices » (petits services, sans SIRET). » avec [Prendre « Homme toutes mains / Multiservices »] et [Créer mon auto-entreprise]. Un clic sur le premier bouton remplace le choix.
-- Exemple 2 : Karim garde « Plombier » quand même. Sur « Fuite sous l'évier », [Répondre] reste verrouillé : « « Plombier » demande un SIRET. Sans SIRET, choisissez plutôt « Homme toutes mains / Multiservices » dans « Mon profil », ou créez votre auto-entreprise… ».
-- Un métier sans équivalent (santé, conduite, coiffure…) : « Ce métier n'a pas d'équivalent sans SIRET : créez votre auto-entreprise pour l'exercer. »
-- Le bandeau apparaît dans « Ajouter un métier » et dans le formulaire du profil (métier principal et chaque métier secondaire). Avec un SIRET vérifié, il n'apparaît jamais.
-
-**La liste (choisie par Claude, à relire par Raphael et par l'avocat)**. Elle est rangée dans le code (`EQUIVALENTS_SANS_SIRET`, `services/particuliers.py`), pas dans la base.
-
-| Métier interdit sans SIRET | À prendre à la place |
-|---|---|
-| Plombier, Électricien, Peintre en bâtiment, Plaquiste, Carreleur, Poseur de sols / Parquet, Stores / Volets, Clôtures / Portails | Homme toutes mains / Multiservices |
-| Menuisier / Ébéniste, Cuisiniste / Salles de bain | Montage de meubles |
-| Paysagiste | Jardinier |
-| Élagueur / Abattage | Taille de haies |
-| Déménageur | Débarras / Vide-maison |
-| Coursier / Livraison, Aide à domicile / Seniors | Courses et accompagnement |
-| Assistante maternelle | Garde d'enfants / Baby-sitting |
-| Éducateur canin | Promeneur de chiens |
-| Chef à domicile, Traiteur, Pâtissier pour événements | Cours de cuisine / Pâtisserie |
-| Maquilleur / Maquilleuse | Conseil en image / Relooking |
-| Comptable / Aide à la gestion | Secrétariat / Assistance administrative |
-
-Les autres métiers interdits n'ont pas d'équivalent : il faudrait un diplôme, une assurance obligatoire ou une carte pro (santé, gaz et chauffage, toiture, VTC, mécanique, coiffure, esthétique, sport…).
-
-Un test vérifie que chaque métier de cette liste existe, que celui de gauche demande un SIRET et que celui de droite est actif et autorisé sans SIRET (`tests/test_particuliers.py`).
-
-## Questions ouvertes
-- Liste des équivalents du 25/11/2026 : à relire par Raphael, puis par l'avocat (un « Homme toutes mains » ne doit faire que de petits travaux, pas de plomberie ni d'électricité).
+Tests : `tests/test_particuliers.py` (accès lu dans la base pour chaque métier, nom montré, cadenas, diplôme, 3 signalements, case du client).
 
 ## Références
 - `RM-PRESTATAIRES.md` (§ « Limites d'un prestataire sans SIRET »), `RM-DEMANDES.md`, `RM-METIERS.md`
+- Base : `db/schema_v54.sql` (tables `diplome`, `signalement_diplome`)

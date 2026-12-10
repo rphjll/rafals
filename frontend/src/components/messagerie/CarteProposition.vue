@@ -11,6 +11,7 @@ import { badgeProposition, prix, type PropositionVisible, quandEtOu, textePaieme
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
+import AppCase from '../ui/AppCase.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppChoix from '../ui/AppChoix.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
@@ -25,6 +26,7 @@ const occupe = ref(false)
 const fenetre = ref<'accepter' | 'negocier' | null>(null)
 const mode = ref<'carte' | 'especes'>('especes')
 const nouveauPrix = ref('')
+const risquesAcceptes = ref(false) // sans SIRET : la case du client (10/12/2026)
 
 const badge = computed(() => badgeProposition(props.proposition))
 const enAttente = computed(() => props.proposition.statut === 'en_attente')
@@ -41,6 +43,7 @@ function ouvrir(quoi: 'accepter' | 'negocier') {
   erreur.value = ''
   mode.value = props.proposition.modes_de_paiement[0] ?? 'especes'
   nouveauPrix.value = ''
+  risquesAcceptes.value = false
   fenetre.value = quoi
 }
 
@@ -64,7 +67,7 @@ async function envoyer(chemin: string, donnees: unknown, reussite: string) {
 }
 
 const accepter = () =>
-  envoyer(`/api/propositions/${props.proposition.id}/accepter`, { mode_paiement: mode.value }, `Rendez-vous confirmé · ${formaterDateHeure(props.proposition.debut)}`)
+  envoyer(`/api/propositions/${props.proposition.id}/accepter`, { mode_paiement: mode.value, risques_acceptes: risquesAcceptes.value }, `Rendez-vous confirmé · ${formaterDateHeure(props.proposition.debut)}`)
 const refuser = () => envoyer(`/api/propositions/${props.proposition.id}/refuser`, {}, 'Proposition refusée.')
 const retirer = () => envoyer(`/api/propositions/${props.proposition.id}/retirer`, {}, 'Proposition retirée.')
 function negocier() {
@@ -139,6 +142,7 @@ const repondreAuPrix = (oui: boolean) =>
         <AppAlerte v-if="proposition.particulier" etat="attente">
           {{ avec }} est un particulier, pas un professionnel. {{ AVERTISSEMENT_PARTICULIER }}
         </AppAlerte>
+        <AppCase v-if="proposition.case_client" v-model="risquesAcceptes" :texte="proposition.case_client" />
         <AppChoix v-model="mode" etiquette="Comment payez-vous ?" :options="modes" obligatoire />
         <AppAlerte v-if="mode === 'carte'" etat="neutre">
           Vous payez maintenant sur la page sécurisée de Stripe. Vous êtes remboursé en entier si {{ avec }} annule.
@@ -147,7 +151,12 @@ const repondreAuPrix = (oui: boolean) =>
       </div>
       <template #pied>
         <AppBouton variante="secondaire" @click="fenetre = null">Fermer</AppBouton>
-        <AppBouton :occupe="occupe" @click="accepter">{{ texteAccepter }}</AppBouton>
+        <AppBouton
+          :occupe="occupe"
+          :variante="proposition.case_client && !risquesAcceptes ? 'verrouille' : 'principal'"
+          raison-verrou="Cochez d'abord la case."
+          @click="accepter"
+        >{{ texteAccepter }}</AppBouton>
       </template>
     </AppFenetre>
 

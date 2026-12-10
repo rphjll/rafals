@@ -65,7 +65,8 @@ export interface PrestatairePublic {
   distance_km: number
   lieu: LieuService
   /** reservable : [Réserver] possible pour ce métier (prix de l'heure + agenda ; réservation directe, 26/11/2026) */
-  metiers: { id: number; nom: string; prix_centimes: number | null; reservable: boolean }[]
+  /** diplome_id : diplôme attesté sur l'honneur (sans SIRET) → [Signaler un faux diplôme] (10/12/2026) */
+  metiers: { id: number; nom: string; prix_centimes: number | null; reservable: boolean; diplome_id: number | null }[]
   siret_verifie: boolean
   note: number | null
   nombre_avis: number
@@ -82,6 +83,8 @@ export interface PrestatairePublic {
   /** Lot 19.15 : seulement s'il a choisi de les afficher (« Paramètres › Mes coordonnées ») */
   telephone: string | null
   email: string | null
+  /** Sans SIRET : la case que le client coche avant de réserver (10/12/2026) */
+  case_client: string | null
 }
 
 /** 4.5 → « 4,5 » */

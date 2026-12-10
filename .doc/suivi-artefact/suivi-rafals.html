@@ -52,24 +52,28 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 10/12/2026. 129 lots, du niveau 0 au niveau 20, et 24 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 10/12/2026. 129 lots, du niveau 0 au niveau 20, et 25 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="58 faits, 64 à vérifier, 0 en cours, 31 à faire">
-    <span class="fait" style="width:37.908496732026144%"></span><span class="verifier" style="width:41.830065359477125%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:20.26143790849673%"></span>
+  <div class="barre" role="img" aria-label="59 faits, 64 à vérifier, 0 en cours, 31 à faire">
+    <span class="fait" style="width:38.311688311688314%"></span><span class="verifier" style="width:41.55844155844156%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:20.12987012987013%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
-    <button type="button" data-f="tout" aria-pressed="true">Tout <b>153</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>31</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>64</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>58</b></button>
+    <button type="button" data-f="tout" aria-pressed="true">Tout <b>154</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>31</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>64</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>59</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="verifier">
   <td class="lot">—</td>
-  <td><span class="titre">Société ou auto-entreprise</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 10/12/2026 : « si elle n’est pas en place c pas normal », puis « A fait exactement ca oui ». Fait le 10/12/2026 : rafals reconnaît une société grâce au répertoire de l’État (schema_v53). Pour une société : pas de déclaration URSSAF ni de rappels, « Mes démarches » devient « Mes encaissements », question « Votre société facture-t-elle la TVA ? » posée une fois. Rien ne change pour une auto-entreprise.</p></td>
+  <td><span class="titre">Tous les métiers ouverts sans SIRET</span><span class="type">Base + Serveur + Écrans</span><p>Idée du 09-10/12/2026 : « un prestataire sans siret met plombier bah il a le droit », puis « B » pour les diplômes. Fait le 10/12/2026 : « Plombier (petits dépannages) · Non pro » ; métiers à diplôme sous cadenas tant que le diplôme n’est pas ajouté sur l’honneur (photo + case, sans vérification) ; retiré tout seul au 3e client qui le signale ; le client coche une case avant d’accepter ou de réserver un non-pro.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
 </tr><tr data-etat="verifier">
   <td class="lot">—</td>
-  <td><span class="titre">Plus de doubles onglets + reçu de paiement</span><span class="type">Serveur + Écrans</span><p>Demande du 10/12/2026 : « enlève moi les doubles onglet […] le porte monai ne doit plus exister pour les siret UNIQUEMENT […] met le nom recu de payement ». Fait le 10/12/2026 : avec SIRET vérifié + prémium, plus de Porte-monnaie ni de « Mes clients » ; dans Mon entreprise › Documents, dossiers Devis, Paiements et Factures (même reçues), sans onglet en plus. Sans SIRET : « Reçu de paiement » sans TVA, seulement une fois payé, [Payé…] permis. 90 tests passent.</p></td>
+  <td><span class="titre">Société ou auto-entreprise</span><span class="type">Base + Serveur + Écrans</span><p>Demande du 10/12/2026 : « si elle n’est pas en place c pas normal », puis « A fait exactement ca oui ». Fait le 10/12/2026 : rafals reconnaît une société grâce au répertoire de l’État (schema_v53). Pour une société : pas de déclaration URSSAF ni de rappels, « Mes démarches » devient « Mes encaissements », question « Votre société facture-t-elle la TVA ? » posée une fois. Rien ne change pour une auto-entreprise.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="fait">
+  <td class="lot">—</td>
+  <td><span class="titre">Plus de doubles onglets + reçu de paiement</span><span class="type">Serveur + Écrans</span><p>Demande du 10/12/2026 : « enlève moi les doubles onglet […] le porte monai ne doit plus exister pour les siret UNIQUEMENT […] met le nom recu de payement ». Fait le 10/12/2026 : avec SIRET vérifié + prémium, plus de Porte-monnaie ni de « Mes clients » ; dans Mon entreprise › Documents, dossiers Devis, Paiements et Factures (même reçues), sans onglet en plus. Sans SIRET : « Reçu de paiement » sans TVA, seulement une fois payé, [Payé…] permis. Validé par Raphael le 10/12/2026 (« cb passe le lot en fait »). 91 tests passent.</p></td>
+  <td class="etat"><span class="badge fait">Fait</span></td>
 </tr><tr data-etat="verifier">
   <td class="lot">—</td>
   <td><span class="titre">Graphique d’évolution dans Mon entreprise › Clients</span><span class="type">Serveur + Écrans</span><p>Demande du 09/12/2026 : « un graphique qui montre l’évolution de ses clients etc sans que l’onglet soit trop plein ». Fait le 09/12/2026 : encadré repliable en haut de l’onglet (12 clients · +3 en décembre · 5 fidèles), barres sur 12 mois : nouveaux clients et clients qui reviennent. Aucune table touchée. 17 tests passent.</p></td>

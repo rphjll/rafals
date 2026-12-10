@@ -48,11 +48,6 @@ const plein = computed(() => secondaires.value.length >= SECONDAIRES_MAX)
 // Sans SIRET vérifié (création, ou profil dont le SIRET n'est pas « vérifié ») : métiers interdits signalés
 const sansSiret = computed(() => e?.siret_statut !== 'verifie')
 /** Ex. « Plombier » remplacé par « Homme toutes mains / Multiservices » ; s'il est déjà dans la liste, Plombier est juste retiré */
-function remplacerSecondaire(rang: number, m: MetierVisible) {
-  const deja = principal.value?.id === m.id || secondaires.value.some((s) => s.id === m.id)
-  secondaires.value.splice(rang, 1, ...(deja ? [] : [{ id: m.id, nom: m.nom }]))
-}
-
 async function enregistrer() {
   erreur.value = ''
   if (!principal.value || !commune.value) {
@@ -91,7 +86,7 @@ async function enregistrer() {
       />
       <AppChoixMetier v-model="principal" :avec-dossiers="false" etiquette="Métier principal" obligatoire />
       <!-- Sans SIRET vérifié : un métier qui en demande un est signalé, avec le métier à prendre à la place -->
-      <AlerteMetierSansSiret v-if="sansSiret" :metier="principal" @choisir="(m: MetierVisible) => (principal = m)" />
+      <AlerteMetierSansSiret v-if="sansSiret" :metier="principal" />
       <div class="flex flex-col gap-2">
         <div v-if="secondaires.length" class="flex flex-wrap gap-2">
           <span
@@ -123,12 +118,7 @@ async function enregistrer() {
         />
         <p v-else class="text-[13px] text-texte-doux">{{ SECONDAIRES_MAX }} métiers secondaires : c'est le maximum.</p>
         <template v-if="sansSiret">
-          <AlerteMetierSansSiret
-            v-for="(metier, rang) in secondaires"
-            :key="metier.id"
-            :metier="metier"
-            @choisir="(m: MetierVisible) => remplacerSecondaire(rang, m)"
-          />
+          <AlerteMetierSansSiret v-for="metier in secondaires" :key="metier.id" :metier="metier" />
         </template>
       </div>
     </AppSection>

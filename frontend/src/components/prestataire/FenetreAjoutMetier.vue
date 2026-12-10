@@ -93,7 +93,7 @@ async function ajouter() {
         aide="Vous apparaîtrez aussi dans les recherches de ce métier, après les spécialistes."
         @choisir="(m: MetierVisible) => (choisi = m)"
       />
-      <AlerteMetierSansSiret v-if="profil.siret_statut !== 'verifie'" :metier="choisi" @choisir="(m: MetierVisible) => (choisi = m)" />
+      <AlerteMetierSansSiret v-if="profil.siret_statut !== 'verifie'" :metier="choisi" />
       <AppChamp v-model="prix" etiquette="Votre prix de l’heure (€), facultatif" inputmode="decimal" placeholder="Ex. 40" aide="Montré sur votre carte dans « Trouver » : « 40 €/h »." />
       <RecuApresCommission :saisie="prix" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>

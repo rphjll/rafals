@@ -71,7 +71,7 @@ def _verifier_duree(duree_minutes: int) -> None:
 
 def reserver(
     db: Session, client: Compte, prestataire_id: int, *, metier_id: int, debut: datetime, duree_minutes: int,
-    lieu: str, mode_paiement: str, maintenant: datetime,
+    lieu: str, mode_paiement: str, maintenant: datetime, risques_acceptes: bool = False,
 ) -> RendezVous:
     """[Réserver] / [Envoyer la demande]. Ex. Marion réserve Karim (⚡ Immédiat) mardi 01/12 à 14 h, 2 h, chez elle,
     espèces → rendez-vous confirmé, 110 €. Sophie « Sur demande » → en attente jusqu'à demain même heure."""
@@ -105,6 +105,7 @@ def reserver(
     if particuliers.est_particulier(prestataire) and \
             particuliers.total_des_12_mois(db, prestataire, maintenant) >= reglages.PARTICULIER_TOTAL_CENTIMES:
         raise ErreurRegle(f"{prestataire.nom_affiche} a atteint la limite des particuliers : il ne peut plus être réservé.")
+    particuliers.exiger_case_du_client(prestataire, risques_acceptes)  # non pro : la case du client (10/12/2026)
 
     # Lieu : ce que le prestataire propose (« chez le client », « chez moi » ou les deux)
     if lieu not in lieux_possibles(prestataire):
@@ -131,6 +132,7 @@ def reserver(
         # 24 h pour répondre, ou jusqu'à l'heure du rendez-vous si elle arrive avant
         reponse_avant=None if immediat else min(maintenant + reglages.RESERVATION_REPONSE_DELAI, debut),
         cree_le=maintenant, statut_change_le=maintenant,
+        risques_acceptes_le=maintenant if particuliers.est_particulier(prestataire) else None,
     )
     db.add(rdv)
     db.flush()

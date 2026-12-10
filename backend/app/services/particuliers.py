@@ -2,7 +2,7 @@
 Règles : .doc/regles-metier/RM-PRESTATAIRES.md § « Limites d'un prestataire sans SIRET » (validé par Raphael le
 09/10/2026) et RM-METIERS-SANS-SIRET.md. Dès que le SIRET est vérifié, aucune de ces limites ne s'applique.
 
-1. Métiers interdits sans SIRET (METIER.siret_obligatoire).
+1. Métiers « diplome » sous cadenas sans diplôme attesté (METIER.acces_sans_siret, 10/12/2026).
 2. 100 € au plus par proposition.
 3. (Retirée le 25/11/2026 par Raphael : il n'y a plus de limite de 2 rendez-vous par mois.)
 4. 2 000 € de rendez-vous qui ont eu lieu sur les 12 derniers mois ; atteints : ses propositions en attente sont
@@ -46,46 +46,50 @@ def est_particulier(prestataire: Prestataire) -> bool:
 
 # ---------- Règle 1 : les métiers ----------
 
-# Équivalent autorisé sans SIRET d'un métier qui en demande un (demande de Raphael du 25/11/2026 : « pour plombier ca
-# serai bricoleur » ; choix « A » : proposé à la place, il ne voit jamais les demandes du métier interdit).
-# Codes de metiers.json. Un métier absent d'ici n'a pas d'équivalent (santé, conduite, coiffure… : diplôme ou
-# assurance obligatoire). Liste choisie par Claude, à relire par Raphael et par l'avocat (RM-METIERS-SANS-SIRET.md).
-EQUIVALENTS_SANS_SIRET = {
-    "plombier": "multiservices", "electricien": "multiservices", "peintre": "multiservices",
-    "plaquiste": "multiservices", "carreleur": "multiservices", "poseur-sols": "multiservices",
-    "storiste": "multiservices", "cloture": "multiservices",
-    "menuisier": "montage-meubles", "cuisiniste": "montage-meubles",
-    "paysagiste": "jardinier", "elagueur": "taille-haies",
-    "demenageur": "debarras", "coursier": "courses", "aide-domicile": "courses",
-    "assistante-maternelle": "garde-enfants", "educateur-canin": "promeneur-chiens",
-    "chef-domicile": "cours-cuisine", "traiteur": "cours-cuisine", "patissier-evenements": "cours-cuisine",
-    "maquillage": "relooking", "comptable": "secretariat",
-}
-
-
-def equivalent_sans_siret(db: Session, metier: Metier) -> Metier | None:
-    """Le métier à choisir à la place, sans SIRET. Ex. « Plombier » → « Homme toutes mains / Multiservices » ;
-    « Infirmier » → None (pas d'équivalent) ; « Jardinier » → None (déjà autorisé)."""
-    code = EQUIVALENTS_SANS_SIRET.get(metier.code) if metier.siret_obligatoire else None
-    if code is None:
-        return None
-    return db.scalar(select(Metier).where(Metier.code == code, Metier.est_active.is_(True), Metier.siret_obligatoire.is_(False)))
+# Depuis le 10/12/2026 (idée de Raphael, RM-METIERS-SANS-SIRET.md) : sans SIRET, tous les métiers sont ouverts, sauf
+# ceux « diplome » tant qu'il n'a pas attesté son diplôme (services/diplomes.py). Les métiers « petits_travaux » se
+# montrent avec leur précision : « Plombier (petits dépannages) ». Le classement vient de donnees/metiers.json.
 
 
 def metier_interdit(db: Session, prestataire: Prestataire, metier_id: int) -> str | None:
-    """La raison si ce métier demande un SIRET qu'il n'a pas ; None s'il peut l'exercer.
-    Ex. Karim sans SIRET, « Plombier » → « Plombier demande un SIRET. Sans SIRET, choisissez plutôt « Homme toutes
-    mains / Multiservices »… » ; Emma, « Promeneur de chiens » → None."""
+    """La raison s'il ne peut pas exercer ce métier ; None s'il peut.
+    Ex. Sarah sans SIRET, « Coiffeur / Coiffeuse », sans diplôme → « … demande un diplôme : ajoutez-le… » ;
+    Karim sans SIRET, « Plombier » → None (petits dépannages) ; Emma, « Promeneur de chiens » → None."""
     if not est_particulier(prestataire):
         return None
     metier = db.get_one(Metier, metier_id)
-    if not metier.siret_obligatoire:
+    if metier.acces_sans_siret != "diplome":
         return None
-    equivalent = equivalent_sans_siret(db, metier)
-    if equivalent is None:
-        return f"« {metier.nom} » demande un SIRET : {CREER}."
-    return (f"« {metier.nom} » demande un SIRET. Sans SIRET, choisissez plutôt « {equivalent.nom} » dans « Mon profil », "
-            f"ou {CREER}.")
+    from app.services import diplomes  # ici : évite une boucle d'imports
+    if diplomes.en_cours(db, prestataire, metier_id) is not None:
+        return None
+    return (f"« {metier.nom} » demande un diplôme : ajoutez-le dans « Mon profil › Mes diplômes » "
+            f"(sur l'honneur), ou {CREER}.")
+
+
+def nom_non_pro(metier: Metier) -> str:
+    """Le nom de ce métier chez un prestataire sans SIRET. Ex. « Plombier (petits dépannages) »,
+    « Coiffeur / Coiffeuse (diplômé) », « Jardinier » (métier libre : le nom seul)."""
+    if metier.acces_sans_siret == "libre":
+        return metier.nom
+    if metier.acces_sans_siret == "petits_travaux" and metier.precision_non_pro:
+        return f"{metier.nom} ({metier.precision_non_pro})"
+    return f"{metier.nom} (diplômé)"
+
+
+def nom_du_metier(prestataire: Prestataire, metier: Metier) -> str:
+    """Le nom montré aux clients : le nom seul pour un professionnel (SIRET vérifié), sinon `nom_non_pro`."""
+    return nom_non_pro(metier) if est_particulier(prestataire) else metier.nom
+
+
+CASE_CLIENT = ("J'ai compris que {nom} n'est pas un professionnel : pas de facture, pas de garantie, pas d'assurance "
+               "professionnelle. Je le choisis en connaissance de cause, et rafals n'est pas responsable de la prestation.")
+
+
+def exiger_case_du_client(prestataire: Prestataire, risques_acceptes: bool) -> None:
+    """Avant d'accepter une proposition ou de réserver un prestataire sans SIRET : la case est obligatoire."""
+    if est_particulier(prestataire) and not risques_acceptes:
+        raise ErreurRegle(f"Cochez la case : « {CASE_CLIENT.format(nom=prestataire.nom_affiche)} »")
 
 
 # ---------- Règle 7 : l'adresse et la case ----------

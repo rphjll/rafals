@@ -60,6 +60,7 @@ class MetierAvecPrix(BaseModel):
     nom: str
     prix_centimes: int | None = None
     reservable: bool = False  # [Réserver] possible pour ce métier (page publique, réservation directe du 26/11/2026)
+    diplome_id: int | None = None  # diplôme attesté sur l'honneur (sans SIRET) : [Signaler un faux diplôme] (10/12/2026)
 
 
 class PrixHeure(BaseModel):

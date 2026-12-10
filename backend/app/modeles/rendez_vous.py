@@ -42,4 +42,5 @@ class RendezVous(Base):
     absence_decide_par_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("compte.id"))
     absence_decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paye_direct_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    risques_acceptes_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # schema_v54 : case du client
     paye_direct_moyen: Mapped[str | None] = mapped_column(Text)

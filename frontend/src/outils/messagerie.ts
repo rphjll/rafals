@@ -75,6 +75,7 @@ export interface PropositionVisible {
   rendez_vous_id: number | null
   /** Prestataire sans SIRET vérifié : étiquette « Particulier, non professionnel » et avertissement avant d'accepter */
   particulier: boolean
+  case_client: string | null // sans SIRET : la case à cocher avant d'accepter (10/12/2026)
 }
 
 export const DUREES = [30, 45, 60, 90, 120, 180, 240].map((minutes) => ({ valeur: minutes, texte: duree(minutes) }))

@@ -174,5 +174,37 @@
     "redacteur", "relooking", "reparation-electromenager", "reparation-telephone", "repassage", "retouches",
     "secretariat", "soutien-scolaire", "taille-haies", "toiletteur", "traducteur", "videaste",
     "vitres", "wedding-planner"
-  ]
+  ],
+  "_petits_travaux": "Métiers qui demandent un SIRET mais qu'un prestataire sans SIRET peut quand même exercer en « petits travaux » (décision de Raphael du 10/12/2026, RM-METIERS-SANS-SIRET.md) : code → texte entre parenthèses, ex. « Plombier (petits dépannages) ». Tout autre métier qui demande un SIRET demande, sans SIRET, un diplôme attesté sur l'honneur (cadenas).",
+  "petits_travaux": {
+    "plombier": "petits dépannages",
+    "electricien": "petits travaux",
+    "peintre": "petits travaux de peinture",
+    "plaquiste": "petits travaux",
+    "carreleur": "petits travaux",
+    "poseur-sols": "petits travaux",
+    "storiste": "petits dépannages",
+    "cloture": "petits travaux",
+    "menuisier": "petits travaux",
+    "cuisiniste": "montage de meubles",
+    "paysagiste": "entretien de jardin",
+    "elagueur": "petite taille",
+    "demenageur": "aide au déménagement",
+    "coursier": "à pied ou à vélo",
+    "aide-domicile": "courses et compagnie",
+    "educateur-canin": "promenades et jeux",
+    "chef-domicile": "cuisine maison",
+    "traiteur": "plats maison",
+    "patissier-evenements": "pâtisserie maison",
+    "maquillage": "conseils maquillage",
+    "comptable": "aide administrative",
+    "architecte-interieur": "conseils déco",
+    "antenniste": "réglage d'antenne",
+    "pisciniste": "entretien de piscine",
+    "vitrier": "petites réparations",
+    "mecanicien": "petit entretien",
+    "moto": "petit entretien",
+    "velo": "petites réparations",
+    "autre": "petits services"
+  }
 }

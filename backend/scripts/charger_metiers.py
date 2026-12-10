@@ -25,6 +25,15 @@ FICHIER = Path(__file__).resolve().parent.parent / "app" / "donnees" / "metiers.
 def charger(db: Session) -> tuple[int, int]:
     donnees = json.loads(FICHIER.read_text(encoding="utf-8"))
     sans_siret = set(donnees.get("sans_siret", []))
+    petits_travaux: dict[str, str] = donnees.get("petits_travaux", {})
+
+    def acces(code: str) -> tuple[str, str | None]:
+        """Sans SIRET (10/12/2026) : « libre », « petits_travaux » (avec son texte entre parenthèses) ou « diplome »."""
+        if code in sans_siret:
+            return "libre", None
+        if code in petits_travaux:
+            return "petits_travaux", petits_travaux[code]
+        return "diplome", None
     ajouts = 0
     total = 0
     for ordre, categorie_json in enumerate(donnees["categories"], start=1):
@@ -40,11 +49,13 @@ def charger(db: Session) -> tuple[int, int]:
             metier = db.scalar(select(Metier).where(Metier.code == code))
             if metier is None:
                 db.add(Metier(categorie_id=categorie.id, code=code, nom=nom, mots_cles=mots_cles,
-                              siret_obligatoire=code not in sans_siret))
+                              siret_obligatoire=code not in sans_siret, acces_sans_siret=acces(code)[0],
+                              precision_non_pro=acces(code)[1]))
                 ajouts += 1
             else:
                 metier.categorie_id, metier.nom, metier.mots_cles = categorie.id, nom, mots_cles
                 metier.siret_obligatoire = code not in sans_siret
+                metier.acces_sans_siret, metier.precision_non_pro = acces(code)
             total += 1
     return ajouts, total
 

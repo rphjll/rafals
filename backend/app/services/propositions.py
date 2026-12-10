@@ -474,7 +474,8 @@ def modes_de_paiement(proposition: Proposition, prestataire: Prestataire) -> lis
     return [mode for mode, oui in (("carte", carte), ("especes", especes)) if oui]
 
 
-def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: str, maintenant: datetime) -> RendezVous:
+def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: str, maintenant: datetime,
+             risques_acceptes: bool = False) -> RendezVous:
     """[Accepter 35 € · samedi à 10 h 00] : un rendez-vous confirmé est créé, la demande devient « pourvue », les autres
     prestataires lisent « Marie D. a choisi un autre prestataire ». Par carte : le paiement se fait juste après
     (30 minutes), comme pour une réservation."""
@@ -500,6 +501,7 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
         raise ErreurRegle(f"{prestataire.nom_affiche} ne peut plus tenir cette proposition (son profil a changé) : "
                           "demandez-lui d'en faire une nouvelle.") from None
     particuliers.verifier_acceptation(db, prestataire, proposition, maintenant)
+    particuliers.exiger_case_du_client(prestataire, risques_acceptes)  # non pro : la case du client (10/12/2026)
     # La cliente n'a pas déjà un rendez-vous à cette heure-là avec quelqu'un d'autre
     if db.scalar(select(RendezVous.id).where(
             RendezVous.client_id == client.id, RendezVous.statut.in_(communs.ACTIFS),
@@ -534,6 +536,7 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
         prix_centimes=proposition.prix_centimes, heures=None, lieu=proposition.lieu, adresse_ligne=ligne,
         adresse_complement=complement, code_postal=code_postal, mode_paiement=mode_paiement, statut="confirme",
         cree_le=maintenant, statut_change_le=maintenant,
+        risques_acceptes_le=maintenant if particuliers.est_particulier(prestataire) else None,
     )
     db.add(rdv)
     _changer(proposition, "acceptee", maintenant)

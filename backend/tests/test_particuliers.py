@@ -25,7 +25,7 @@ def a(jours: int, heure: int = 10) -> datetime:
 @pytest.fixture
 def metiers(client) -> dict[str, int]:
     """Deux métiers autorisés sans SIRET, un métier qui en demande un."""
-    return {nom: id_metier(client, nom) for nom in ("Promeneur de chiens", "Jardinier", "Plombier")}
+    return {nom: id_metier(client, nom) for nom in ("Promeneur de chiens", "Jardinier", "Plombier", "Coiffeur / Coiffeuse")}
 
 
 @pytest.fixture
@@ -79,7 +79,7 @@ def proposer(prestataire, cliente, debut: datetime, prix: int = 1500):
 
 
 def accepter(cliente, proposition_id: int):
-    return cliente.client.post(f"/api/propositions/{proposition_id}/accepter", json={"mode_paiement": "especes"})
+    return cliente.client.post(f"/api/propositions/{proposition_id}/accepter", json={"mode_paiement": "especes", "risques_acceptes": True})
 
 
 def rendez_vous_passe(base: Session, rdv_id: int, il_y_a_jours: int) -> None:
@@ -114,52 +114,50 @@ def test_un_metier_ajoute_plus_tard_demande_un_siret(base: Session) -> None:
     assert obligatoire is True
 
 
-def test_sans_siret_pas_de_reponse_a_un_metier_interdit(fabrique_emma, fabrique_demande, base: Session) -> None:
-    emma = fabrique_emma()
+def test_sans_siret_pas_de_reponse_a_un_metier_a_diplome(fabrique_emma, fabrique_sarah, fabrique_demande, base: Session) -> None:
+    """10/12/2026 : Emma répond à « Plombier » (petits dépannages) ; Sarah pas à « Coiffeur » sans son diplôme."""
+    emma, sarah = fabrique_emma(), fabrique_sarah()
     chien, fuite = fabrique_demande(), fabrique_demande("Plombier", "Fuite sous l'évier")
+    coupe = fabrique_demande("Coiffeur / Coiffeuse", "Coupe à domicile")
 
-    carte_chien, carte_fuite = sur_l_accueil(emma.client, chien.demande), sur_l_accueil(emma.client, fuite.demande)
-    refus = repondre(emma, fuite.demande)
+    carte_coupe = sur_l_accueil(sarah.client, coupe.demande)
+    refus = repondre(sarah, coupe.demande)
 
-    assert carte_chien["peut_repondre"] is True and carte_chien["raison_verrou"] is None
-    assert carte_fuite["peut_repondre"] is False and "« Plombier » demande un SIRET" in carte_fuite["raison_verrou"]
-    assert refus.status_code == 403 and "demande un SIRET" in refus.json()["detail"]
-    assert repondre(emma, chien.demande).status_code == 201
-    # Les deux restent dans « Demandes près de chez moi » : la fuite avec son bouton verrouillé
-    pres = {d["id"]: d for d in emma.client.get("/api/moi/prestataire/demandes").json()}
-    assert chien.demande in pres and pres[fuite.demande]["raison_verrou"]
+    assert sur_l_accueil(emma.client, chien.demande)["peut_repondre"] is True
+    assert sur_l_accueil(emma.client, fuite.demande)["peut_repondre"] is True
+    assert carte_coupe["peut_repondre"] is False and "« Coiffeur / Coiffeuse » demande un diplôme" in carte_coupe["raison_verrou"]
+    assert "Mon profil › Mes diplômes" in carte_coupe["raison_verrou"]
+    assert refus.status_code == 403 and "demande un diplôme" in refus.json()["detail"]
+    assert repondre(emma, fuite.demande).status_code == 201
     # SIRET vérifié : plus aucune limite
-    siret_verifie(base, emma)
-    assert sur_l_accueil(emma.client, fuite.demande)["peut_repondre"] is True and repondre(emma, fuite.demande).status_code == 201
+    siret_verifie(base, sarah)
+    assert sur_l_accueil(sarah.client, coupe.demande)["peut_repondre"] is True and repondre(sarah, coupe.demande).status_code == 201
 
 
-# ---------- Règle 1 bis : le métier à prendre à la place (25/11/2026) ----------
+# ---------- Règle 1 bis : le nom montré sans SIRET (10/12/2026) ----------
 
 
-def test_chaque_equivalent_existe_et_est_autorise_sans_siret(base: Session) -> None:
-    """Liste lue dans le code : chaque métier interdit a un équivalent qui existe, est actif et autorisé sans SIRET."""
-    metiers = {code: (oblige, actif) for code, oblige, actif in base.execute(text("SELECT code, siret_obligatoire, est_active FROM metier"))}
-    for interdit, equivalent in particuliers.EQUIVALENTS_SANS_SIRET.items():
-        assert metiers[interdit][0] is True, interdit
-        assert metiers[equivalent] == (False, True), equivalent
+def test_chaque_metier_a_siret_a_un_acces_sans_siret(base: Session) -> None:
+    """Liste lue dans la base : un métier libre ne demande pas de SIRET ; un métier « petits travaux » a sa précision."""
+    lignes = base.execute(text("SELECT code, siret_obligatoire, acces_sans_siret, precision_non_pro FROM metier")).all()
+    for code, oblige, acces, precision in lignes:
+        if code.startswith("zztest"):
+            continue
+        assert (acces == "libre") == (not oblige), code
+        assert (acces == "petits_travaux") == bool(precision), code
 
 
-def test_plombier_propose_homme_toutes_mains(client, metiers, fabrique_emma, fabrique_demande) -> None:
+def test_nom_non_pro_coherent(client, metiers) -> None:
     infirmier = id_metier(client, "Infirmier / Infirmière")
 
     plombier = client.get(f"/api/metiers/{metiers['Plombier']}/sans-siret").json()
-    sans_equivalent = client.get(f"/api/metiers/{infirmier}/sans-siret").json()
-    autorise = client.get(f"/api/metiers/{metiers['Jardinier']}/sans-siret").json()
+    soin = client.get(f"/api/metiers/{infirmier}/sans-siret").json()
+    jardin = client.get(f"/api/metiers/{metiers['Jardinier']}/sans-siret").json()
 
-    assert plombier["siret_obligatoire"] is True and plombier["equivalent"]["nom"] == "Homme toutes mains / Multiservices"
-    assert sans_equivalent == {"siret_obligatoire": True, "equivalent": None}
-    assert autorise == {"siret_obligatoire": False, "equivalent": None}
+    assert plombier == {"siret_obligatoire": True, "acces": "petits_travaux", "nom_non_pro": "Plombier (petits dépannages)"}
+    assert soin == {"siret_obligatoire": True, "acces": "diplome", "nom_non_pro": "Infirmier / Infirmière (diplômé)"}
+    assert jardin == {"siret_obligatoire": False, "acces": "libre", "nom_non_pro": "Jardinier"}
     assert client.get("/api/metiers/999999999/sans-siret").status_code == 404
-    # Le bouton [Répondre] verrouillé le dit aussi ; la demande « Plombier » reste fermée à Emma
-    emma, fuite = fabrique_emma(), fabrique_demande("Plombier", "Fuite sous l'évier")
-    raison = sur_l_accueil(emma.client, fuite.demande)["raison_verrou"]
-    assert "choisissez plutôt « Homme toutes mains / Multiservices » dans « Mon profil »" in raison
-    assert repondre(emma, fuite.demande).status_code == 403
 
 
 # ---------- Règle 7 : l'adresse et la case ----------
@@ -287,3 +285,107 @@ def test_avec_un_siret_verifie_aucune_limite(fabrique_emma, fabrique_demande, ba
     assert limites(emma)["particulier"] is False
     assert proposition.status_code == 201 and proposition.json()["particulier"] is False
     assert accepter(fuite, proposition.json()["id"]).status_code == 201
+
+
+# ---------- Diplôme sur l'honneur et case du client (10/12/2026) ----------
+
+PDF = b"%PDF-1.4 zztest diplome"
+
+
+@pytest.fixture
+def fabrique_sarah(fabrique_compte, client, metiers):
+    """Sarah, sans SIRET : promeneuse de chiens (principal) et coiffeuse (secondaire, demande un diplôme)."""
+
+    def fabriquer():
+        compte = fabrique_compte()
+        reponse = devenir(compte, {
+            "nom_affiche": "Sarah Martin", "metier_principal_id": metiers["Promeneur de chiens"],
+            "commune_id": id_commune(client, "33600", "Pessac"), "distance_km": 15,
+            "metiers_secondaires": [metiers["Coiffeur / Coiffeuse"]],
+        })
+        assert reponse.status_code == 201, reponse.text
+        preparer(compte, client)
+        return compte
+
+    return fabriquer
+
+
+def ajouter_diplome(compte, metier_id: int, atteste: bool = True, contenu: bytes = PDF, type_mime: str = "application/pdf"):
+    return compte.client.post("/api/moi/prestataire/diplomes", data={"metier_id": str(metier_id), "atteste": str(atteste).lower()},
+                              files={"fichier": ("diplome.pdf", contenu, type_mime)})
+
+
+def test_diplome_sur_l_honneur_leve_le_cadenas(fabrique_sarah, fabrique_demande, metiers, client) -> None:
+    sarah, coupe = fabrique_sarah(), fabrique_demande("Coiffeur / Coiffeuse", "Coupe à domicile")
+    coiffeur = metiers["Coiffeur / Coiffeuse"]
+
+    avant = sarah.client.get("/api/moi/prestataire/diplomes").json()
+    sans_case = ajouter_diplome(sarah, coiffeur, atteste=False)
+    mauvais_fichier = ajouter_diplome(sarah, coiffeur, contenu=b"zztest", type_mime="text/plain")
+    pas_son_metier = ajouter_diplome(sarah, metiers["Plombier"])
+    ajoute = ajouter_diplome(sarah, coiffeur)
+    deux_fois = ajouter_diplome(sarah, coiffeur)
+
+    assert "J'atteste avoir ce diplôme" in avant["attestation"]
+    assert avant["metiers"] == [{"metier_id": coiffeur, "nom": "Coiffeur / Coiffeuse", "diplome_id": None, "atteste_le": None, "bloque": False}]
+    assert sans_case.status_code == 400 and mauvais_fichier.status_code == 400 and pas_son_metier.status_code == 404
+    assert ajoute.status_code == 201, ajoute.text
+    diplome = ajoute.json()["metiers"][0]["diplome_id"]
+    assert diplome is not None and deux_fois.status_code in (400, 409)
+    # Le cadenas s'en va : elle répond, et sa page montre « Coiffeur / Coiffeuse (diplômé) » avec le bouton de signalement
+    assert sur_l_accueil(sarah.client, coupe.demande)["peut_repondre"] is True
+    prestataire_id = sarah.client.get("/api/moi/prestataire").json()["id"]
+    page = client.get(f"/api/prestataires/{prestataire_id}").json()
+    noms = {m["nom"]: m["diplome_id"] for m in page["metiers"]}
+    assert noms == {"Promeneur de chiens": None, "Coiffeur / Coiffeuse (diplômé)": diplome}
+    assert "pas un professionnel" in page["case_client"]
+    # Elle le retire : le cadenas revient
+    assert sarah.client.post(f"/api/moi/prestataire/diplomes/{diplome}/retirer").status_code == 200
+    assert sur_l_accueil(sarah.client, coupe.demande)["peut_repondre"] is False
+
+
+def test_trois_signalements_retirent_le_diplome(fabrique_sarah, fabrique_demande, fabrique_compte, metiers, base: Session) -> None:
+    sarah = fabrique_sarah()
+    coiffeur = metiers["Coiffeur / Coiffeuse"]
+    diplome = ajouter_diplome(sarah, coiffeur).json()["metiers"][0]["diplome_id"]
+    clientes = []
+    for jour in (3, 4, 5):
+        cliente = fabrique_demande("Coiffeur / Coiffeuse", "Coupe à domicile")
+        proposition = proposer(sarah, cliente, a(jour))
+        assert proposition.status_code == 201, proposition.text
+        assert accepter(cliente, proposition.json()["id"]).status_code in (200, 201)
+        clientes.append(cliente)
+    inconnue = fabrique_compte()
+
+    sans_rdv = inconnue.client.post(f"/api/diplomes/{diplome}/signaler")
+    premier = clientes[0].client.post(f"/api/diplomes/{diplome}/signaler")
+    encore = clientes[0].client.post(f"/api/diplomes/{diplome}/signaler")
+    deuxieme = clientes[1].client.post(f"/api/diplomes/{diplome}/signaler")
+    troisieme = clientes[2].client.post(f"/api/diplomes/{diplome}/signaler")
+
+    assert sans_rdv.status_code == 403 and encore.status_code == 409
+    assert premier.json() == {"signale": True, "retire": False} and deuxieme.json()["retire"] is False
+    assert troisieme.json() == {"signale": True, "retire": True}
+    mes = sarah.client.get("/api/moi/prestataire/diplomes").json()["metiers"][0]
+    assert mes["diplome_id"] is None and mes["bloque"] is True
+    assert ajouter_diplome(sarah, coiffeur).status_code in (400, 403)
+    retraits = base.execute(text("SELECT count(*) FROM journal_action WHERE action = 'diplome_retire_signalements' AND ligne_id = :d"),
+                            {"d": diplome}).scalar_one()
+    assert retraits == 1
+
+
+def test_le_client_coche_la_case_avant_d_accepter(fabrique_emma, fabrique_demande, base: Session) -> None:
+    emma, fuite = fabrique_emma(), fabrique_demande("Plombier", "Fuite sous l'évier")
+    proposition = proposer(emma, fuite, a(3))
+    assert proposition.status_code == 201, proposition.text
+    vue = proposition.json()
+
+    sans_case = fuite.client.post(f"/api/propositions/{vue['id']}/accepter", json={"mode_paiement": "especes"})
+    avec_case = accepter(fuite, vue["id"])
+
+    assert vue["metier"] == "Plombier (petits dépannages)" and "Emma Leroy n'est pas un professionnel" in vue["case_client"]
+    assert sans_case.status_code == 400 and "Cochez la case" in sans_case.json()["detail"]
+    assert avec_case.status_code in (200, 201), avec_case.text
+    coche = base.execute(text("SELECT risques_acceptes_le FROM rendez_vous WHERE id = :id"),
+                         {"id": avec_case.json()["rendez_vous_id"]}).scalar_one()
+    assert coche is not None

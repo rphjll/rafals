@@ -110,3 +110,6 @@ Sous le nom, en haut du fil : « 4,8 ★ · 6 avis » et le lien « Voir les avi
 - Plus de texte libre ni de photos envoyés par les utilisateurs : la Messagerie ne contient que les étapes de la demande et de la réservation, avec des messages préprogrammés (contenu À ÉTUDIER avec Claude) (`RM-MESSAGERIE.md`, 03/12/2026).
 - Deux onglets : « Messagerie » et « Notifications » (`RM-NOTIFICATIONS.md`).
 - Le champ de saisie, l'envoi de photos et « Supprimer un message » (DÉJÀ DÉVELOPPÉS) deviennent sans objet : à retirer par un futur lot.
+
+## Case du client avant d'accepter un non-pro (10/12/2026)
+Dans « Confirmer le rendez-vous », si le prestataire n'a pas de SIRET vérifié : la case « J'ai compris que Emma Leroy n'est pas un professionnel : pas de facture, pas de garantie, pas d'assurance professionnelle. Je le choisis en connaissance de cause, et rafals n'est pas responsable de la prestation. », au-dessus du choix du paiement. Tant qu'elle n'est pas cochée, le bouton [Accepter 15,00 € · …] est grisé avec 🔒 « Cochez d'abord la case. ». Le métier de la proposition s'affiche avec sa parenthèse : « Plombier (petits dépannages) » (`messagerie/CarteProposition.vue`, règle `RM-METIERS-SANS-SIRET.md`).

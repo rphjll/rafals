@@ -9,6 +9,7 @@ import PastillesComportement from '../components/avis/PastillesComportement.vue'
 import FenetreDemandeDevis from '../components/devis/FenetreDemandeDevis.vue'
 import BoutonAbonnement from '../components/prestataire/BoutonAbonnement.vue'
 import PastilleReservation from '../components/prestataire/PastilleReservation.vue'
+import SignalerDiplome from '../components/prestataire/SignalerDiplome.vue'
 import FenetreReserver from '../components/rendez-vous/FenetreReserver.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
@@ -196,6 +197,11 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
       <p class="pp-pied doux petit">
         <AppIcone nom="bouclier" />Le téléphone et l’adresse sont donnés après une réservation.
         <BoutonSignaler v-if="!monProfil" :prestataire-id="prestataire.id" :nom-prestataire="prestataire.nom_affiche" />
+      </p>
+      <p v-if="compte && !monProfil && prestataire.metiers.some((m) => m.diplome_id)" class="pp-pied doux petit">
+        <template v-for="m in prestataire.metiers" :key="m.id">
+          <SignalerDiplome v-if="m.diplome_id" :diplome-id="m.diplome_id" :metier="m.nom" :nom-prestataire="prestataire.nom_affiche" />
+        </template>
       </p>
       <FenetreDemandeDevis :prestataire="prestataire" :ouverte="devisOuvert" @fermer="devisOuvert = false" @envoyee="devisEnvoye" />
       <FenetreReserver v-if="reservable" :prestataire="prestataire" :prenom="prenom" :ouverte="reserverOuvert" @fermer="reserverOuvert = false" />

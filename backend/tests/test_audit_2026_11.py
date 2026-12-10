@@ -61,7 +61,7 @@ def proposer(prestataire, conversation_id: int, client, metier: str, **modifs):
 
 
 def accepter(cliente, proposition_id: int):
-    return cliente.client.post(f"/api/propositions/{proposition_id}/accepter", json={"mode_paiement": "especes"})
+    return cliente.client.post(f"/api/propositions/{proposition_id}/accepter", json={"mode_paiement": "especes", "risques_acceptes": True})
 
 
 def devis_envoye(cliente, macon) -> int:
@@ -215,7 +215,8 @@ def test_a8_un_siret_pour_un_seul_profil(fabrique, fabrique_compte, client, repe
 
 @pytest.mark.limites_particulier
 def test_b1_sans_siret_pas_montre_sous_un_metier_qui_en_demande_un(fabrique, client, base: Session) -> None:
-    karim = fabrique("Plombier", metiers_secondaires=[id_metier(client, "Montage de meubles")])
+    """Depuis le 10/12/2026 : seul un métier à diplôme sans diplôme attesté le cache (RM-METIERS-SANS-SIRET.md)."""
+    karim = fabrique("Coiffeur / Coiffeuse", metiers_secondaires=[id_metier(client, "Montage de meubles")])
     pessac = id_commune(client, "33600", "Pessac")
 
     def trouve(metier: str) -> bool:
@@ -227,10 +228,10 @@ def test_b1_sans_siret_pas_montre_sous_un_metier_qui_en_demande_un(fabrique, cli
             page, pages = page + 1, reponse["pages"]
         return False
 
-    assert not trouve("Plombier") and trouve("Montage de meubles")
+    assert not trouve("Coiffeur / Coiffeuse") and trouve("Montage de meubles")
     assert [m["nom"] for m in client.get(f"/api/prestataires/{karim.pid}").json()["metiers"]] == ["Montage de meubles"]
     siret_verifie(base, karim)
-    assert trouve("Plombier")
+    assert trouve("Coiffeur / Coiffeuse")
 
 
 def test_b2_metier_desactive_le_profil_se_modifie_encore(fabrique, fabrique_compte, client) -> None:

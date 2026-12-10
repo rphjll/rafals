@@ -63,3 +63,7 @@ Sous la présentation, un bouton principal **[Écrire à Karim]** (le prénom du
 - Avis en fils de réponses, sans « Signaler » ; pastilles positives ; réduction avec prix barré.
 - Une fiche par établissement pour une entreprise à plusieurs agences.
 - [Écrire à …] (conversation libre) remplacé par une demande directe : forme À ÉTUDIER.
+
+## Métiers d'un non-pro et faux diplôme (10/12/2026)
+- Sans SIRET vérifié, chaque métier s'affiche avec sa parenthèse : « Plombier (petits dépannages) », « Coiffeur / Coiffeuse (diplômé) » ; un métier libre garde son nom seul (« Jardinier »). Même chose sur les cartes de « Trouver ».
+- Pour un client connecté, sous le pied de page : [Signaler un faux diplôme : Coiffeur / Coiffeuse (diplômé)] pour chaque métier à diplôme. Fenêtre « Signaler un faux diplôme » : « Vous pensez que Sarah Martin n'a pas le diplôme de « … » ? Après 3 clients qui le signalent, son diplôme est retiré. » [Annuler] [Signaler] → « Merci : votre signalement est enregistré. » Sans rendez-vous avec lui : « Seul un client qui a eu un rendez-vous avec ce prestataire peut signaler son diplôme. » (`prestataire/SignalerDiplome.vue`).

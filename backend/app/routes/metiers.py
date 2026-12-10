@@ -98,10 +98,11 @@ def dossiers(db: Base) -> list[Dossier]:
 
 
 class SansSiret(BaseModel):
-    """Ce métier demande-t-il un SIRET, et lequel choisir à la place sans SIRET (RM-METIERS-SANS-SIRET.md, 25/11/2026)."""
+    """Ce que devient ce métier sans SIRET (RM-METIERS-SANS-SIRET.md, 10/12/2026)."""
 
     siret_obligatoire: bool
-    equivalent: MetierVisible | None  # ex. Plombier → Homme toutes mains / Multiservices ; Infirmier → aucun
+    acces: str  # « libre », « petits_travaux » ou « diplome »
+    nom_non_pro: str  # ex. « Plombier (petits dépannages) », « Coiffeur / Coiffeuse (diplômé) », « Jardinier »
 
 
 @routeur.get("/metiers/{metier_id}/sans-siret")
@@ -109,12 +110,8 @@ def sans_siret(metier_id: int, db: Base) -> SansSiret:
     metier = db.get(Metier, metier_id)
     if metier is None:
         raise ErreurRegle("Ce métier n'existe pas.", 404)
-    equivalent = particuliers.equivalent_sans_siret(db, metier)
-    visible = None
-    if equivalent is not None:
-        visible = MetierVisible(id=equivalent.id, code=equivalent.code, nom=equivalent.nom,
-                                categorie=db.get_one(CategorieMetier, equivalent.categorie_id).nom)
-    return SansSiret(siret_obligatoire=metier.siret_obligatoire, equivalent=visible)
+    return SansSiret(siret_obligatoire=metier.siret_obligatoire, acces=metier.acces_sans_siret,
+                     nom_non_pro=particuliers.nom_non_pro(metier))
 
 
 # ---------- Personne connectée ----------

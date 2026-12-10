@@ -53,7 +53,7 @@ def reserver(compte, prestataire, debut: str, *, prix_centimes: int = 5000, dure
         "paiement_carte": mode_paiement == "carte", "paiement_especes": mode_paiement != "carte"})
     if proposition.status_code != 201:
         return proposition
-    accord = compte.client.post(f"/api/propositions/{proposition.json()['id']}/accepter", json={"mode_paiement": mode_paiement})
+    accord = compte.client.post(f"/api/propositions/{proposition.json()['id']}/accepter", json={"mode_paiement": mode_paiement, "risques_acceptes": True})
     if accord.status_code != 201:
         return accord
     rdv = next(r for r in compte.client.get("/api/moi/rendez-vous").json() if r["id"] == accord.json()["rendez_vous_id"])

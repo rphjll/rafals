@@ -73,3 +73,6 @@ Un rendez-vous créé quand le client accepte une proposition (`RM-DEMANDES.md`)
 
 ## Document du rendez-vous (lot 19.6, 09/12/2026)
 Sur chaque rendez-vous confirmé, à venir ou passé, côté prestataire (« Mon agenda › Rendez-vous ») et côté client (« Mes rendez-vous ») : bouton secondaire **[Facture (PDF)]** si le prestataire a un SIRET vérifié (facture faite dès la confirmation, « À régler » tant que rien n'est payé), sinon, **une fois payé seulement**, **[Reçu de paiement (PDF)]** (« Ce document n'est pas une facture », ni TVA ni numéro ; s'appelait « Récapitulatif » jusqu'au 10/12/2026). Ex. coupe chez Léa (SIRET) → [Facture (PDF)] ; promenade payée à Emma (sans SIRET) → [Reçu de paiement (PDF)]. [Payé…] (espèces, chèque, virement) existe aussi sans SIRET depuis le 10/12/2026 : la fenêtre dit « rafals prépare un reçu de paiement (ce n'est pas une facture). », puis « Paiement noté : le reçu de paiement est prêt. » Règles : `RM-FACTURES.md` § « Lot 19.6 ».
+
+## Case du client dans la fenêtre [Réserver] (10/12/2026)
+Prestataire sans SIRET vérifié : la même case que pour une proposition (« J'ai compris que … n'est pas un professionnel… ») s'affiche au-dessus du bouton. Le bouton [⚡ Réserver] / [Envoyer la demande] reste grisé avec 🔒 « Cochez d'abord la case. » tant qu'elle n'est pas cochée (`rendez-vous/FenetreReserver.vue`).

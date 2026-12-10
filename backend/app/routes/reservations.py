@@ -40,6 +40,7 @@ class Reservation(BaseModel):
     duree_minutes: int
     lieu: str
     mode_paiement: str
+    risques_acceptes: bool = False  # la case du client, obligatoire avec un prestataire sans SIRET (10/12/2026)
 
 
 class Reservee(BaseModel):

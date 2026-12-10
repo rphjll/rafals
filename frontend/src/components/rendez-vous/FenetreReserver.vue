@@ -13,6 +13,7 @@ import { DUREES, type Disponibilites, type Reservee, phraseReservation, texteDur
 import CarteAdresse from '../CarteAdresse.vue'
 import PastilleReservation from '../prestataire/PastilleReservation.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
+import AppCase from '../ui/AppCase.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 
@@ -30,6 +31,7 @@ const paiement = ref<'especes' | 'carte'>('especes')
 const chargement = ref(false)
 const envoi = ref(false)
 const erreur = ref('')
+const risquesAcceptes = ref(false) // sans SIRET : la case du client (10/12/2026)
 const reservee = ref<Reservee | null>(null)
 
 // À chaque ouverture : tout repart de zéro, sur son premier métier réservable
@@ -40,6 +42,7 @@ watch(
     reservee.value = null
     erreur.value = ''
     debut.value = null
+    risquesAcceptes.value = false
     metierId.value = reservables.value[0]?.id ?? null
     charger()
   },
@@ -97,6 +100,7 @@ async function reserver() {
   try {
     const r = await appelerServeur<Reservee>(`/api/prestataires/${props.prestataire.id}/reserver`, {
       metier_id: metierId.value, debut: debut.value, duree_minutes: duree.value, lieu: lieu.value, mode_paiement: paiement.value,
+      risques_acceptes: risquesAcceptes.value,
     })
     if (r.adresse_paiement) {
       window.location.href = r.adresse_paiement // page de paiement de Stripe ; retour sur « Mes rendez-vous »
@@ -207,6 +211,7 @@ const limite = computed(() => {
         <b>{{ euros(dispo.prix_centimes) }}</b>
       </div>
       <p v-if="chargement" class="doux petit">Recherche des créneaux libres…</p>
+      <AppCase v-if="prestataire.case_client && !reservee" v-model="risquesAcceptes" :texte="prestataire.case_client" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>
 
@@ -214,7 +219,12 @@ const limite = computed(() => {
       <AppBouton v-if="reservee" @click="emit('fermer'); $router.push('/rendez-vous')">Voir mes rendez-vous</AppBouton>
       <template v-else>
         <AppBouton variante="secondaire" @click="emit('fermer')">Annuler</AppBouton>
-        <AppBouton :occupe="envoi" :variante="debut ? 'principal' : 'verrouille'" raison-verrou="Choisissez d’abord une heure." @click="reserver">
+        <AppBouton
+          :occupe="envoi"
+          :variante="debut && (!prestataire.case_client || risquesAcceptes) ? 'principal' : 'verrouille'"
+          :raison-verrou="debut ? 'Cochez d’abord la case.' : 'Choisissez d’abord une heure.'"
+          @click="reserver"
+        >
           {{ dispo?.immediat ? '⚡ Réserver' : 'Envoyer la demande' }}
         </AppBouton>
       </template>

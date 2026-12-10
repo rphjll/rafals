@@ -9,6 +9,7 @@ import { appelerServeur } from '../api'
 import AvatarPrestataire from '../components/prestataire/AvatarPrestataire.vue'
 import FicheActivite from '../components/prestataire/FicheActivite.vue'
 import FormulaireProfil from '../components/prestataire/FormulaireProfil.vue'
+import MesDiplomes from '../components/prestataire/MesDiplomes.vue'
 import EnteteProfil from '../components/profil/EnteteProfil.vue'
 import LignesCompte from '../components/profil/LignesCompte.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
@@ -84,6 +85,7 @@ async function enregistre(nouveau: ProfilPrestataire) {
       <FicheActivite v-else :profil="profil" @maj="(p) => (profil = p)" @modifier="enModification = true">
         <template #compte><LignesCompte :compte="compte" prestataire /></template>
       </FicheActivite>
+      <MesDiplomes v-if="!enModification && profil.siret_statut !== 'verifie'" :key="profil.metiers_secondaires.length" />
       <RouterLink v-if="!enModification" class="retour" :to="`/prestataires/${profil.id}`" style="margin: 0 auto">Voir ma page publique <AppIcone nom="suite" /></RouterLink>
     </template>
 
