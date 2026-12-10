@@ -26,6 +26,8 @@ class ChiffresPrestataire(BaseModel):
     ailleurs_annee_centimes: int  # encaissé hors de rafals cette année, compté dans la barre de la TVA
     seuil_tva_centimes: int | None  # None : il facture déjà la TVA, pas de barre
     reste_avant_seuil_centimes: int | None
+    societe: bool = False  # SARL, SAS… reconnue par l'État (schema_v53)
+    tva_a_choisir: bool = False  # société qui n'a pas encore dit si elle facture la TVA : la question remplace la barre
 
 
 class ChiffresClient(BaseModel):
@@ -45,7 +47,9 @@ class Activite(BaseModel):
 def mon_activite(db: Base, compte: CompteConnecte) -> Activite:
     prestataire = service_prestataires.profil_de(db, compte)
     if prestataire is not None:
-        return Activite(prestataire=ChiffresPrestataire(**asdict(service.du_prestataire(db, prestataire, maintenant()))), client=None)
+        return Activite(prestataire=ChiffresPrestataire(**asdict(service.du_prestataire(db, prestataire, maintenant())),
+                                                        societe=demarches.est_societe(prestataire),
+                                                        tva_a_choisir=demarches.tva_a_choisir(prestataire)), client=None)
     return Activite(prestataire=None, client=ChiffresClient(**asdict(service.du_client(db, compte, maintenant()))))
 
 

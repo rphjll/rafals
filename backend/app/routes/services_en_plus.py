@@ -116,6 +116,7 @@ class Urssaf(BaseModel):
 class Demarches(BaseModel):
     annee: int
     siret_verifie: bool
+    societe: bool  # SARL, SAS… : pas de déclaration URSSAF par rafals, la page n'est qu'un récapitulatif
     facture_tva: bool  # le chiffre est alors hors taxe
     periodicite: str | None  # « mois », « trimestre », ou vide (pas de rappel)
     mois: list[PeriodeVisible]
@@ -142,7 +143,8 @@ def mes_demarches(db: Base, compte: CompteConnecte, annee: int | None = None) ->
     mandat = declarations_urssaf.mandat_en_cours(db, prestataire)
     periode = declarations_urssaf.a_declarer(db, prestataire, maintenant_)
     return Demarches(
-        annee=annee, siret_verifie=prestataire.siret_statut == "verifie", facture_tva=prestataire.facture_tva,
+        annee=annee, siret_verifie=prestataire.siret_statut == "verifie", societe=demarches.est_societe(prestataire),
+        facture_tva=prestataire.facture_tva,
         periodicite=prestataire.declaration_periodicite,
         mois=[visible(m, "mois") for m in mois], trimestres=[visible(t, "trimestre") for t in trimestres],
         urssaf=Urssaf(

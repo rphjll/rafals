@@ -28,3 +28,8 @@ Fichier : `frontend/src/components/demarches/DeclarerUrssaf.vue`, dans la carte 
 - **Période déclarée** : le bandeau orange « À déclarer… » devient un bandeau vert « 3e trimestre 2026 déclaré le 24/10/2026 : 1 450,00 €. Cotisations à payer à l'URSSAF : 307,40 €. » + « rafals a déclaré, il n'a pas payé… Pour corriger cette déclaration, passez aussi par le site de l'URSSAF. » ; dans le tableau, badge vert « déclaré : 1 450,00 € ».
 - **Refus de l'URSSAF** : bandeau rouge dans la fenêtre, puis dans la carte : « L'URSSAF n'a pas accepté la déclaration : « La période est déjà déclarée. » Rien n'a été envoyé. Vérifiez sur autoentrepreneur.urssaf.fr. » ; panne : « L'URSSAF ne répond pas : réessayez dans quelques minutes. Rien n'est envoyé deux fois. »
 - **Mode démonstration** (avant la mise en ligne) : bandeau orange « Mode démonstration : rafals n'est pas encore branché à l'URSSAF. Rien n'est envoyé ; déclarez aussi sur le site de l'URSSAF. » ; les cotisations sont « estimées par rafals ».
+
+## Société (SARL, SAS…), 10/12/2026
+- En-tête « Mes encaissements » / « Ce que votre société a encaissé, mois par mois, pour votre comptable. »
+- Partie « Récapitulatif » : encadré gris « Votre société déclare à l'URSSAF par votre comptable ou votre logiciel de paie : rafals ne peut pas le faire à votre place. », puis [Par mois | Par trimestre], [année], et le tableau Période · Encaissé · Factures (sans « À déclarer avant le » ni pastille d'état).
+- Pas de carte « Prochaine déclaration », pas de [Déclarer à l'URSSAF…], pas de partie « Rappels par mail ».

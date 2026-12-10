@@ -52,6 +52,7 @@ def donner_mandat(db: Session, compte: Compte, prestataire: Prestataire, *, nume
     """Ex. Léa écrit son numéro de sécurité sociale et coche la case : rafals le signale à l'URSSAF."""
     if prestataire.siret_statut != "verifie":
         raise ErreurRegle("Il faut un SIRET vérifié pour déclarer à l'URSSAF depuis rafals.")
+    demarches.exiger_auto_entreprise(prestataire)
     if mandat_en_cours(db, prestataire) is not None:
         raise ErreurRegle("Vous avez déjà donné votre accord.")
     numero = "".join(numero_secu.split()).upper()
@@ -131,6 +132,7 @@ def a_declarer(db: Session, prestataire: Prestataire, maintenant: datetime) -> A
 
 
 def _pret(db: Session, prestataire: Prestataire, ailleurs_centimes: int, maintenant: datetime) -> tuple[MandatUrssaf, ADeclarer, int]:
+    demarches.exiger_auto_entreprise(prestataire)
     mandat = mandat_en_cours(db, prestataire)
     if mandat is None:
         raise ErreurRegle("Donnez d'abord votre accord à rafals.")

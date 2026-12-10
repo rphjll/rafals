@@ -76,15 +76,27 @@ def _verifier_siret_libre(db: Session, siret: str | None, compte: Compte, sauf_i
                           "contactez l'administrateur de rafals.")
 
 
-def _controler_siret(siret: str | None, compte: Compte, maintenant: datetime) -> tuple[str, datetime | None]:
-    """Renvoie (état du SIRET, date de vérification). Un SIRET refusé par l'État n'est pas enregistré :
-    la personne voit tout de suite la raison. Service de l'État en panne : « à vérifier » (nouvel essai plus tard)."""
+def _controler_siret(siret: str | None, compte: Compte, maintenant: datetime) -> tuple[str, datetime | None, str | None]:
+    """Renvoie (état du SIRET, date de vérification, société ou auto-entreprise). Un SIRET refusé par l'État n'est pas
+    enregistré : la personne voit tout de suite la raison. Service de l'État en panne : « à vérifier » (nouvel essai plus tard)."""
     if siret is None:
-        return "absent", None
+        return "absent", None, None
     resultat = service_siret.verifier(siret, compte)
     if resultat.statut == "refuse":
         raise ErreurRegle(resultat.message)
-    return resultat.statut, (maintenant if resultat.statut == "verifie" else None)
+    return resultat.statut, (maintenant if resultat.statut == "verifie" else None), resultat.forme
+
+
+def noter_forme(db: Session, prestataire: Prestataire, forme: str | None, maintenant: datetime) -> None:
+    """Enregistre « société » ou « auto-entreprise ». Une société qui n'a pas encore dit si elle facture la TVA reçoit
+    une notification qui l'envoie à la question (« Mon activité »). Ex. « Plomberie Martin SARL » vérifiée → notification."""
+    from app.services import notifications  # ici : évite une boucle d'imports
+    avant = prestataire.forme_entreprise
+    prestataire.forme_entreprise = forme
+    if forme == "societe" and avant != "societe" and prestataire.tva_choisie_le is None:
+        notifications.prevenir(db, prestataire.compte_id, "Votre société facture-t-elle la TVA ?",
+                               "rafals a reconnu une société avec votre SIRET. Dites-nous si vous facturez la TVA : "
+                               "vos devis et factures l'indiqueront.", "/mon-activite", maintenant)
 
 
 def ajouter_siret(db: Session, compte: Compte, prestataire: Prestataire, siret: str, maintenant: datetime) -> Prestataire:
@@ -98,8 +110,9 @@ def ajouter_siret(db: Session, compte: Compte, prestataire: Prestataire, siret: 
     if propre is None or not siret_valide(propre):
         raise ErreurRegle(SIRET_NON_VALIDE)
     _verifier_siret_libre(db, propre, compte, prestataire.id)
-    prestataire.siret_statut, prestataire.siret_verifie_le = _controler_siret(propre, compte, maintenant)
+    prestataire.siret_statut, prestataire.siret_verifie_le, forme = _controler_siret(propre, compte, maintenant)
     prestataire.siret = propre
+    noter_forme(db, prestataire, forme, maintenant)
     journal.noter(
         db, auteur_id=compte.id, action="ajouter_siret", table_cible="prestataire", ligne_id=prestataire.id,
         avant={"siret": None}, apres={"siret": propre, "siret_statut": prestataire.siret_statut}, maintenant=maintenant,
@@ -118,11 +131,27 @@ def reverifier_sirets_en_attente(db: Session, maintenant: datetime) -> int:
             break
         prestataire.siret_statut = resultat.statut
         prestataire.siret_verifie_le = maintenant if resultat.statut == "verifie" else None
+        noter_forme(db, prestataire, resultat.forme, maintenant)
         journal.noter(
             db, auteur_id=None, action="reverifier_siret", table_cible="prestataire", ligne_id=prestataire.id,
             avant={"siret_statut": "a_verifier"}, apres={"siret_statut": resultat.statut, "message": resultat.message},
             maintenant=maintenant,
         )
+        traites += 1
+    return traites + completer_formes(db, maintenant)
+
+
+def completer_formes(db: Session, maintenant: datetime, combien: int = 20) -> int:
+    """Les SIRET vérifiés avant le 10/12/2026 n'ont pas leur forme (société ou auto-entreprise) : on la demande à
+    l'État, 20 par passage (toutes les 30 minutes), sans charger le service. S'arrête si l'État ne répond pas."""
+    traites = 0
+    for prestataire in db.scalars(select(Prestataire).where(
+            Prestataire.siret_statut == "verifie", Prestataire.siret.is_not(None),
+            Prestataire.forme_entreprise.is_(None)).order_by(Prestataire.id).limit(combien)).all():
+        forme = service_siret.forme_du_siret(prestataire.siret or "")
+        if forme is None:
+            break
+        noter_forme(db, prestataire, forme, maintenant)
         traites += 1
     return traites
 
@@ -137,6 +166,7 @@ def valider_siret_a_la_main(db: Session, administrateur: Compte, prestataire_id:
     avant = prestataire.siret_statut
     prestataire.siret_statut = "verifie"
     prestataire.siret_verifie_le = maintenant
+    noter_forme(db, prestataire, service_siret.forme_du_siret(prestataire.siret), maintenant)
     journal.noter(
         db, auteur_id=administrateur.id, action="valider_siret_a_la_main", table_cible="prestataire", ligne_id=prestataire.id,
         avant={"siret_statut": avant}, apres={"siret_statut": "verifie"}, maintenant=maintenant,
@@ -344,7 +374,7 @@ def devenir_prestataire(db: Session, compte: Compte, profil: Profil, maintenant:
 
     p = _verifier(db, profil, compte)
     _verifier_siret_libre(db, p.siret, compte)
-    siret_statut, siret_verifie_le = _controler_siret(p.siret, compte, maintenant)
+    siret_statut, siret_verifie_le, forme = _controler_siret(p.siret, compte, maintenant)
     prestataire = Prestataire(
         compte_id=compte.id,
         metier_principal_id=p.metier_principal_id,
@@ -365,6 +395,7 @@ def devenir_prestataire(db: Session, compte: Compte, profil: Profil, maintenant:
     )
     db.add(prestataire)
     db.flush()
+    noter_forme(db, prestataire, forme, maintenant)
     _mettre_a_jour_metiers(db, prestataire, None, p.metiers_secondaires, aujourd_hui(maintenant))
     journal.noter(
         db, auteur_id=compte.id, action="devenir_prestataire", table_cible="prestataire", ligne_id=prestataire.id,
@@ -385,8 +416,9 @@ def modifier_profil(db: Session, prestataire: Prestataire, profil: Profil, maint
     if p.siret != prestataire.siret:
         _verifier_siret_libre(db, p.siret, compte, prestataire.id)
         # Un SIRET nouveau ou changé est vérifié tout de suite auprès de l'État ; le retirer = « absent »
-        prestataire.siret_statut, prestataire.siret_verifie_le = _controler_siret(p.siret, compte, maintenant)
+        prestataire.siret_statut, prestataire.siret_verifie_le, forme = _controler_siret(p.siret, compte, maintenant)
         prestataire.siret = p.siret
+        noter_forme(db, prestataire, forme, maintenant)
     prestataire.nom_affiche = p.nom_affiche
     prestataire.presentation = p.presentation
     ancien_principal = prestataire.metier_principal_id

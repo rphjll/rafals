@@ -104,6 +104,8 @@ export const VERROU_SIRET = {
   carteInactive: 'Activez d’abord le paiement par carte dans « Mon profil ».',
   facture: 'Une facture demande un SIRET vérifié : créez votre auto-entreprise depuis « Mes démarches ».',
   urssaf: 'Déclarer à l’URSSAF concerne les auto-entrepreneurs : il faut un SIRET vérifié.',
+  // Société (SARL, SAS…), 10/12/2026 : même phrase que le serveur (services/demarches.py, SOCIETE_URSSAF)
+  urssafSociete: 'Votre société déclare à l’URSSAF par votre comptable ou votre logiciel de paie : rafals ne peut pas le faire à votre place.',
   devisClient: 'Ce prestataire n’a pas de SIRET vérifié : il ne fait pas de devis. Écrivez-lui pour vous mettre d’accord.',
 } as const
 

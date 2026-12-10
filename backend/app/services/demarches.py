@@ -101,10 +101,46 @@ def chiffre_d_affaires(db: Session, prestataire: Prestataire, annee: int, mainte
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
 
 
+# ---------- Société ou auto-entreprise (schema_v53, RM-PRESTATAIRES.md § « Société ou auto-entreprise ») ----------
+
+SOCIETE_URSSAF = ("Votre société déclare à l'URSSAF par votre comptable ou votre logiciel de paie : "
+                  "rafals ne peut pas le faire à votre place.")
+
+
+def est_societe(prestataire: Prestataire) -> bool:
+    """Vrai pour une société (SARL, SAS…) reconnue par l'État. Forme inconnue ou pas encore demandée : traité comme une
+    auto-entreprise, comme avant le 10/12/2026. Ex. « Plomberie Martin SARL » → vrai ; Julie, auto-entrepreneuse → faux."""
+    return prestataire.forme_entreprise == "societe"
+
+
+def exiger_auto_entreprise(prestataire: Prestataire) -> None:
+    """La déclaration URSSAF de rafals (« API Tierce Déclaration auto-entrepreneur ») ne sert qu'aux auto-entrepreneurs."""
+    if est_societe(prestataire):
+        raise ErreurRegle(SOCIETE_URSSAF, 403)
+
+
+def tva_a_choisir(prestataire: Prestataire) -> bool:
+    """Une société au SIRET vérifié qui n'a pas encore dit si elle facture la TVA : la question s'affiche."""
+    return est_societe(prestataire) and prestataire.siret_statut == "verifie" and prestataire.tva_choisie_le is None
+
+
+def choisir_tva(db: Session, prestataire: Prestataire, facture_tva: bool, auteur_id: int, maintenant: datetime) -> Prestataire:
+    """Réponse à « Votre société facture-t-elle la TVA ? ». Oui : les prochains devis et factures montrent HT, TVA et TTC.
+    Non : « TVA non applicable, art. 293 B du CGI », et la barre du seuil de TVA de « Mon activité » s'affiche."""
+    avant = prestataire.facture_tva
+    prestataire.facture_tva = facture_tva
+    prestataire.tva_choisie_le = maintenant
+    journal.noter(db, auteur_id=auteur_id, action="choisir_tva", table_cible="prestataire", ligne_id=prestataire.id,
+                  avant={"facture_tva": avant}, apres={"facture_tva": facture_tva}, maintenant=maintenant)
+    return prestataire
+
+
 def choisir_periodicite(db: Session, prestataire: Prestataire, periodicite: str | None, maintenant: datetime) -> Prestataire:
     """« Je déclare chaque mois » ou « chaque trimestre » (comme choisi à l'URSSAF) ; vide : pas de rappel."""
     if periodicite not in (None, "mois", "trimestre"):
         raise ErreurRegle("Choisissez : chaque mois, chaque trimestre, ou pas de rappel.")
+    if periodicite is not None:
+        exiger_auto_entreprise(prestataire)  # les rappels parlent de la déclaration d'un auto-entrepreneur
     avant = prestataire.declaration_periodicite
     prestataire.declaration_periodicite = periodicite
     journal.noter(db, auteur_id=prestataire.compte_id, action="choisir_periodicite_urssaf", table_cible="prestataire",
@@ -133,6 +169,7 @@ def envoyer_rappels(db: Session, maintenant: datetime) -> dict[str, int]:
     aujourd_hui = maintenant.astimezone(PARIS).date()
     concernes = db.scalars(select(Prestataire).where(Prestataire.declaration_periodicite.is_not(None),
                                                      Prestataire.siret_statut == "verifie",
+                                                     Prestataire.forme_entreprise.is_distinct_from("societe"),
                                                      Prestataire.statut.in_(("actif", "en_pause"))))
     for prestataire in concernes:
         debut, limite, nom = periode_a_declarer(prestataire.declaration_periodicite or "mois", aujourd_hui)

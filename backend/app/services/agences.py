@@ -72,11 +72,12 @@ def ajouter(db: Session, compte: Compte, saisie: NouvelleAgence, maintenant: dat
     if any(a.nom_affiche.casefold() == profil.nom_affiche.casefold() for a in service_prestataires.agences_de(db, compte)):
         raise ErreurRegle("Une de vos agences porte déjà ce nom : ajoutez la ville, ex. « Coiffure Léa Talence ».")
     service_prestataires._verifier_siret_libre(db, siret, compte)
-    siret_statut, siret_verifie_le = service_prestataires._controler_siret(siret, compte, maintenant)
+    siret_statut, siret_verifie_le, forme = service_prestataires._controler_siret(siret, compte, maintenant)
     agence = Prestataire(
         compte_id=compte.id, metier_principal_id=source.metier_principal_id, commune_id=profil.commune_id,
         nom_affiche=profil.nom_affiche, presentation=source.presentation, distance_km=source.distance_km,
-        lieu=source.lieu, siret=siret, siret_statut=siret_statut, siret_verifie_le=siret_verifie_le,
+        lieu=source.lieu, siret=siret, siret_statut=siret_statut, siret_verifie_le=siret_verifie_le, forme_entreprise=forme,
+        tva_choisie_le=source.tva_choisie_le if forme == source.forme_entreprise else None,
         statut="actif", statut_change_le=maintenant, cree_le=maintenant,
         # Réglages de l'agenda et formule : ceux de l'agence d'où l'on part
         agenda_pas_minutes=source.agenda_pas_minutes, agenda_pause_minutes=source.agenda_pause_minutes,

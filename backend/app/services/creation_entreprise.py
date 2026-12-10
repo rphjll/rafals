@@ -634,6 +634,7 @@ def _accepter(db: Session, dossier: DossierCreation, siret: str, maintenant: dat
     if profil is not None and not profil.siret and not demonstration:
         # Le SIRET vient de l'État lui-même : il est vérifié d'office
         profil.siret, profil.siret_statut, profil.siret_verifie_le = siret, "verifie", maintenant
+        profil.forme_entreprise = "individuelle"  # rafals ne crée que des auto-entreprises
         if profil.declaration_periodicite is None:
             profil.declaration_periodicite = dossier.periodicite  # les rappels URSSAF partent tout seuls (lot 6.3)
     journal.noter(db, auteur_id=None, action="creation_acceptee", table_cible="dossier_creation", ligne_id=dossier.id,

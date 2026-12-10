@@ -116,3 +116,7 @@ Tri : fixé par le serveur (rendez-vous ou devis le plus récent d'abord).
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Par métier : [Ajouter une réduction ou une promo] (`RM-PROMOTIONS.md`).
 - Statistiques gardées simples ; conseils de l'agent personnel seulement s'il est activé (`RM-IA.md`).
+
+## Société (SARL, SAS…), 10/12/2026
+- Tant qu'elle n'a pas répondu, carte bordée d'orange à la place de la barre de TVA (en gratuit comme en prémium) : « Votre société facture-t-elle la TVA ? », deux exemples (« Oui : 100,00 € HT + 20,00 € de TVA = 120,00 € TTC » ; « Non : 100,00 €, avec « TVA non applicable, art. 293 B du CGI » »), [Oui, je facture la TVA] [Non, pas de TVA]. Composant `prestataire/QuestionTvaSociete.vue`.
+- Tuile « Déclarer à l'URSSAF » renommée « Mes encaissements » · « Le récapitulatif pour mon comptable » ; tuile « Mon auto-entreprise » cachée.

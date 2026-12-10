@@ -30,7 +30,7 @@ Un mail 7 jours avant la date limite, puis la veille : « Déclaration URSSAF d'
 - Exemple : trimestriel → mail le 24/10 et le 30/10.
 
 ## Qui est concerné 🟡
-Les prestataires avec un SIRET vérifié (les autres n'ont pas de factures). Les sociétés (SARL, SAS) ont un comptable : la page leur sert seulement de récapitulatif.
+Les prestataires avec un SIRET vérifié (les autres n'ont pas de factures). Les sociétés (SARL, SAS) ont un comptable : la page leur sert seulement de récapitulatif. **Construit le 10/12/2026** : la page devient « Mes encaissements » pour une société, sans déclaration ni rappels (`RM-PRESTATAIRES.md` § « Société ou auto-entreprise »).
 
 ## Ce que rafals ne fait pas
 Ni la déclaration elle-même, ni le calcul des cotisations (le taux dépend de la situation de chacun), ni les impôts.

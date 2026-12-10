@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import { appelerServeur } from '../api'
 import CarteAujourdhui from '../components/prestataire/CarteAujourdhui.vue'
 import CarteBarreTva from '../components/prestataire/CarteBarreTva.vue'
+import QuestionTvaSociete from '../components/prestataire/QuestionTvaSociete.vue'
 import ChiffresActivite from '../components/prestataire/ChiffresActivite.vue'
 import AppIcone from '../components/ui/AppIcone.vue'
 import { useCompte } from '../composables/useCompte'
@@ -24,12 +25,18 @@ const prestataireId = computed(() => compte.value?.prestataire_id ?? null)
 const sansAvisRecus = ref(true)
 // Carte « Aujourd'hui » : [Payé…] seulement avec un SIRET vérifié, comme dans l'agenda
 const siretVerifie = ref(false)
+// Les chiffres du haut (RM-MON-ACTIVITE.md) : relus à chaque ouverture de la page ; sans eux, la page reste utilisable
+const chiffres = ref<ActiviteChiffree | null>(null)
+// Société (SARL, SAS…), 10/12/2026 : pas de déclaration URSSAF par rafals ni d'auto-entreprise à créer
+const societe = computed(() => !!chiffres.value?.prestataire?.societe)
+const TUILE_SOCIETE = { texte: 'Mes encaissements', detail: 'Le récapitulatif pour mon comptable' }
 const groupes = computed(() =>
   GROUPES_ACTIVITE.map((groupe) => ({
     cle: groupe.cle,
     titre: prestataireId.value === null ? (groupe.titreClient ?? groupe.titre) : groupe.titre,
     tuiles: fonctionsPour(prestataireId.value, sansAvisRecus.value, aMonEntreprise.value)
-      .filter((f) => f.groupe === groupe.cle)
+      .filter((f) => f.groupe === groupe.cle && !(societe.value && f.cle === 'auto-entreprise'))
+      .map((f) => (societe.value && f.cle === 'urssaf' ? { ...f, ...TUILE_SOCIETE } : f))
       .map((f) => {
         const verrou = prestataireId.value !== null && !!f.premium && !premium.value
         return { fonction: f, verrou, adresse: verrou ? ADRESSE_FORMULE : adresseDe(f, prestataireId.value) }
@@ -37,8 +44,6 @@ const groupes = computed(() =>
   })).filter((groupe) => groupe.tuiles.length),
 )
 
-// Les chiffres du haut (RM-MON-ACTIVITE.md) : relus à chaque ouverture de la page ; sans eux, la page reste utilisable
-const chiffres = ref<ActiviteChiffree | null>(null)
 const pastilles = ref<Record<string, number>>({})
 async function chargerChiffres() {
   try {
@@ -83,8 +88,10 @@ watch([chargementFait, compte], () => {
       <!-- Carte « Aujourd'hui » (prestataire, 25/11/2026) : ses rendez-vous du jour en 3 lignes au plus -->
       <CarteAujourdhui v-if="prestataireId !== null" :siret-verifie="siretVerifie" @maj="chargerChiffres" />
       <ChiffresActivite v-if="chiffres" :chiffres="chiffres" />
+      <!-- Une société qui n'a pas encore dit si elle facture la TVA : la question, en gratuit comme en prémium (10/12/2026) -->
+      <QuestionTvaSociete v-if="chiffres?.prestataire?.tva_a_choisir" @maj="chargerChiffres" />
       <!-- Encaissé dans l'année et barre de la TVA -->
-      <CarteBarreTva v-if="chiffres?.prestataire && premium" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
+      <CarteBarreTva v-else-if="chiffres?.prestataire && premium" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
 
       <section v-for="groupe in groupes" :key="groupe.cle" class="section">
         <h2>{{ groupe.titre }}</h2>

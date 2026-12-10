@@ -36,6 +36,8 @@ interface Periode {
 interface Demarches {
   annee: number
   siret_verifie: boolean
+  /** Société (SARL, SAS…), 10/12/2026 : pas de déclaration URSSAF par rafals, la page n'est qu'un récapitulatif */
+  societe: boolean
   facture_tva: boolean
   /** Déclare chaque mois, chaque trimestre, ou pas de rappel (lot 6.4) */
   periodicite: 'mois' | 'trimestre' | null
@@ -106,7 +108,12 @@ function ouvrirUrssaf() {
 
 <template>
   <GardePrestataire titre="Mes démarches">
-    <EnteteActivite titre="Déclarer à l’URSSAF" texte="Votre prochaine déclaration, déjà préparée." />
+    <EnteteActivite
+      v-if="demarches?.societe"
+      titre="Mes encaissements"
+      texte="Ce que votre société a encaissé, mois par mois, pour votre comptable."
+    />
+    <EnteteActivite v-else titre="Déclarer à l’URSSAF" texte="Votre prochaine déclaration, déjà préparée." />
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <AppSection v-if="demarches && !demarches.siret_verifie" titre="Déclaration à l'URSSAF">
       <p class="text-texte-doux">Les démarches concernent les prestataires avec un SIRET vérifié : sans lui, rafals ne fait pas de facture.</p>
@@ -116,12 +123,14 @@ function ouvrirUrssaf() {
       </div>
       <div><AppBouton @click="routeur.push('/creer-mon-auto-entreprise')">Créer mon auto-entreprise</AppBouton></div>
     </AppSection>
-    <AppSection v-else-if="demarches" titre="Déclaration à l'URSSAF">
-      <p class="text-[14px] text-texte-doux">
+    <AppSection v-else-if="demarches" :titre="demarches.societe ? 'Récapitulatif' : 'Déclaration à l\'URSSAF'">
+      <AppAlerte v-if="demarches.societe" etat="neutre">{{ VERROU_SIRET.urssafSociete }}</AppAlerte>
+      <p v-else class="text-[14px] text-texte-doux">
         Un auto-entrepreneur déclare à l'URSSAF ce qu'il a encaissé, chaque mois ou chaque trimestre, même 0 €. rafals prépare
         le chiffre d'après vos factures ; vous déclarez sur le site de l'URSSAF, ou d'un clic depuis rafals.
       </p>
-      <template v-if="declaree">
+      <template v-if="demarches.societe" />
+      <template v-else-if="declaree">
         <AppAlerte etat="ok">
           {{ nom(declaree) }} déclaré le {{ formaterDate(declaree.declaree_le ?? '') }} : <b>{{ montant(declaree.declaree_centimes ?? 0) }}</b>.
           Cotisations à payer à l'URSSAF : <b>{{ montant(declaree.cotisations_centimes ?? 0) }}</b>.
@@ -137,7 +146,7 @@ function ouvrirUrssaf() {
         <h2 style="font-size: 28px">Avant le {{ jourCourt(prochaine.a_declarer_avant) }}</h2>
         <span>À déclarer : <b>{{ montant(prochaine.encaisse_centimes) }}</b></span>
       </div>
-      <DeclarerUrssaf :urssaf="demarches.urssaf" :periodicite="demarches.periodicite" @change="charger" @site="ouvrirUrssaf" />
+      <DeclarerUrssaf v-if="!demarches.societe" :urssaf="demarches.urssaf" :periodicite="demarches.periodicite" @change="charger" @site="ouvrirUrssaf" />
       <div class="flex flex-wrap items-center gap-3">
         <AppSegment v-model="vue" etiquette="Voir" :options="[{ valeur: 'mois', texte: 'Par mois' }, { valeur: 'trimestres', texte: 'Par trimestre' }]" />
         <AppSegment v-if="annees.length > 1" v-model="annee" etiquette="Année" :options="annees" />
@@ -149,8 +158,10 @@ function ouvrirUrssaf() {
               <th class="px-1.5 py-2 font-semibold">Période</th>
               <th class="px-1.5 py-2 text-right font-semibold">Encaissé{{ demarches.facture_tva ? ' (HT)' : '' }}</th>
               <th class="px-1.5 py-2 text-right font-semibold">Factures</th>
-              <th class="px-1.5 py-2 font-semibold">À déclarer avant le</th>
-              <th class="px-1.5 py-2"><span class="sr-only">État</span></th>
+              <template v-if="!demarches.societe">
+                <th class="px-1.5 py-2 font-semibold">À déclarer avant le</th>
+                <th class="px-1.5 py-2"><span class="sr-only">État</span></th>
+              </template>
             </tr>
           </thead>
           <tbody>
@@ -158,8 +169,8 @@ function ouvrirUrssaf() {
               <td class="px-1.5 py-2">{{ nom(p) }}</td>
               <td class="px-1.5 py-2 text-right font-bold tabular-nums">{{ montant(p.encaisse_centimes) }}</td>
               <td class="px-1.5 py-2 text-right tabular-nums">{{ p.nombre_factures }}</td>
-              <td class="px-1.5 py-2">{{ jourCourt(p.a_declarer_avant) }}</td>
-              <td class="px-1.5 py-2">
+              <td v-if="!demarches.societe" class="px-1.5 py-2">{{ jourCourt(p.a_declarer_avant) }}</td>
+              <td v-if="!demarches.societe" class="px-1.5 py-2">
                 <AppBadge v-if="p.declaree_le" etat="ok">déclaré : {{ montant(p.declaree_centimes ?? 0) }}</AppBadge>
                 <AppBadge v-else-if="!p.terminee" etat="neutre">en cours</AppBadge>
                 <AppBadge v-else-if="aDeclarer(p)" etat="attente">à déclarer</AppBadge>
@@ -170,11 +181,11 @@ function ouvrirUrssaf() {
         </table>
       </div>
       <p class="text-[13.5px] text-texte-doux">
-        Seulement ce qui est passé par rafals : ajoutez ce que vous avez encaissé ailleurs. La commission de rafals et les
-        frais de paiement ne se déduisent pas.<template v-if="demarches.facture_tva"> Vous facturez la TVA : les montants sont hors taxe.</template>
+        Seulement ce qui est passé par rafals<template v-if="demarches.societe">.</template><template v-else> : ajoutez ce que vous avez encaissé ailleurs. La commission de rafals et les
+        frais de paiement ne se déduisent pas.</template><template v-if="demarches.facture_tva"> Vous facturez la TVA : les montants sont hors taxe.</template>
       </p>
     </AppSection>
-    <AppSection v-if="demarches?.siret_verifie" titre="Rappels par mail">
+    <AppSection v-if="demarches?.siret_verifie && !demarches.societe" titre="Rappels par mail">
       <p class="text-[14px] text-texte-doux">
         Dites à rafals comment vous déclarez à l'URSSAF : vous recevrez un mail 7 jours avant la date limite, puis la veille,
         avec le montant à déclarer.

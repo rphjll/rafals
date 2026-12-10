@@ -16,7 +16,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
 from app.services import devis as service
-from app.services import journal, paiements, stockage
+from app.services import demarches, paiements, stockage
 from app.services.erreurs import ErreurRegle
 
 routeur = APIRouter(prefix="/api")
@@ -350,13 +350,10 @@ def annuler_prestataire(devis_id: int, donnees: Motif, db: Base, compte: CompteC
 
 @routeur.post("/moi/prestataire/tva")
 def choisir_tva(donnees: ChoixTva, db: Base, compte: CompteConnecte) -> ChoixTva:
-    """Ancienne case « Je facture la TVA » (RM-DEVIS) : plus aucun écran ne l'appelle depuis le 17/10/2026 (la TVA s'active
-    par la barre de « Mon activité ») ; gardée pour les tests qui ont besoin d'un prestataire avec TVA."""
+    """Réponse d'une société à « Votre société facture-t-elle la TVA ? » (« Mon activité », 10/12/2026). Pour une
+    auto-entreprise, la TVA s'active par la barre de « Mon activité » ; l'adresse sert aussi aux tests."""
     prestataire = mon_profil_ou_404(db, compte)
-    avant = prestataire.facture_tva
-    prestataire.facture_tva = donnees.facture_tva
-    journal.noter(db, auteur_id=compte.id, action="choisir_tva", table_cible="prestataire", ligne_id=prestataire.id,
-                  avant={"facture_tva": avant}, apres={"facture_tva": donnees.facture_tva}, maintenant=maintenant())
+    demarches.choisir_tva(db, prestataire, donnees.facture_tva, compte.id, maintenant())
     db.commit()
     return ChoixTva(facture_tva=prestataire.facture_tva)
 

@@ -87,6 +87,10 @@ export interface ChiffresPrestataire {
   /** null : la TVA est activée, pas de barre */
   seuil_tva_centimes: number | null
   reste_avant_seuil_centimes: number | null
+  /** SARL, SAS… reconnue par l'État (10/12/2026) : pas de déclaration URSSAF par rafals */
+  societe: boolean
+  /** Société qui n'a pas encore dit si elle facture la TVA : la question s'affiche à la place de la barre */
+  tva_a_choisir: boolean
 }
 
 /** Un montant encaissé hors de rafals (« Mon activité », sous la barre de la TVA) */

@@ -67,7 +67,8 @@ def test_rendez_vous_de_la_semaine_et_argent_encaisse(lea, dupont, base: Session
     vide["prestataire"].pop("demandes_pres")
     assert vide["client"] is None and vide["prestataire"] == {
         "rendez_vous_semaine": 0, "devis_en_attente": 0, "encaisse_mois_centimes": 0,
-        "encaisse_annee_centimes": 0, "annee": AUJOURD_HUI.year, "ailleurs_annee_centimes": 0, "seuil_tva_centimes": SEUIL, "reste_avant_seuil_centimes": SEUIL}
+        "encaisse_annee_centimes": 0, "annee": AUJOURD_HUI.year, "ailleurs_annee_centimes": 0, "seuil_tva_centimes": SEUIL, "reste_avant_seuil_centimes": SEUIL,
+        "societe": False, "tva_a_choisir": False}
     assert matin["statut"] == apres_midi["statut"] == "confirme"
     assert activite.du_prestataire(base, prestataire, lundi_8h).rendez_vous_semaine == 2  # les deux sont cette semaine-là
     assert activite.du_prestataire(base, prestataire, mardi_midi).rendez_vous_semaine == 1  # celui de 10 h est passé

@@ -311,3 +311,26 @@ Raphael : décisions du 30/11 et du 03/12 (plus haut), puis « bah fait tout » 
 **Base** (`schema_v48.sql`) : plus d'unicité sur `prestataire.compte_id` ni `prestataire.stripe_compte` (simples index) ; `compte.agence_active_id` ; table `employe_agence` (agence, compte, invité par, statut `invite` / `actif`, invité le, accepté le ; une seule ligne par agence et par compte). Ex. : (Talence, Sarah, Léa, `actif`, 08/12/2026, 09/12/2026).
 
 **Pas encore fait (à demander à Raphael s'il le veut)** : un tableau qui additionne toutes les agences ; d'autres droits pour les employés (devis, messagerie).
+
+## Société ou auto-entreprise (CONSTRUIT le 10/12/2026)
+Raphael : « si elle n'est pas en place c pas normal », puis « A fait exactement ca oui ». Avant, le site traitait une SARL ou une SAS exactement comme une auto-entreprise.
+
+**Comment rafals le sait.** Quand le SIRET est vérifié, le répertoire de l'État dit aussi la forme de l'entreprise : code « 1000 » = entrepreneur individuel (dont les auto-entrepreneurs), tout autre code = société (SARL 5499, SAS 5710…). Rubrique `prestataire.forme_entreprise` (`schema_v53.sql`) : « individuelle », « societe », « inconnue » (l'État ne le dit pas) ou vide (pas encore demandé). Vide ou inconnue : traité comme une auto-entreprise, comme avant.
+- Les SIRET vérifiés avant le 10/12/2026 reçoivent leur forme tout seuls : la tâche des 30 minutes en demande 20 à chaque passage (`completer_formes`).
+- Validé à la main par un administrateur : la forme est aussi demandée à l'État.
+- Créée avec rafals : toujours une auto-entreprise.
+
+**Ce qui change pour une société** (rien ne change pour une auto-entreprise) :
+| Endroit | Auto-entreprise | Société |
+|---|---|---|
+| Déclaration URSSAF par rafals, et ses rappels par mail | Oui | Non : « Votre société déclare à l'URSSAF par votre comptable ou votre logiciel de paie : rafals ne peut pas le faire à votre place. » (refus 403 côté serveur) |
+| Page « Mes démarches » | « Déclarer à l'URSSAF » | « Mes encaissements » : le tableau mois par mois, pour le comptable, sans dates limites |
+| Tuile « Mon auto-entreprise » | Visible | Cachée |
+| TVA | S'active par la barre du seuil | Question posée une fois dans « Mon activité » : « Votre société facture-t-elle la TVA ? » [Oui] [Non], avec une notification au moment où la société est reconnue. Réponse gardée dans `prestataire.tva_choisie_le`. « Non » : la barre du seuil s'affiche comme pour une auto-entreprise. |
+
+- Exemple 1 : « Plomberie Martin SARL » ajoute son SIRET → notification « Votre société facture-t-elle la TVA ? » ; il répond « Oui » → ses devis montrent 100,00 € HT + 20,00 € de TVA = 120,00 € TTC ; [Déclarer à l'URSSAF] n'existe pas pour lui.
+- Exemple 2 : Julie, auto-entrepreneuse (code 1000) → rien ne change : déclaration URSSAF, rappels, barre de TVA.
+- Une nouvelle agence (lot 19.18) reçoit la forme de son propre SIRET ; la réponse sur la TVA est reprise de l'agence d'où l'on part si la forme est la même.
+- Pourquoi la question est posée tout de suite et pas « à la 1re facture » : depuis le lot 19.6, la facture se fait toute seule à la confirmation du rendez-vous ; il n'y a pas de moment où poser la question avant.
+- Tant qu'une société n'a pas répondu, ses factures portent « TVA non applicable » (comme avant) : c'est pour ça que la question est en haut de « Mon activité ».
+- Code : `services/siret.py` (`forme_de`), `services/prestataires.py` (`noter_forme`, `completer_formes`), `services/demarches.py` (`est_societe`, `exiger_auto_entreprise`, `choisir_tva`), `services/declarations_urssaf.py` ; tests `tests/test_societe.py`.
