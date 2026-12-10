@@ -361,6 +361,19 @@ def _automatiques(db: Session, prestataire: Prestataire, client_compte_id: int |
             lien="/devis?onglet=recus", client_compte_id=client_id, client_nom=client_nom,
             prospect_id=None, prospect_nom=None, tache_id=None, tache_nom=None,
         ))
+    # Les devis qu'il a reçus comme client (10/12/2026, avec les factures reçues : plus de Porte-monnaie pour lui).
+    # Ex. Karim demande un devis de peinture à Léa → « Devis reçu D-2026-0004 · Léa Martin ».
+    if client_compte_id is None:
+        recus = (select(Devis, DemandeDevis.prestataire_id).join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
+                 .where(DemandeDevis.client_id == prestataire.compte_id, DemandeDevis.prestataire_id != prestataire.id))
+        for devis, vendeur_id in db.execute(recus):
+            vendeur = db.get_one(Prestataire, vendeur_id)
+            elements.append(Element(
+                cle=f"devis-{devis.id}", sorte="devis", id=devis.id, nom=f"Devis reçu {numero_devis(devis)} · {vendeur.nom_affiche}",
+                dossier=None, type_mime=None, format="Devis", taille_octets=None, cree_le=devis.envoye_le,
+                lien="/devis?onglet=demandes", client_compte_id=None, client_nom=None,
+                prospect_id=None, prospect_nom=None, tache_id=None, tache_nom=None,
+            ))
     return elements
 
 

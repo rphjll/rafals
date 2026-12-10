@@ -1,18 +1,16 @@
 <script setup lang="ts">
 // Une carte de la bibliothèque « Documents » (lot 20.4) : vignette (aperçu de la photo, ou dessin coloré selon le format),
 // nom, « PDF · 240 Ko · 08/12/2026 », puis le dossier et les liens (client, prospect, tâche).
-// Clic sur la carte = ouvrir (un PDF ou une photo s'ouvre dans un nouvel onglet, un devis sur sa page).
+// Clic sur la carte = ouvrir (un PDF ou une photo s'ouvre dans un nouvel onglet ; un devis : « voir », la page l'ouvre en fenêtre).
 // Boutons : [Télécharger] pour un fichier ; [Ranger] et [Supprimer] pour un fichier déposé par le prestataire.
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { formaterDate } from '../../outils/dates'
 import { detail, estImage, icone, teinte, type DocumentVisible } from '../../outils/entreprise_documents'
 import AppBouton from '../ui/AppBouton.vue'
 import AppIcone from '../ui/AppIcone.vue'
 
 const props = defineProps<{ document: DocumentVisible }>()
-const emit = defineEmits<{ ranger: []; supprimer: [] }>()
-const routeur = useRouter()
+const emit = defineEmits<{ ranger: []; supprimer: []; voir: [] }>()
 const apercuRate = ref(false)
 
 const depose = computed(() => props.document.sorte === 'depose')
@@ -26,7 +24,7 @@ const liens = computed(() =>
 )
 
 function ouvrir() {
-  if (props.document.sorte === 'devis') routeur.push(props.document.lien)
+  if (props.document.sorte === 'devis') emit('voir')
   else window.open(props.document.lien, '_blank', 'noopener')
 }
 

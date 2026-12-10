@@ -1,17 +1,19 @@
 <script setup lang="ts">
 // « Mon entreprise » > Documents (lot 20.4) : la bibliothèque du prestataire, en grille de cartes.
 // Une seule liste : ses fichiers déposés + ses devis et factures de rafals (automatiques), le plus récent d'abord.
-// Recherche par nom (sans accents), filtre par sorte et par dossier, place utilisée, glisser-déposer un fichier sur la page.
-// Depuis le 10/12/2026, les dossiers « Devis » et « Paiements » ouvrent l'ancien contenu du Porte-monnaie (OngletDevis,
-// OngletPaiements) à la place des cartes : plus de Porte-monnaie pour SIRET + prémium. `depart` : le dossier ouvert d'abord.
+// Recherche par nom (sans accents, petites fautes pardonnées), filtre par sorte et par dossier, place utilisée, glisser-déposer un fichier sur la page.
+// Depuis le 10/12/2026 (plus de Porte-monnaie pour SIRET + prémium) : dossier « Devis » = les mêmes cartes que « Tout »
+// (ses devis et ceux reçus comme client), avec au-dessus les demandes à répondre ; clic sur un devis = fenêtre avec le devis
+// et ses boutons. Dossier « Paiements » = le tableau des paiements, filtré par la recherche. `depart` : le dossier ouvert d'abord.
 // Règles : RM-ENTREPRISE-DOCUMENTS.md ; fiche écran : .doc/ihm/RM-MON-ENTREPRISE-IHM.md.
 import { computed, onMounted, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import {
-  ADRESSE_DOCUMENTS, RAYONS_ECRAN, SORTES, simplifier, tailleLisible,
+  ADRESSE_DOCUMENTS, RAYONS_ECRAN, SORTES, tailleLisible,
   type DocumentVisible, type Rayon, type Reperes,
 } from '../../outils/entreprise_documents'
+import { correspondSouple } from '../../outils/recherche_souple'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
@@ -20,10 +22,33 @@ import AppPages from '../ui/AppPages.vue'
 import AppVide from '../ui/AppVide.vue'
 import DocumentCarte from './DocumentCarte.vue'
 import DocumentFenetre from './DocumentFenetre.vue'
-import OngletDevis from './OngletDevis.vue'
 import OngletPaiements from '../porte-monnaie/OngletPaiements.vue'
+import OngletDevisRecus from '../devis/OngletDevisRecus.vue'
+import OngletMesDemandes from '../devis/OngletMesDemandes.vue'
+import { useDevis } from '../../composables/useDevis'
+import { aFaire } from '../../outils/devis'
 
-const props = defineProps<{ depart?: Rayon; vueDevis?: 'recus' | 'demandes' }>()
+const props = defineProps<{ depart?: Rayon }>()
+
+// Les devis avec leurs boutons (répondre, accepter, payer…) : lus comme dans le Porte-monnaie
+const { mesDemandes, recues, profil, charger: chargerDevis } = useDevis()
+const rechargerDevis = () => chargerDevis(true)
+onMounted(rechargerDevis)
+/** Demandes de ses clients qui attendent encore son devis : en haut du dossier « Devis » */
+const aRepondre = computed(() => recues.value.filter((d) => !d.devis && aFaire(d, 'prestataire')))
+/** Le devis ouvert en fenêtre : la demande qui le porte, reçue (il est le prestataire) ou demandée (il est le client) */
+const devisOuvert = ref<DocumentVisible | null>(null)
+const demandeOuverte = computed(() => {
+  const id = devisOuvert.value?.id
+  if (id === undefined) return null
+  const recue = recues.value.find((d) => d.devis?.id === id)
+  if (recue) return { cote: 'prestataire' as const, demande: recue }
+  const demandee = mesDemandes.value?.find((d) => d.devis?.id === id)
+  return demandee ? { cote: 'client' as const, demande: demandee } : null
+})
+async function majDevis() {
+  await Promise.all([rechargerDevis(), charger()])
+}
 
 const PAR_PAGE = 24
 const { afficherMessage } = useMessage()
@@ -74,12 +99,12 @@ const nombreParSorte = computed(() => {
   return nombres
 })
 const filtres = computed(() => {
-  const mots = simplifier(recherche.value.trim())
   return documents.value.filter(
     (d) =>
       (sorte.value === 'tous' || d.sorte === sorte.value) &&
       (dossier.value === null || d.dossier === dossier.value) &&
-      (!mots || simplifier(`${d.nom} ${d.dossier ?? ''} ${d.client_nom ?? ''} ${d.prospect_nom ?? ''} ${d.tache_nom ?? ''}`).includes(mots)),
+      // Petites fautes pardonnées : « devie » trouve les devis, « juli » trouve Julie (outils/recherche_souple.ts)
+      correspondSouple(`${d.nom} ${d.dossier ?? ''} ${d.client_nom ?? ''} ${d.prospect_nom ?? ''} ${d.tache_nom ?? ''}`, recherche.value),
   )
 })
 const pages = computed(() => Math.max(1, Math.ceil(filtres.value.length / PAR_PAGE)))
@@ -146,7 +171,7 @@ async function supprimer() {
     @dragleave.self="survol = false"
     @drop.prevent="deposeSurLaPage"
   >
-    <div v-if="!ecran" class="doc-haut">
+    <div class="doc-haut">
       <label class="doc-recherche">
         <AppIcone nom="trouver" class="size-5" />
         <input v-model="recherche" type="search" placeholder="Rechercher un document, un client…" aria-label="Rechercher un document" />
@@ -178,15 +203,21 @@ async function supprimer() {
       </button>
     </div>
 
-    <OngletDevis v-if="sorte === 'devis'" :vue-depart="vueDevis" />
-    <OngletPaiements v-else-if="sorte === 'paiements'" />
+    <OngletPaiements v-if="sorte === 'paiements'" :recherche="recherche" />
     <AppAlerte v-else-if="erreur">{{ erreur }}</AppAlerte>
     <template v-else-if="charge">
+      <div v-if="sorte === 'devis' && aRepondre.length && !recherche.trim()" class="doc-a-repondre">
+        <h3>À répondre ({{ aRepondre.length }})</h3>
+        <OngletDevisRecus :demandes="aRepondre" :facture-tva="profil?.facture_tva ?? false" :nom-prestataire="profil?.nom_affiche ?? ''"
+          @maj="majDevis" />
+      </div>
       <AppVide v-if="!documents.length" titre="Aucun document pour l’instant"
         texte="Ajoutez votre attestation d’assurance, votre Kbis ou vos photos de chantier : vos devis et factures rafals s’afficheront ici aussi." />
-      <AppVide v-else-if="!filtres.length" titre="Aucun document ne correspond" texte="Essayez un autre mot ou un autre filtre." />
+      <AppVide v-else-if="!filtres.length && recherche.trim()" titre="Aucun document ne correspond" texte="Essayez un autre mot ou un autre filtre." />
+      <AppVide v-else-if="!filtres.length" :titre="`Rien dans « ${SORTES.find((s) => s.valeur === sorte)?.texte} » pour l’instant`"
+        texte="Vos devis et factures rafals arrivent ici tout seuls." />
       <div v-else class="doc-grille">
-        <DocumentCarte v-for="d in visibles" :key="d.cle" :document="d" @ranger="ranger(d)" @supprimer="aSupprimer = d" />
+        <DocumentCarte v-for="d in visibles" :key="d.cle" :document="d" @ranger="ranger(d)" @supprimer="aSupprimer = d" @voir="devisOuvert = d" />
       </div>
       <AppPages :page="page" :pages="pages" etiquette="Pages des documents" @aller="page = $event" />
     </template>
@@ -200,6 +231,13 @@ async function supprimer() {
 
   <DocumentFenetre v-if="reperes" :ouverte="fenetreOuverte" :reperes="reperes" :document="aRanger" :fichier-depart="fichierGlisse"
     @fermer="fenetreOuverte = false" @fait="fait" />
+
+  <AppFenetre :ouverte="!!devisOuvert" :titre="devisOuvert?.nom ?? ''" large @fermer="devisOuvert = null">
+    <OngletDevisRecus v-if="demandeOuverte?.cote === 'prestataire'" :demandes="[demandeOuverte.demande]"
+      :facture-tva="profil?.facture_tva ?? false" :nom-prestataire="profil?.nom_affiche ?? ''" @maj="majDevis" />
+    <OngletMesDemandes v-else-if="demandeOuverte" :demandes="[demandeOuverte.demande]" @maj="majDevis" />
+    <p v-else class="doux">Chargement…</p>
+  </AppFenetre>
 
   <AppFenetre :ouverte="!!aSupprimer" titre="Supprimer ce document ?" @fermer="aSupprimer = null">
     <p>« {{ aSupprimer?.nom }} » sera effacé de rafals pour de bon. Pensez à le télécharger avant si vous en avez encore besoin.</p>
@@ -277,6 +315,14 @@ async function supprimer() {
   opacity: 0.7;
   font-weight: 700;
   margin-left: 2px;
+}
+.doc-a-repondre {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.doc-a-repondre h3 {
+  font-weight: 800;
 }
 .doc-grille {
   display: grid;

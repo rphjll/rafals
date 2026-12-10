@@ -41,11 +41,10 @@ const onglets = [
   { id: 'documents', texte: 'Documents', picto: 'devis' },
   { id: 'concurrents', texte: 'Concurrents', picto: 'etoile' },
 ] as const
-// ?onglet=documents&dossier=devis&vue=demandes : venu d'un ancien lien du Porte-monnaie
+// ?onglet=documents&dossier=devis : venu d'un ancien lien du Porte-monnaie
 const demande = String(route.query.onglet ?? '')
 const onglet = ref(onglets.some((o) => o.id === demande) ? demande : 'tableau')
 const dossier = ref<Rayon | undefined>(SORTES.find((s) => s.valeur === route.query.dossier)?.valeur)
-const vueDevis = route.query.vue === 'demandes' ? 'demandes' : 'recus'
 /** Depuis le tableau de bord : « clients », ou « documents:paiements » pour ouvrir un dossier de Documents */
 function aller(cible: string) {
   const [o, d] = cible.split(':')
@@ -81,7 +80,7 @@ function aller(cible: string) {
     <OngletTableauDeBord v-if="onglet === 'tableau'" @aller="aller" />
     <OngletClientsProspects v-else-if="onglet === 'clients'" />
     <OngletTaches v-else-if="onglet === 'taches'" />
-    <OngletDocuments v-else-if="onglet === 'documents'" :key="dossier" :depart="dossier" :vue-devis="vueDevis" />
+    <OngletDocuments v-else-if="onglet === 'documents'" :key="dossier" :depart="dossier" />
     <OngletConcurrents v-else-if="onglet === 'concurrents'" />
   </div>
 </template>

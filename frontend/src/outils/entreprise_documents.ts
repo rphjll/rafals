@@ -62,9 +62,9 @@ export interface Rangement {
 /** Ce que le sélecteur de fichiers propose (le serveur vérifie de toute façon le contenu) */
 export const FICHIERS_ACCEPTES = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.odt,.ods'
 
-/** Les dossiers du haut de « Documents ». « Devis » et « Paiements » (10/12/2026, Raphael : « tu me met les trucs comme
- * ça dans document […] des espèces de sous-dossiers ») ouvrent l'ancien contenu du Porte-monnaie à la place des cartes :
- * Devis = répondre aux demandes et écrire ses devis (Reçus / Demandés) ; Paiements = ce qui est encaissé, bloqué, versé. */
+/** Les dossiers du haut de « Documents » (10/12/2026, Raphael : « tu me met les trucs comme ça dans document […] des
+ * espèces de sous-dossiers », puis « les devis doivent apparaître pareil que dans tout »). « Devis » : les mêmes cartes que
+ * dans « Tout », plus les demandes à répondre au-dessus ; « Paiements » : ce qui est encaissé, bloqué, versé (un tableau). */
 export type Rayon = 'tous' | SorteDocument | 'paiements'
 export const SORTES: { valeur: Rayon; texte: string }[] = [
   { valeur: 'tous', texte: 'Tout' },
@@ -74,7 +74,7 @@ export const SORTES: { valeur: Rayon; texte: string }[] = [
   { valeur: 'paiements', texte: 'Paiements' },
 ]
 /** Ces dossiers montrent un écran à eux, pas la grille de cartes */
-export const RAYONS_ECRAN: Rayon[] = ['devis', 'paiements']
+export const RAYONS_ECRAN: Rayon[] = ['paiements']
 
 /** Pour les autres onglets : les documents joints à une tâche, un prospect ou un client. Ex. documentsJoints({ tache_id: 7 }) */
 export function documentsJoints(filtre: { tache_id?: number; prospect_id?: number; client_compte_id?: number }) {
@@ -117,11 +117,6 @@ export function detail(document: DocumentVisible, date: string): string {
   if (document.taille_octets !== null) morceaux.push(tailleLisible(document.taille_octets))
   morceaux.push(date)
   return morceaux.join(' · ')
-}
-
-/** Recherche sans tenir compte des majuscules ni des accents : « decennale » trouve « Attestation décennale » */
-export function simplifier(texte: string): string {
-  return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
 /** Le formulaire d'envoi d'un fichier (les liens vides ne partent pas) */

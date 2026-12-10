@@ -204,3 +204,15 @@ def test_refuse_en_gratuit(fabrique_prestataire, base: Session) -> None:  # noqa
 
 def test_refuse_sans_connexion(client) -> None:
     assert client.get(ADRESSE).status_code == 401
+
+
+def test_devis_recu_comme_client_dans_ses_documents(paul, jean, dupont, base: Session) -> None:  # noqa: F811
+    """10/12/2026 : plus de Porte-monnaie pour SIRET + prémium ; le devis que Jean reçoit de Paul est dans ses Documents."""
+    from tests.test_devis import demander, envoyer
+
+    demande = demander(jean, paul).json()
+    devis_id = envoyer(paul, demande["id"]).json()["demande"]["devis"]["id"]
+
+    chez_jean = next(d for d in mes_documents(jean) if d["cle"] == f"devis-{devis_id}")
+    assert chez_jean["nom"].startswith("Devis reçu D-") and chez_jean["lien"] == "/devis?onglet=demandes"
+    assert [d["nom"] for d in mes_documents(paul) if d["cle"] == f"devis-{devis_id}"][0].startswith("Devis D-")

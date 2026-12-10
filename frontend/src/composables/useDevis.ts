@@ -1,4 +1,4 @@
-// Les devis du compte connecté, lus au même endroit pour le « Porte-monnaie » (/devis) et « Mon entreprise › Devis »
+// Les devis du compte connecté, lus au même endroit pour le « Porte-monnaie » (/devis) et le dossier « Devis » de « Mon entreprise › Documents »
 // (10/12/2026 : plus de Porte-monnaie pour un prestataire avec SIRET vérifié et prémium, ses devis sont dans Mon entreprise).
 // mesDemandes : ce qu'il a demandé comme client ; recues : ce que ses clients lui demandent (prestataire seulement).
 import { computed, ref } from 'vue'

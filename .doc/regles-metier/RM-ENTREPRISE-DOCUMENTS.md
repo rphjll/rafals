@@ -12,7 +12,7 @@ Karim, plombier à Pessac, cherche son attestation d'assurance décennale pour u
 3. Chacun ne voit que ses documents. Le document d'un autre prestataire « n'existe pas » (404), même par son adresse directe.
 
 ## D2. Deux sortes de documents, une seule liste
-4. **Automatiques** : ses factures (ventes, avoirs, factures de commission de rafals, et depuis le 10/12/2026 celles reçues comme client : « Facture reçue F-2026-0012 · Léa Martin », plus de Porte-monnaie pour lui) et ses devis, déjà produits par rafals. **Rien n'est recopié** : ils sont lus dans les tables `facture` et `devis`.
+4. **Automatiques** : ses factures (ventes, avoirs, factures de commission de rafals, et depuis le 10/12/2026 celles reçues comme client : « Facture reçue F-2026-0012 · Léa Martin », plus de Porte-monnaie pour lui) et ses devis (les siens, et ceux reçus comme client : « Devis reçu D-2026-0004 · Léa Martin »), déjà produits par rafals. **Rien n'est recopié** : ils sont lus dans les tables `facture` et `devis`.
    - Facture : « Facture F-2026-0003 · Julie Martin », s'ouvre en PDF (`/api/factures/{id}/pdf`, adresse existante).
    - Devis : « Devis D-2026-0002 · Marie D. ». Un devis n'a pas de PDF dans rafals : il s'ouvre dans le dossier « Devis » de ce même onglet (`/devis?onglet=recus` y mène).
    - Ils ne se renomment pas, ne se rangent pas et ne se suppriment pas ici (obligations de conservation des factures : `RM-FACTURES.md`).
@@ -47,13 +47,13 @@ Karim, plombier à Pessac, cherche son attestation d'assurance décennale pour u
 
 ## D7. Actions
 23. **Ajouter** : bouton [Ajouter un document], ou glisser un fichier sur l'onglet. Fenêtre : fichier, nom (facultatif), dossier, liens.
-24. **Ouvrir** : clic sur la carte. PDF et photo s'ouvrent dans un nouvel onglet ; devis sur sa page.
+24. **Ouvrir** : clic sur la carte. PDF et photo s'ouvrent dans un nouvel onglet ; un devis s'ouvre dans une grande fenêtre, avec ses boutons (modifier, relancer, accepter, payer…), comme dans l'ancien Porte-monnaie (10/12/2026).
 25. **Télécharger** : un document déposé s'enregistre sous son nom (« Attestation décennale 2026.pdf ») ; une facture s'ouvre en PDF.
 26. **Ranger** : changer le nom, le dossier, les liens. Le fichier lui-même ne change pas (pour un autre fichier : supprimer puis ajouter).
 27. **Supprimer** : après la fenêtre de confirmation de rafals. La ligne est effacée, puis **le fichier est effacé du stockage**. Si le stockage ne répond pas à ce moment, la suppression est faite quand même et l'incident est noté dans le journal du serveur.
 
 ## D8. Recherche et filtres (écran)
-28. Recherche par nom, sans tenir compte des majuscules ni des accents ; elle cherche aussi dans le dossier, le client, le prospect et la tâche. Ex. « decennale » trouve « Attestation décennale 2026 » ; « dupont » trouve les photos reliées à Mme Dupont.
+28. Recherche par nom, sans tenir compte des majuscules ni des accents ; elle cherche aussi dans le dossier, le client, le prospect et la tâche. Ex. « decennale » trouve « Attestation décennale 2026 » ; « dupont » trouve les photos reliées à Mme Dupont. **Depuis le 10/12/2026, les petites fautes sont pardonnées** (Raphael : « si une personne met devie avec un e bah ça soit compté ou juli sans e ») : chaque mot tapé doit retrouver un mot du document, exactement, en début de mot, ou à 1 lettre près (mot de 4 à 6 lettres) ou 2 lettres près (7 lettres et plus) ; un mot de 1 à 3 lettres doit être juste. Ex. « devie » → « Devis D-2026-0002 » ; « juli », « jullie » → « Julie Martin » ; « facure » → « Facture F-2026-0003 » ; « zzz » → rien. Code : `outils/recherche_souple.ts` (`correspondSouple`). La même barre filtre aussi le dossier « Paiements » (service, client).
 29. Filtre par sorte : Tout · Mes fichiers · Factures · Devis (avec le nombre de chacun). Filtre par dossier : seulement les dossiers qui contiennent un fichier.
 30. Plus de 24 cartes : numéros de page (`AppPages`).
 

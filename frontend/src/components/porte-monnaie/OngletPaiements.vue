@@ -10,6 +10,10 @@ import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppChiffre from '../ui/AppChiffre.vue'
 import AppSection from '../ui/AppSection.vue'
+import { correspondSouple } from '../../outils/recherche_souple'
+
+/** Dans « Mon entreprise › Documents › Paiements » : la barre de recherche du haut filtre les lignes (client, service) */
+const props = defineProps<{ recherche?: string }>()
 
 const paiements = ref<PaiementVisible[] | null>(null)
 const erreur = ref('')
@@ -27,6 +31,7 @@ const bloques = computed(() => (paiements.value ?? []).filter((p) => p.statut ==
 const versesCeMois = computed(() =>
   (paiements.value ?? []).filter((p) => p.statut === 'verse' && p.verse_le && aParis(p.verse_le).jour.startsWith(moisCourant)),
 )
+const lignes = computed(() => (paiements.value ?? []).filter((p) => correspondSouple(`${p.titre} ${p.avec}`, props.recherche ?? '')))
 const somme = (liste: PaiementVisible[]) => liste.reduce((total, p) => total + (p.net_centimes ?? 0), 0)
 const rendezVous = (n: number) => `${n} rendez-vous`
 /** « mar. 13/10 » */
@@ -64,7 +69,7 @@ function jourDuRendezVous(iso: string): string {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="p in paiements" :key="p.id" class="border-b border-bord">
+              <tr v-for="p in lignes" :key="p.id" class="border-b border-bord">
                 <td class="px-1.5 py-2">
                   {{ p.titre }}<br />
                   <span class="text-[13px] text-texte-doux">{{ jourDuRendezVous(p.debut) }} · {{ p.avec }}</span>
@@ -75,6 +80,7 @@ function jourDuRendezVous(iso: string): string {
                 <td class="px-1.5 py-2 text-right tabular-nums">{{ p.frais_stripe_centimes === null ? '—' : montant(p.frais_stripe_centimes) }}</td>
                 <td class="px-1.5 py-2 text-right font-bold tabular-nums">{{ montant(pourLePrestataire(p)) }}</td>
               </tr>
+              <tr v-if="!lignes.length"><td colspan="6" class="px-1.5 py-3 text-texte-doux">Aucun paiement ne correspond à « {{ recherche }} ».</td></tr>
             </tbody>
           </table>
         </div>

@@ -131,10 +131,10 @@ export function arrhesPayees(d: DevisVisible): boolean {
 }
 
 /** Ancien onglet du Porte-monnaie → dossier de « Mon entreprise › Documents » (SIRET vérifié + prémium, 10/12/2026).
- * Ex. « factures » → dossier Factures ; « demandes » → dossier Devis, partie « Demandés » ; « paiements » → dossier Paiements. */
+ * Ex. « factures » → dossier Factures ; « demandes » → dossier Devis aussi (ses devis reçus comme client y sont) ; « paiements » → dossier Paiements. */
 export function ongletEntreprise(ongletPorteMonnaie: string): Record<string, string> {
   if (ongletPorteMonnaie === 'factures') return { onglet: 'documents', dossier: 'facture' }
   if (ongletPorteMonnaie === 'recus') return { onglet: 'documents', dossier: 'devis' }
-  if (ongletPorteMonnaie === 'demandes') return { onglet: 'documents', dossier: 'devis', vue: 'demandes' }
+  if (ongletPorteMonnaie === 'demandes') return { onglet: 'documents', dossier: 'devis' }
   return { onglet: 'documents', dossier: 'paiements' }
 }
