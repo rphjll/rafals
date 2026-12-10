@@ -60,7 +60,6 @@ const charge = ref(false)
 
 const recherche = ref('')
 const sorte = ref<Rayon>(props.depart ?? 'tous')
-const ecran = computed(() => RAYONS_ECRAN.includes(sorte.value))
 const dossier = ref<string | null>(null)
 const page = ref(1)
 
@@ -179,7 +178,7 @@ async function supprimer() {
       <AppBouton @click="ajouter()"><AppIcone nom="plus" class="size-5" /> Ajouter un document</AppBouton>
     </div>
 
-    <div v-if="place && !ecran" class="doc-place" :class="{ 'doc-pleine': place.pleine }">
+    <div v-if="place" class="doc-place" :class="{ 'doc-pleine': place.pleine }">
       <div class="doc-jauge" role="progressbar" :aria-valuenow="Math.round(place.part)" aria-valuemin="0" aria-valuemax="100"
         aria-label="Place utilisée">
         <span :style="{ width: `${Math.max(place.part, 1)}%` }" />
