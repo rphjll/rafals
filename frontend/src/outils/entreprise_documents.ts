@@ -62,12 +62,19 @@ export interface Rangement {
 /** Ce que le sélecteur de fichiers propose (le serveur vérifie de toute façon le contenu) */
 export const FICHIERS_ACCEPTES = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.odt,.ods'
 
-export const SORTES: { valeur: 'tous' | SorteDocument; texte: string }[] = [
+/** Les dossiers du haut de « Documents ». « Devis » et « Paiements » (10/12/2026, Raphael : « tu me met les trucs comme
+ * ça dans document […] des espèces de sous-dossiers ») ouvrent l'ancien contenu du Porte-monnaie à la place des cartes :
+ * Devis = répondre aux demandes et écrire ses devis (Reçus / Demandés) ; Paiements = ce qui est encaissé, bloqué, versé. */
+export type Rayon = 'tous' | SorteDocument | 'paiements'
+export const SORTES: { valeur: Rayon; texte: string }[] = [
   { valeur: 'tous', texte: 'Tout' },
   { valeur: 'depose', texte: 'Mes fichiers' },
   { valeur: 'facture', texte: 'Factures' },
   { valeur: 'devis', texte: 'Devis' },
+  { valeur: 'paiements', texte: 'Paiements' },
 ]
+/** Ces dossiers montrent un écran à eux, pas la grille de cartes */
+export const RAYONS_ECRAN: Rayon[] = ['devis', 'paiements']
 
 /** Pour les autres onglets : les documents joints à une tâche, un prospect ou un client. Ex. documentsJoints({ tache_id: 7 }) */
 export function documentsJoints(filtre: { tache_id?: number; prospect_id?: number; client_compte_id?: number }) {

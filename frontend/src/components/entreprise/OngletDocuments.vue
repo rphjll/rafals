@@ -2,13 +2,15 @@
 // « Mon entreprise » > Documents (lot 20.4) : la bibliothèque du prestataire, en grille de cartes.
 // Une seule liste : ses fichiers déposés + ses devis et factures de rafals (automatiques), le plus récent d'abord.
 // Recherche par nom (sans accents), filtre par sorte et par dossier, place utilisée, glisser-déposer un fichier sur la page.
+// Depuis le 10/12/2026, les dossiers « Devis » et « Paiements » ouvrent l'ancien contenu du Porte-monnaie (OngletDevis,
+// OngletPaiements) à la place des cartes : plus de Porte-monnaie pour SIRET + prémium. `depart` : le dossier ouvert d'abord.
 // Règles : RM-ENTREPRISE-DOCUMENTS.md ; fiche écran : .doc/ihm/RM-MON-ENTREPRISE-IHM.md.
 import { computed, onMounted, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import {
-  ADRESSE_DOCUMENTS, SORTES, simplifier, tailleLisible,
-  type DocumentVisible, type Reperes, type SorteDocument,
+  ADRESSE_DOCUMENTS, RAYONS_ECRAN, SORTES, simplifier, tailleLisible,
+  type DocumentVisible, type Rayon, type Reperes,
 } from '../../outils/entreprise_documents'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -18,6 +20,10 @@ import AppPages from '../ui/AppPages.vue'
 import AppVide from '../ui/AppVide.vue'
 import DocumentCarte from './DocumentCarte.vue'
 import DocumentFenetre from './DocumentFenetre.vue'
+import OngletDevis from './OngletDevis.vue'
+import OngletPaiements from '../porte-monnaie/OngletPaiements.vue'
+
+const props = defineProps<{ depart?: Rayon; vueDevis?: 'recus' | 'demandes' }>()
 
 const PAR_PAGE = 24
 const { afficherMessage } = useMessage()
@@ -28,7 +34,8 @@ const erreur = ref('')
 const charge = ref(false)
 
 const recherche = ref('')
-const sorte = ref<'tous' | SorteDocument>('tous')
+const sorte = ref<Rayon>(props.depart ?? 'tous')
+const ecran = computed(() => RAYONS_ECRAN.includes(sorte.value))
 const dossier = ref<string | null>(null)
 const page = ref(1)
 
@@ -139,7 +146,7 @@ async function supprimer() {
     @dragleave.self="survol = false"
     @drop.prevent="deposeSurLaPage"
   >
-    <div class="doc-haut">
+    <div v-if="!ecran" class="doc-haut">
       <label class="doc-recherche">
         <AppIcone nom="trouver" class="size-5" />
         <input v-model="recherche" type="search" placeholder="Rechercher un document, un client…" aria-label="Rechercher un document" />
@@ -147,7 +154,7 @@ async function supprimer() {
       <AppBouton @click="ajouter()"><AppIcone nom="plus" class="size-5" /> Ajouter un document</AppBouton>
     </div>
 
-    <div v-if="place" class="doc-place" :class="{ 'doc-pleine': place.pleine }">
+    <div v-if="place && !ecran" class="doc-place" :class="{ 'doc-pleine': place.pleine }">
       <div class="doc-jauge" role="progressbar" :aria-valuenow="Math.round(place.part)" aria-valuemin="0" aria-valuemax="100"
         aria-label="Place utilisée">
         <span :style="{ width: `${Math.max(place.part, 1)}%` }" />
@@ -158,7 +165,7 @@ async function supprimer() {
     <div class="chips" role="group" aria-label="Sorte de document">
       <button v-for="s in SORTES" :key="s.valeur" type="button" class="chip" :class="{ on: sorte === s.valeur }"
         :aria-pressed="sorte === s.valeur" @click="sorte = s.valeur">
-        {{ s.texte }} <span class="doc-compte">{{ nombreParSorte[s.valeur] ?? 0 }}</span>
+        {{ s.texte }} <span v-if="!RAYONS_ECRAN.includes(s.valeur)" class="doc-compte">{{ nombreParSorte[s.valeur] ?? 0 }}</span>
       </button>
     </div>
     <div v-if="dossiersRemplis.length && (sorte === 'tous' || sorte === 'depose')" class="chips" role="group" aria-label="Dossier">
@@ -171,7 +178,9 @@ async function supprimer() {
       </button>
     </div>
 
-    <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
+    <OngletDevis v-if="sorte === 'devis'" :vue-depart="vueDevis" />
+    <OngletPaiements v-else-if="sorte === 'paiements'" />
+    <AppAlerte v-else-if="erreur">{{ erreur }}</AppAlerte>
     <template v-else-if="charge">
       <AppVide v-if="!documents.length" titre="Aucun document pour l’instant"
         texte="Ajoutez votre attestation d’assurance, votre Kbis ou vos photos de chantier : vos devis et factures rafals s’afficheront ici aussi." />

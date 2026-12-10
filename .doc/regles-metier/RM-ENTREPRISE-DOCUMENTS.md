@@ -14,7 +14,7 @@ Karim, plombier à Pessac, cherche son attestation d'assurance décennale pour u
 ## D2. Deux sortes de documents, une seule liste
 4. **Automatiques** : ses factures (ventes, avoirs, factures de commission de rafals, et depuis le 10/12/2026 celles reçues comme client : « Facture reçue F-2026-0012 · Léa Martin », plus de Porte-monnaie pour lui) et ses devis, déjà produits par rafals. **Rien n'est recopié** : ils sont lus dans les tables `facture` et `devis`.
    - Facture : « Facture F-2026-0003 · Julie Martin », s'ouvre en PDF (`/api/factures/{id}/pdf`, adresse existante).
-   - Devis : « Devis D-2026-0002 · Marie D. ». Un devis n'a pas de PDF dans rafals : il s'ouvre dans « Mon entreprise › Devis » (`/devis?onglet=recus` y mène).
+   - Devis : « Devis D-2026-0002 · Marie D. ». Un devis n'a pas de PDF dans rafals : il s'ouvre dans le dossier « Devis » de ce même onglet (`/devis?onglet=recus` y mène).
    - Ils ne se renomment pas, ne se rangent pas et ne se suppriment pas ici (obligations de conservation des factures : `RM-FACTURES.md`).
 5. **Déposés par lui** : ses propres fichiers (attestation d'assurance, Kbis, photos de chantier, tableau de prix…). Une ligne `document_pro` + le fichier dans le stockage (Garage sur le PC, OVH en ligne).
 6. Ordre : le plus récent d'abord (date de dépôt, d'émission de la facture ou d'envoi du devis).

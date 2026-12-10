@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // « Mon entreprise » (niveau 20, demande de Raphael du 08/12/2026) : l'espace de gestion du prestataire, en onglets.
 // Chaque onglet est un composant de components/entreprise/. Depuis le 10/12/2026 (Raphael : « enlève moi les doubles onglet »),
-// le Porte-monnaie disparaît pour qui entre ici : ses devis et ses paiements ont leur onglet, ses factures sont dans Documents ;
-// /devis?onglet=… mène ici (outils/devis.ts › ongletEntreprise). Les rendez-vous restent dans « Mon agenda ».
+// le Porte-monnaie disparaît pour qui entre ici : devis, paiements et factures sont des dossiers de « Documents » (pas
+// d'onglet en plus, Raphael : « ça doit être des espèces de sous-dossiers ») ; /devis?onglet=… mène au bon dossier
+// (outils/devis.ts › ongletEntreprise). Les rendez-vous restent dans « Mon agenda ».
 // Fiche : .doc/ihm/RM-MON-ENTREPRISE-IHM.md
 // Accès (Raphael, 08/12/2026) : SIRET vérifié ET rafals prémium ; le serveur refuse aussi (routes/entreprise_acces.py).
 import { computed, onMounted, ref, watch } from 'vue'
@@ -10,16 +11,15 @@ import { useRoute, useRouter } from 'vue-router'
 import EnteteActivite from '../components/EnteteActivite.vue'
 import OngletClientsProspects from '../components/entreprise/OngletClientsProspects.vue'
 import OngletConcurrents from '../components/entreprise/OngletConcurrents.vue'
-import OngletDevis from '../components/entreprise/OngletDevis.vue'
 import OngletDocuments from '../components/entreprise/OngletDocuments.vue'
 import OngletTableauDeBord from '../components/entreprise/OngletTableauDeBord.vue'
 import OngletTaches from '../components/entreprise/OngletTaches.vue'
-import OngletPaiements from '../components/porte-monnaie/OngletPaiements.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCarte from '../components/ui/AppCarte.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
 import { useCompte } from '../composables/useCompte'
 import { useFormule } from '../composables/useFormule'
+import { type Rayon, SORTES } from '../outils/entreprise_documents'
 
 const route = useRoute()
 const routeur = useRouter()
@@ -37,16 +37,21 @@ const manque = computed<'siret' | 'premium' | null>(() => {
 const onglets = [
   { id: 'tableau', texte: 'Tableau de bord', picto: 'activite' },
   { id: 'clients', texte: 'Clients', picto: 'clients' },
-  { id: 'devis', texte: 'Devis', picto: 'devis' },
-  { id: 'paiements', texte: 'Paiements', picto: 'euro' },
   { id: 'taches', texte: 'À faire', picto: 'ok' },
   { id: 'documents', texte: 'Documents', picto: 'devis' },
   { id: 'concurrents', texte: 'Concurrents', picto: 'etoile' },
 ] as const
-// ?onglet=devis&vue=demandes : venu d'un ancien lien du Porte-monnaie ou d'un document
+// ?onglet=documents&dossier=devis&vue=demandes : venu d'un ancien lien du Porte-monnaie
 const demande = String(route.query.onglet ?? '')
 const onglet = ref(onglets.some((o) => o.id === demande) ? demande : 'tableau')
+const dossier = ref<Rayon | undefined>(SORTES.find((s) => s.valeur === route.query.dossier)?.valeur)
 const vueDevis = route.query.vue === 'demandes' ? 'demandes' : 'recus'
+/** Depuis le tableau de bord : « clients », ou « documents:paiements » pour ouvrir un dossier de Documents */
+function aller(cible: string) {
+  const [o, d] = cible.split(':')
+  dossier.value = SORTES.find((s) => s.valeur === d)?.valeur
+  onglet.value = o
+}
 </script>
 
 <template>
@@ -71,14 +76,12 @@ const vueDevis = route.query.vue === 'demandes' ? 'demandes' : 'recus'
     <AppBouton pleine-largeur @click="routeur.push({ path: '/parametres', query: { onglet: 'formule' } })">Voir rafals prémium</AppBouton>
   </AppCarte>
   <div v-else-if="compte && profilFormule" class="page">
-    <EnteteActivite titre="Mon entreprise" texte="Vos chiffres, vos clients, vos devis, vos paiements et vos documents, au même endroit." />
-    <AppOnglets v-model="onglet" :onglets="onglets" />
-    <OngletTableauDeBord v-if="onglet === 'tableau'" @aller="onglet = $event" />
+    <EnteteActivite titre="Mon entreprise" texte="Vos chiffres, vos clients, vos tâches et vos documents, au même endroit." />
+    <AppOnglets v-model="onglet" :onglets="onglets" @update:model-value="dossier = undefined" />
+    <OngletTableauDeBord v-if="onglet === 'tableau'" @aller="aller" />
     <OngletClientsProspects v-else-if="onglet === 'clients'" />
-    <OngletDevis v-else-if="onglet === 'devis'" :vue-depart="vueDevis" />
-    <OngletPaiements v-else-if="onglet === 'paiements'" />
     <OngletTaches v-else-if="onglet === 'taches'" />
-    <OngletDocuments v-else-if="onglet === 'documents'" />
+    <OngletDocuments v-else-if="onglet === 'documents'" :key="dossier" :depart="dossier" :vue-devis="vueDevis" />
     <OngletConcurrents v-else-if="onglet === 'concurrents'" />
   </div>
 </template>

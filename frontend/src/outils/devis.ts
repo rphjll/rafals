@@ -130,11 +130,11 @@ export function arrhesPayees(d: DevisVisible): boolean {
   return ['paye', 'verse', 'rembourse'].includes(d.arrhes_paiement ?? '')
 }
 
-/** Ancien onglet du Porte-monnaie → onglet de « Mon entreprise » (SIRET vérifié + prémium, 10/12/2026).
- * Ex. « factures » → Documents (les factures y sont déjà) ; « demandes » → Devis, partie « Demandés ». */
+/** Ancien onglet du Porte-monnaie → dossier de « Mon entreprise › Documents » (SIRET vérifié + prémium, 10/12/2026).
+ * Ex. « factures » → dossier Factures ; « demandes » → dossier Devis, partie « Demandés » ; « paiements » → dossier Paiements. */
 export function ongletEntreprise(ongletPorteMonnaie: string): Record<string, string> {
-  if (ongletPorteMonnaie === 'factures') return { onglet: 'documents' }
-  if (ongletPorteMonnaie === 'recus') return { onglet: 'devis' }
-  if (ongletPorteMonnaie === 'demandes') return { onglet: 'devis', vue: 'demandes' }
-  return { onglet: 'paiements' }
+  if (ongletPorteMonnaie === 'factures') return { onglet: 'documents', dossier: 'facture' }
+  if (ongletPorteMonnaie === 'recus') return { onglet: 'documents', dossier: 'devis' }
+  if (ongletPorteMonnaie === 'demandes') return { onglet: 'documents', dossier: 'devis', vue: 'demandes' }
+  return { onglet: 'documents', dossier: 'paiements' }
 }
