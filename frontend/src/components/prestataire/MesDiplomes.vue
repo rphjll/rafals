@@ -2,10 +2,11 @@
 // « Mes diplômes » dans Mon profil, pour un prestataire sans SIRET (RM-METIERS-SANS-SIRET.md, 10/12/2026).
 // Un métier par ligne : 🔒 [Ajouter mon diplôme] → photo ou PDF + case « J'atteste… » ; ✓ Diplôme ajouté [Retirer].
 // rafals ne vérifie pas le diplôme : c'est le prestataire qui l'atteste. 3 signalements de clients le retirent.
+// SIRET vérifié (choix C du 10/12/2026) : une seule case « J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. »
 import { onMounted, ref } from 'vue'
 import { ErreurServeur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
-import { ACCEPTE_DIPLOME, ajouterDiplome, type MesDiplomes, type MetierADiplome, mesDiplomes, retirerDiplome } from '../../outils/diplomes'
+import { ACCEPTE_DIPLOME, ajouterDiplome, cocherQualification, type MesDiplomes, type MetierADiplome, mesDiplomes, retirerDiplome } from '../../outils/diplomes'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppCase from '../ui/AppCase.vue'
@@ -20,6 +21,7 @@ const fichier = ref<File | null>(null)
 const atteste = ref(false)
 const erreur = ref('')
 const occupe = ref(false)
+const qualificationCochee = ref(false)
 
 onMounted(async () => {
   diplomes.value = await mesDiplomes().catch(() => null)
@@ -48,6 +50,11 @@ async function envoyer() {
   }
 }
 
+async function validerQualification() {
+  diplomes.value = await cocherQualification()
+  afficherMessage('Merci, c\'est noté.')
+}
+
 async function retirer(metier: MetierADiplome) {
   if (metier.diplome_id === null) return
   diplomes.value = await retirerDiplome(metier.diplome_id)
@@ -56,7 +63,16 @@ async function retirer(metier: MetierADiplome) {
 </script>
 
 <template>
-  <AppSection v-if="diplomes && diplomes.metiers.length" titre="Mes diplômes">
+  <AppSection v-if="diplomes?.qualification_a_cocher" titre="Mes diplômes">
+    <p class="text-[14px] text-texte-doux">Pour certains métiers, la loi demande un diplôme ou de l'expérience, même avec un SIRET.</p>
+    <AppCase v-model="qualificationCochee" :texte="diplomes.qualification" />
+    <div>
+      <AppBouton :variante="qualificationCochee ? 'principal' : 'verrouille'" raison-verrou="Cochez d'abord la case." @click="validerQualification">
+        Valider
+      </AppBouton>
+    </div>
+  </AppSection>
+  <AppSection v-else-if="diplomes && diplomes.metiers.length" titre="Mes diplômes">
     <p class="text-[14px] text-texte-doux">
       Sans SIRET, ces métiers demandent un diplôme. Ajoutez-le sur l'honneur : rafals ne le vérifie pas, vous en êtes
       responsable.

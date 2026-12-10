@@ -55,6 +55,8 @@ class Prestataire(Base):
     # Société ou auto-entreprise (schema_v53) : « individuelle », « societe », « inconnue », vide = pas encore demandé
     forme_entreprise: Mapped[str | None] = mapped_column(Text)
     tva_choisie_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # réponse d'une société sur la TVA
+    # schema_v55 : case « J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. » (SIRET vérifié)
+    qualification_attestee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     declaration_periodicite: Mapped[str | None] = mapped_column(Text)
     rendez_vous_bloque_autres_metiers: Mapped[bool] = mapped_column(Boolean, server_default="true")
     activite_occasionnelle_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # schema_v26

@@ -25,13 +25,17 @@ class MetierADiplomeVisible(BaseModel):
 class MesDiplomes(BaseModel):
     attestation: str  # le texte de la case
     metiers: list[MetierADiplomeVisible]
+    qualification: str  # SIRET vérifié : « J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. »
+    qualification_a_cocher: bool  # vrai tant qu'il ne l'a pas cochée (et seulement s'il exerce un métier qui demande un SIRET)
 
 
 def _mes_diplomes(db: Base, compte: CompteConnecte) -> MesDiplomes:
     prestataire = mon_profil_ou_404(db, compte)
     ids = metiers_exerces(db, prestataire, aujourd_hui(maintenant()))
     lignes = [] if prestataire.siret_statut == "verifie" else service.mes_metiers_a_diplome(db, prestataire, ids)
-    return MesDiplomes(attestation=service.ATTESTATION, metiers=[MetierADiplomeVisible(**vars(m)) for m in lignes])
+    return MesDiplomes(attestation=service.ATTESTATION, metiers=[MetierADiplomeVisible(**vars(m)) for m in lignes],
+                       qualification=service.QUALIFICATION,
+                       qualification_a_cocher=service.qualification_a_cocher(db, prestataire, ids))
 
 
 @routeur.get("/moi/prestataire/diplomes")
@@ -48,6 +52,14 @@ async def ajouter(metier_id: Annotated[int, Form()], atteste: Annotated[bool, Fo
     service.attester(db, compte, prestataire, metier_id, metiers_exerces(db, prestataire, aujourd_hui(maintenant())),
                      atteste=atteste, nom_fichier=fichier.filename or "diplome", type_mime=fichier.content_type or "",
                      contenu=await fichier.read(), maintenant=maintenant())
+    db.commit()
+    return _mes_diplomes(db, compte)
+
+
+@routeur.post("/moi/prestataire/qualification")
+def cocher_qualification(db: Base, compte: CompteConnecte) -> MesDiplomes:
+    """SIRET vérifié : la case « J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. », cochée une fois."""
+    service.attester_qualification(db, compte, mon_profil_ou_404(db, compte), maintenant())
     db.commit()
     return _mes_diplomes(db, compte)
 

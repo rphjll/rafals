@@ -13,6 +13,8 @@ export interface MetierADiplome {
 export interface MesDiplomes {
   attestation: string // texte de la case « J'atteste… »
   metiers: MetierADiplome[]
+  qualification: string // SIRET vérifié : « J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. »
+  qualification_a_cocher: boolean
 }
 
 // Ce que devient un métier sans SIRET : libre (nom seul), petits travaux (« Plombier (petits dépannages) ») ou diplôme
@@ -34,6 +36,10 @@ export function ajouterDiplome(metierId: number, fichier: File): Promise<MesDipl
   donnees.append('atteste', 'true')
   donnees.append('fichier', fichier)
   return appelerServeur<MesDiplomes>('/api/moi/prestataire/diplomes', donnees)
+}
+
+export function cocherQualification(): Promise<MesDiplomes> {
+  return appelerServeur<MesDiplomes>('/api/moi/prestataire/qualification', {})
 }
 
 export function retirerDiplome(diplomeId: number): Promise<MesDiplomes> {

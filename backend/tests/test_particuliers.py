@@ -389,3 +389,20 @@ def test_le_client_coche_la_case_avant_d_accepter(fabrique_emma, fabrique_demand
     coche = base.execute(text("SELECT risques_acceptes_le FROM rendez_vous WHERE id = :id"),
                          {"id": avec_case.json()["rendez_vous_id"]}).scalar_one()
     assert coche is not None
+
+
+def test_un_pro_coche_une_fois_diplome_ou_experience(fabrique_emma, fabrique_sarah, base: Session) -> None:
+    """Choix C de Raphael (10/12/2026) : avec un SIRET vérifié, une seule case, sans photo ni cadenas."""
+    emma, sarah = fabrique_emma(), fabrique_sarah()
+
+    sans_siret = emma.client.post("/api/moi/prestataire/qualification")
+    avant_siret = emma.client.get("/api/moi/prestataire/diplomes").json()
+    siret_verifie(base, emma)
+    avant = emma.client.get("/api/moi/prestataire/diplomes").json()
+    coche = emma.client.post("/api/moi/prestataire/qualification")
+
+    assert sans_siret.status_code == 400 and avant_siret["qualification_a_cocher"] is False
+    assert avant["qualification"] == "J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers."
+    assert avant["qualification_a_cocher"] is True and avant["metiers"] == []  # Plombier : un métier qui demande un SIRET
+    assert coche.status_code == 200 and coche.json()["qualification_a_cocher"] is False
+    assert sarah.client.get("/api/moi/prestataire/diplomes").json()["qualification_a_cocher"] is False  # sans SIRET

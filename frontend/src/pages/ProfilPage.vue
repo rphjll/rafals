@@ -85,7 +85,7 @@ async function enregistre(nouveau: ProfilPrestataire) {
       <FicheActivite v-else :profil="profil" @maj="(p) => (profil = p)" @modifier="enModification = true">
         <template #compte><LignesCompte :compte="compte" prestataire /></template>
       </FicheActivite>
-      <MesDiplomes v-if="!enModification && profil.siret_statut !== 'verifie'" :key="profil.metiers_secondaires.length" />
+      <MesDiplomes v-if="!enModification" :key="profil.metiers_secondaires.length" />
       <RouterLink v-if="!enModification" class="retour" :to="`/prestataires/${profil.id}`" style="margin: 0 auto">Voir ma page publique <AppIcone nom="suite" /></RouterLink>
     </template>
 

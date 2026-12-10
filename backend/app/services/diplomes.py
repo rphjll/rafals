@@ -26,6 +26,29 @@ from app.services.erreurs import ErreurRegle
 
 ATTESTATION = "J'atteste avoir ce diplôme. Un faux diplôme entraîne la fermeture de mon compte."
 
+# Avec un SIRET vérifié (choix C de Raphael du 10/12/2026 : « la phrase doit etre simple et claire ») : une seule case,
+# sans photo ni cadenas, pour un professionnel qui exerce un métier qui demande un SIRET (ex. Plombier, Coiffeur).
+# La loi demande un diplôme ou de l'expérience pour ces métiers, même en auto-entreprise ; rafals l'a dit, il l'a coché.
+QUALIFICATION = "J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers."
+
+
+def qualification_a_cocher(db: Session, prestataire: Prestataire, metier_ids: list[int]) -> bool:
+    """Vrai pour un SIRET vérifié qui n'a pas encore coché la case et exerce au moins un métier qui demande un SIRET.
+    Ex. Karim, SIRET vérifié, Plombier → vrai ; Emma, SIRET vérifié, Jardinier seulement → faux."""
+    if prestataire.siret_statut != "verifie" or prestataire.qualification_attestee_le is not None or not metier_ids:
+        return False
+    return db.scalar(select(func.count()).select_from(Metier).where(
+        Metier.id.in_(metier_ids), Metier.acces_sans_siret != "libre")) > 0
+
+
+def attester_qualification(db: Session, compte: Compte, prestataire: Prestataire, maintenant: datetime) -> None:
+    if prestataire.siret_statut != "verifie":
+        raise ErreurRegle("Cette case est pour un professionnel dont le SIRET est vérifié.")
+    if prestataire.qualification_attestee_le is None:
+        prestataire.qualification_attestee_le = maintenant
+        journal.noter(db, auteur_id=compte.id, action="qualification_attestee", table_cible="prestataire",
+                      ligne_id=prestataire.id, maintenant=maintenant)
+
 
 def en_cours(db: Session, prestataire: Prestataire, metier_id: int) -> Diplome | None:
     return db.scalar(select(Diplome).where(Diplome.prestataire_id == prestataire.id, Diplome.metier_id == metier_id,

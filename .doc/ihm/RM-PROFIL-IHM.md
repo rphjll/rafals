@@ -70,6 +70,7 @@ De haut en bas :
 Sous la fiche, seulement s'il a un métier à diplôme et pas de SIRET vérifié (`prestataire/MesDiplomes.vue`, règle `RM-METIERS-SANS-SIRET.md`) :
 - une ligne par métier : « 🔒 Coiffeur / Coiffeuse » [Ajouter mon diplôme], ou « ✓ Coiffeur / Coiffeuse » [Retirer] ;
 - [Ajouter mon diplôme] ouvre « Mon diplôme : Coiffeur / Coiffeuse » : zone « Photo ou PDF du diplôme » (PDF, JPG ou PNG, 5 Mo au plus), case « J'atteste avoir ce diplôme. Un faux diplôme entraîne la fermeture de mon compte. », [Ajouter mon diplôme] → message « Diplôme ajouté : « Coiffeur / Coiffeuse » est ouvert » ;
+- avec un SIRET vérifié et au moins un métier qui demande un SIRET (choix C du 10/12/2026) : à la place, « Pour certains métiers, la loi demande un diplôme ou de l'expérience, même avec un SIRET. », la case « J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. » et [Valider] (grisé tant que la case n'est pas cochée) → « Merci, c'est noté. » ; la partie disparaît ensuite ;
 - retiré après 3 signalements : le bouton reste grisé avec 🔒, un clic dit « Plusieurs clients ont signalé ce diplôme : il est retiré. Créez votre auto-entreprise pour exercer ce métier. »
 
 ## Une seule adresse : « Mon adresse » (07/10/2026)

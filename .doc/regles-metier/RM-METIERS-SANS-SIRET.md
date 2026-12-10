@@ -107,6 +107,13 @@ Avec un SIRET vérifié, le nom seul s'affiche partout (« Plombier »).
 - Exemple 1 : Sarah, sans SIRET, coiffeuse, ajoute son CAP en photo le 10/12 → elle répond à « Coupe à domicile » ; sa fiche dit « Coiffeur / Coiffeuse (diplômé) · Non pro ».
 - Exemple 2 : Karim, sans SIRET, choisit « Infirmier » sans diplôme → [Répondre] reste verrouillé : « « Infirmier / Infirmière » demande un diplôme : ajoutez-le dans « Mon profil › Mes diplômes » (sur l'honneur), ou créez votre auto-entreprise… ».
 
+### Avec un SIRET : une seule case (choix C de Raphael du 10/12/2026)
+Question de Raphael : « est ce que une auto entreprise doit aussi avoir un diplome ? » Oui : pour certains métiers (bâtiment, plomberie, électricité, mécanique, coiffure, esthétique, santé, VTC…), la loi demande un diplôme ou de l'expérience, quel que soit le statut. Le SIRET ne le prouve pas. Choix C, « la phrase doit etre simple et claire » :
+- Un prestataire avec SIRET vérifié qui exerce au moins un métier qui demande un SIRET voit dans « Mon profil › Mes diplômes » la case **« J'ai le diplôme ou l'expérience qu'il faut pour faire mes métiers. »** et [Valider]. Une seule fois ; la date est gardée (`prestataire.qualification_attestee_le`, `schema_v55`).
+- Pas de photo, pas de cadenas : rien n'est bloqué s'il ne la coche pas. rafals l'a dit, c'est à lui de respecter la loi.
+- Exemple 1 : Karim, SIRET vérifié, électricien → la case s'affiche ; il coche, [Valider] → « Merci, c'est noté. », elle ne revient plus.
+- Exemple 2 : Lucie, SIRET vérifié, seulement Jardinier et Repassage → pas de case.
+
 ### Signaler un faux diplôme (ajouté par Claude le 10/12/2026)
 - Sur la fiche du prestataire, sous chaque métier « (diplômé) » : [Signaler un faux diplôme : …].
 - Seul un client qui a eu un rendez-vous confirmé avec lui peut signaler, une seule fois.
@@ -121,6 +128,7 @@ Avant d'accepter une proposition ou de réserver un non-pro, le client coche : �
 | Répondre à une demande d'un métier `libre` ou `petits_travaux` | Prestataire | Les limites de `RM-PRESTATAIRES.md` s'il n'a pas de SIRET vérifié |
 | Répondre à une demande d'un métier `diplome` | Prestataire | SIRET vérifié, ou diplôme ajouté sur l'honneur |
 | Ajouter ou retirer un diplôme | Prestataire sans SIRET vérifié | Le métier est dans sa liste ; pas retiré après 3 signalements |
+| Cocher « J'ai le diplôme ou l'expérience qu'il faut… » | Prestataire avec SIRET vérifié | Au moins un métier qui demande un SIRET ; une fois |
 | Signaler un faux diplôme | Client | Un rendez-vous confirmé avec ce prestataire ; une fois |
 | Changer l'accès d'un métier | Claude, dans `metiers.json`, sur décision de Raphael | Pas d'écran d'administration |
 
@@ -128,4 +136,4 @@ Tests : `tests/test_particuliers.py` (accès lu dans la base pour chaque métier
 
 ## Références
 - `RM-PRESTATAIRES.md` (§ « Limites d'un prestataire sans SIRET »), `RM-DEMANDES.md`, `RM-METIERS.md`
-- Base : `db/schema_v54.sql` (tables `diplome`, `signalement_diplome`)
+- Base : `db/schema_v54.sql` (tables `diplome`, `signalement_diplome`), `db/schema_v55.sql` (case des professionnels)
