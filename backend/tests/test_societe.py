@@ -44,6 +44,7 @@ def test_une_societe_n_a_pas_l_urssaf_et_choisit_sa_tva(fabrique_prestataire, re
 
     activite = martin.client.get("/api/moi/activite").json()["prestataire"]
     assert (activite["societe"], activite["tva_a_choisir"]) == (True, True)
+    assert activite["seuil_tva_centimes"] is None  # pas de barre de TVA pour une société
     assert martin.client.get("/api/moi/prestataire/demarches").json()["societe"] is True
     # Pas de déclaration URSSAF ni de rappels : refusés avec la raison
     mandat = martin.client.post(f"{URL}/mandat", json={"numero_secu": secu_valide(), "accepte": True})
@@ -66,6 +67,7 @@ def test_une_auto_entreprise_ne_change_pas(fabrique_prestataire, repertoire_de_l
     activite = julie.client.get("/api/moi/activite").json()["prestataire"]
     assert profil(base, julie).forme_entreprise == "individuelle"
     assert (activite["societe"], activite["tva_a_choisir"]) == (False, False)
+    assert activite["seuil_tva_centimes"] is not None  # la barre de TVA reste pour une auto-entreprise
     assert julie.client.post("/api/moi/prestataire/demarches/periodicite", json={"periodicite": "mois"}).status_code == 200
 
 

@@ -326,7 +326,7 @@ Raphael : « si elle n'est pas en place c pas normal », puis « A fait exacteme
 | Déclaration URSSAF par rafals, et ses rappels par mail | Oui | Non : « Votre société déclare à l'URSSAF par votre comptable ou votre logiciel de paie : rafals ne peut pas le faire à votre place. » (refus 403 côté serveur) |
 | Page « Mes démarches » | « Déclarer à l'URSSAF » | « Mes encaissements » : le tableau mois par mois, pour le comptable, sans dates limites |
 | Tuile « Mon auto-entreprise » | Visible | Cachée |
-| TVA | S'active par la barre du seuil | Question posée une fois dans « Mon activité » : « Votre société facture-t-elle la TVA ? » [Oui] [Non], avec une notification au moment où la société est reconnue. Réponse gardée dans `prestataire.tva_choisie_le`. « Non » : la barre du seuil s'affiche comme pour une auto-entreprise. |
+| TVA | S'active par la barre du seuil | Question posée une fois dans « Mon activité » : « Votre société facture-t-elle la TVA ? » [Oui] [Non], avec une notification au moment où la société est reconnue. Réponse gardée dans `prestataire.tva_choisie_le`. Pas de barre du seuil de TVA pour une société, quelle que soit la réponse (Raphael, 10/12/2026 : « la barre de tva ne doit etre présent que si c une auto entreprise pas une sociétée ») : elle ne s'affiche pas et n'active jamais la TVA toute seule. |
 
 - Exemple 1 : « Plomberie Martin SARL » ajoute son SIRET → notification « Votre société facture-t-elle la TVA ? » ; il répond « Oui » → ses devis montrent 100,00 € HT + 20,00 € de TVA = 120,00 € TTC ; [Déclarer à l'URSSAF] n'existe pas pour lui.
 - Exemple 2 : Julie, auto-entrepreneuse (code 1000) → rien ne change : déclaration URSSAF, rappels, barre de TVA.

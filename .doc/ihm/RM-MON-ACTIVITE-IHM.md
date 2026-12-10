@@ -119,4 +119,5 @@ Tri : fixé par le serveur (rendez-vous ou devis le plus récent d'abord).
 
 ## Société (SARL, SAS…), 10/12/2026
 - Tant qu'elle n'a pas répondu, carte bordée d'orange à la place de la barre de TVA (en gratuit comme en prémium) : « Votre société facture-t-elle la TVA ? », deux exemples (« Oui : 100,00 € HT + 20,00 € de TVA = 120,00 € TTC » ; « Non : 100,00 €, avec « TVA non applicable, art. 293 B du CGI » »), [Oui, je facture la TVA] [Non, pas de TVA]. Composant `prestataire/QuestionTvaSociete.vue`.
+- La carte « Encaissé en … » avec la barre de la TVA n'apparaît jamais pour une société (seulement pour une auto-entreprise).
 - Tuile « Déclarer à l'URSSAF » renommée « Mes encaissements » · « Le récapitulatif pour mon comptable » ; tuile « Mon auto-entreprise » cachée.

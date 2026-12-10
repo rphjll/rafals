@@ -126,7 +126,7 @@ def tva_a_choisir(prestataire: Prestataire) -> bool:
 
 def choisir_tva(db: Session, prestataire: Prestataire, facture_tva: bool, auteur_id: int, maintenant: datetime) -> Prestataire:
     """Réponse à « Votre société facture-t-elle la TVA ? ». Oui : les prochains devis et factures montrent HT, TVA et TTC.
-    Non : « TVA non applicable, art. 293 B du CGI », et la barre du seuil de TVA de « Mon activité » s'affiche."""
+    Non : « TVA non applicable, art. 293 B du CGI ». Pas de barre du seuil de TVA pour une société."""
     avant = prestataire.facture_tva
     prestataire.facture_tva = facture_tva
     prestataire.tva_choisie_le = maintenant
@@ -222,7 +222,7 @@ def _franchir_seuils(db: Session, prestataire: Prestataire, avant: int, apres: i
     avec une notification et un mail. Passage de 80 % : une notification et un mail pour prévenir.
     Ex. 1 : seuil 37 500 € ; Karim passe de 29 800 € à 30 050 € → « Vous approchez du seuil de TVA ».
     Ex. 2 : il passe de 37 400 € à 37 600 € → « TVA activée », ses prochains devis et factures portent la TVA."""
-    if prestataire.facture_tva:
+    if prestataire.facture_tva or est_societe(prestataire):  # la barre ne concerne que les auto-entreprises (10/12/2026)
         return
     seuil = reglages.SEUIL_TVA_SERVICES_CENTIMES
     alerte = seuil * reglages.SEUIL_TVA_PREVENIR_POUR_CENT // 100

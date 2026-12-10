@@ -47,8 +47,10 @@ class Activite(BaseModel):
 def mon_activite(db: Base, compte: CompteConnecte) -> Activite:
     prestataire = service_prestataires.profil_de(db, compte)
     if prestataire is not None:
-        return Activite(prestataire=ChiffresPrestataire(**asdict(service.du_prestataire(db, prestataire, maintenant())),
-                                                        societe=demarches.est_societe(prestataire),
+        chiffres = asdict(service.du_prestataire(db, prestataire, maintenant()))
+        if demarches.est_societe(prestataire):  # la barre de la TVA ne concerne que les auto-entreprises (10/12/2026)
+            chiffres |= {"seuil_tva_centimes": None, "reste_avant_seuil_centimes": None}
+        return Activite(prestataire=ChiffresPrestataire(**chiffres, societe=demarches.est_societe(prestataire),
                                                         tva_a_choisir=demarches.tva_a_choisir(prestataire)), client=None)
     return Activite(prestataire=None, client=ChiffresClient(**asdict(service.du_client(db, compte, maintenant()))))
 

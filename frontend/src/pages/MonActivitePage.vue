@@ -90,8 +90,8 @@ watch([chargementFait, compte], () => {
       <ChiffresActivite v-if="chiffres" :chiffres="chiffres" />
       <!-- Une société qui n'a pas encore dit si elle facture la TVA : la question, en gratuit comme en prémium (10/12/2026) -->
       <QuestionTvaSociete v-if="chiffres?.prestataire?.tva_a_choisir" @maj="chargerChiffres" />
-      <!-- Encaissé dans l'année et barre de la TVA -->
-      <CarteBarreTva v-else-if="chiffres?.prestataire && premium" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
+      <!-- Encaissé dans l'année et barre de la TVA : auto-entreprise seulement (Raphael, 10/12/2026) -->
+      <CarteBarreTva v-else-if="chiffres?.prestataire && premium && !societe" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
 
       <section v-for="groupe in groupes" :key="groupe.cle" class="section">
         <h2>{{ groupe.titre }}</h2>

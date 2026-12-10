@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // « Mon activité » : la question posée une seule fois à une société (SARL, SAS…) reconnue par l'État (10/12/2026).
-// Oui : ses prochains devis et factures montrent HT, TVA et TTC. Non : « TVA non applicable, art. 293 B du CGI »,
-// puis la barre du seuil de TVA s'affiche comme pour une auto-entreprise. Règles : RM-PRESTATAIRES.md § « Société ou auto-entreprise ».
+// Oui : ses prochains devis et factures montrent HT, TVA et TTC. Non : « TVA non applicable, art. 293 B du CGI ».
+// Pas de barre du seuil de TVA pour une société (seulement pour une auto-entreprise). Règles : RM-PRESTATAIRES.md § « Société ou auto-entreprise ».
 import { ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
