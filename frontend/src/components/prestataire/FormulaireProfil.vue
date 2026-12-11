@@ -1,12 +1,23 @@
 <script setup lang="ts">
 // Formulaire du profil prestataire, pour le créer ou le modifier (.doc/ihm/RM-PROPOSER-IHM.md).
 // Règles : RM-PRESTATAIRES.md (100 km, 5 métiers secondaires, 80 / 1 000 caractères, SIRET).
+// Refait le 11/12/2026 (Raphael : « c pas compréhensible […] c des trucs qui se suivent ca donne pas envie et c complex ») :
+// 4 étapes posées comme des questions, chacune avec ✓ une fois remplie, et à côté l'aperçu de la carte que verront les
+// clients, qui se remplit pendant qu'on tape. Distance en boutons ; SIRET rangé dans « Vous avez un SIRET ? ».
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
 import type { MetierVisible } from '../../composables/useMetiers'
 import { useMetiers } from '../../composables/useMetiers'
-import { type CommuneVisible, LIEUX_SERVICE, type LieuService, type ProfilPrestataire, SECONDAIRES_MAX, siretLisible } from '../../outils/prestataires'
+import {
+  type CommuneVisible,
+  LIEUX_SERVICE,
+  type LieuService,
+  type ProfilPrestataire,
+  SECONDAIRES_MAX,
+  lieuPourUnClient,
+  siretLisible,
+} from '../../outils/prestataires'
 import AppChoixCommune from '../AppChoixCommune.vue'
 import AppChoixMetier from '../AppChoixMetier.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
@@ -14,11 +25,13 @@ import AppBouton from '../ui/AppBouton.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppChoix from '../ui/AppChoix.vue'
 import AppRecherche from '../ui/AppRecherche.vue'
+import AppSegment from '../ui/AppSegment.vue'
 import AppZoneTexte from '../ui/AppZoneTexte.vue'
-import AppSection from '../ui/AppSection.vue'
 import AlerteMetierSansSiret from './AlerteMetierSansSiret.vue'
+import AvatarPrestataire from './AvatarPrestataire.vue'
 
 const PRESENTATION_MAX = 1000
+const DISTANCES = [5, 10, 15, 25, 50, 100]
 
 const props = defineProps<{ existant?: ProfilPrestataire | null }>()
 const emit = defineEmits<{ enregistre: [profil: ProfilPrestataire]; annuler: [] }>()
@@ -37,6 +50,8 @@ const presentation = ref(e?.presentation ?? '')
 // Création : le SIRET peut arriver de « Créer mon auto-entreprise » (/profil?siret=91234567800017)
 const siretAnnonce = typeof route.query.siret === 'string' ? route.query.siret : null
 const siret = ref(siretLisible(e ? e.siret : siretAnnonce))
+const siretOuvert = ref(!!siret.value)
+const siretVerifie = computed(() => e?.siret_statut === 'verifie')
 const erreur = ref('')
 const envoiEnCours = ref(false)
 
@@ -44,14 +59,50 @@ const envoiEnCours = ref(false)
 const chercherSecondaire = (texte: string) =>
   rechercherSauf(texte, [principal.value?.id, ...secondaires.value.map((m) => m.id)])
 const plein = computed(() => secondaires.value.length >= SECONDAIRES_MAX)
+const sansSiret = computed(() => !siretVerifie.value)
 
-// Sans SIRET vérifié (création, ou profil dont le SIRET n'est pas « vérifié ») : métiers interdits signalés
-const sansSiret = computed(() => e?.siret_statut !== 'verifie')
-/** Ex. « Plombier » remplacé par « Homme toutes mains / Multiservices » ; s'il est déjà dans la liste, Plombier est juste retiré */
+// La distance en boutons ; une distance déjà enregistrée hors de la liste (ex. 30 km) y est ajoutée
+const distances = computed(() =>
+  [...new Set([...DISTANCES, Number(distance.value)])]
+    .filter((d) => d >= 1 && d <= 100)
+    .sort((a, b) => a - b)
+    .map((d) => ({ valeur: String(d), texte: `${d} km` })),
+)
+
+// Les 4 étapes : ✓ vert quand elle est remplie
+const etapes = computed(() => [
+  !!nomAffiche.value.trim(),
+  !!principal.value,
+  !!commune.value,
+  !!presentation.value.trim(),
+])
+const nombreFaites = computed(() => etapes.value.filter(Boolean).length)
+
+// L'aperçu : ce que verront les clients
+const apercuNom = computed(() => nomAffiche.value.trim() || 'Votre nom')
+const apercuMetiers = computed(() => {
+  if (!principal.value) return 'Votre métier'
+  const autres = secondaires.value.map((m) => m.nom)
+  return autres.length ? `${principal.value.nom} · aussi ${autres.join(', ')}` : principal.value.nom
+})
+const apercuLieu = computed(() =>
+  commune.value
+    ? lieuPourUnClient({ lieu: lieu.value, ville: commune.value.nom, distance_km: Number(distance.value) })
+    : 'Votre ville',
+)
+const apercuPresentation = computed(() => {
+  const texte = presentation.value.trim()
+  return texte.length > 140 ? `${texte.slice(0, 140)}…` : texte
+})
+
 async function enregistrer() {
   erreur.value = ''
-  if (!principal.value || !commune.value) {
-    erreur.value = !principal.value ? 'Choisissez votre métier principal.' : 'Choisissez votre ville de départ.'
+  if (!nomAffiche.value.trim() || !principal.value || !commune.value) {
+    erreur.value = !nomAffiche.value.trim()
+      ? 'Étape 1 : écrivez le nom que verront les clients.'
+      : !principal.value
+        ? 'Étape 2 : choisissez votre métier.'
+        : 'Étape 3 : choisissez votre ville.'
     return
   }
   envoiEnCours.value = true
@@ -76,86 +127,155 @@ async function enregistrer() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="enregistrer">
-    <AppSection titre="Votre activité">
-      <AppChamp
-        v-model="nomAffiche"
-        etiquette="Nom affiché"
-        obligatoire
-        aide="Ce que les clients verront, ex. « Julie Martin — Ménage » ou « Net & Clair »."
-      />
-      <AppChoixMetier v-model="principal" :avec-dossiers="false" etiquette="Métier principal" obligatoire />
-      <!-- Sans SIRET vérifié : un métier qui en demande un est signalé, avec le métier à prendre à la place -->
-      <AlerteMetierSansSiret v-if="sansSiret" :metier="principal" />
-      <div class="flex flex-col gap-2">
-        <div v-if="secondaires.length" class="flex flex-wrap gap-2">
-          <span
-            v-for="metier in secondaires"
-            :key="metier.id"
-            class="inline-flex items-center gap-2 rounded-full bg-primaire-doux py-1 pr-1.5 pl-3 text-sm font-semibold text-primaire"
-          >
-            {{ metier.nom }}
-            <button
-              type="button"
-              class="size-6 rounded-full bg-surface font-bold"
-              :aria-label="`Retirer ${metier.nom}`"
-              @click="secondaires = secondaires.filter((m) => m.id !== metier.id)"
-            >
-              ×
-            </button>
-          </span>
+  <!-- Deux colonnes seulement si la place le permet (container query) : dans la boîte « Proposer mes services », une seule -->
+  <div class="@container">
+  <form class="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1fr)_300px]" @submit.prevent="enregistrer">
+    <!-- L'aperçu : en haut sur téléphone, collé à droite sur ordinateur -->
+    <aside class="carte flex flex-col gap-3 @3xl:sticky @3xl:top-24 @3xl:order-2">
+      <p class="text-[12.5px] font-bold tracking-wide text-texte-doux uppercase">Ce que verront les clients</p>
+      <div class="flex items-center gap-3">
+        <AvatarPrestataire :id="e?.id ?? 0" :nom="apercuNom" :a-une-photo="!!e?.a_une_photo" taille="petite" />
+        <div class="min-w-0">
+          <p class="truncate text-[17px] font-black" :class="{ 'text-texte-doux': !nomAffiche.trim() }">{{ apercuNom }}</p>
+          <p class="text-[14px] font-semibold text-primaire" :class="{ 'text-texte-doux!': !principal }">{{ apercuMetiers }}</p>
         </div>
-        <AppRecherche
-          v-if="!plein"
-          :etiquette="`Métiers secondaires (${SECONDAIRES_MAX} au plus)`"
-          :chercher="chercherSecondaire"
-          :libelle="(m: MetierVisible) => m.nom"
-          :detail="(m: MetierVisible) => m.categorie"
-          :cle="(m: MetierVisible) => m.id"
-          placeholder="Ajouter un métier : tapez les premières lettres…"
-          aide="Vous apparaîtrez aussi dans ces recherches, après les spécialistes."
-          @choisir="(m: MetierVisible) => secondaires.push({ id: m.id, nom: m.nom })"
-        />
-        <p v-else class="text-[13px] text-texte-doux">{{ SECONDAIRES_MAX }} métiers secondaires : c'est le maximum.</p>
-        <template v-if="sansSiret">
-          <AlerteMetierSansSiret v-for="metier in secondaires" :key="metier.id" :metier="metier" />
-        </template>
       </div>
-    </AppSection>
-
-    <AppSection titre="Où intervenez-vous ?">
-      <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <AppChoixCommune v-model="commune" etiquette="Ville de départ" obligatoire />
-        <AppChamp
-          v-model="distance"
-          etiquette="Jusqu'à (km)"
-          type="number"
-          min="1"
-          max="100"
-          obligatoire
-          aide="De 1 à 100 km, à vol d'oiseau."
-        />
-      </div>
-      <AppChoix v-model="lieu" etiquette="Où ont lieu vos services ?" :options="LIEUX_SERVICE" obligatoire />
-      <p v-if="lieu !== 'chez_client'" class="text-[13px] text-texte-doux">
-        Il faut que « Mon adresse » soit remplie. Votre rue n'est montrée à un client qu'après un rendez-vous.
+      <p class="text-[14px]" :class="commune ? 'text-texte' : 'text-texte-doux'">📍 {{ apercuLieu }}</p>
+      <p class="text-[14px]" :class="apercuPresentation ? 'text-texte' : 'text-texte-doux italic'">
+        {{ apercuPresentation || 'Votre présentation apparaîtra ici.' }}
       </p>
-    </AppSection>
+      <div class="flex items-center gap-2 text-[13px] text-texte-doux">
+        <span class="h-2 grow overflow-hidden rounded-full bg-primaire-doux">
+          <span class="block h-full rounded-full bg-primaire transition-all" :style="{ width: `${nombreFaites * 25}%` }" />
+        </span>
+        {{ nombreFaites }}/4
+      </div>
+    </aside>
 
-    <AppSection titre="Présentation et SIRET">
-      <AppZoneTexte v-model="presentation" etiquette="Présentation" :maximum="PRESENTATION_MAX" aide="Facultatif." />
-      <AppChamp
-        v-model="siret"
-        etiquette="SIRET (facultatif)"
-        inputmode="numeric"
-        placeholder="14 chiffres, ex. 443 061 841 00047"
-        aide="Sans SIRET : pas de facture ni de devis. La carte bancaire reste possible : reliez votre compte Stripe dans « Paiement par carte »."
-      />
+    <div class="flex flex-col gap-4 @3xl:order-1">
+      <!-- 1. Le nom -->
+      <section class="carte flex flex-col gap-3">
+        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[0] }">{{ etapes[0] ? '✓' : '1' }}</span>Comment vous appeler ?</h2>
+        <AppChamp v-model="nomAffiche" etiquette="Votre nom ou celui de votre entreprise" obligatoire aide="Ex. « Julie Martin » ou « Net & Clair »." />
+      </section>
+
+      <!-- 2. Les métiers -->
+      <section class="carte flex flex-col gap-3">
+        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[1] }">{{ etapes[1] ? '✓' : '2' }}</span>Que faites-vous ?</h2>
+        <AppChoixMetier v-model="principal" :avec-dossiers="false" etiquette="Votre métier" obligatoire />
+        <AlerteMetierSansSiret v-if="sansSiret" :metier="principal" />
+        <div v-if="principal" class="flex flex-col gap-2">
+          <p class="font-bold">Vous faites autre chose ? <span class="font-normal text-texte-doux">(facultatif, {{ SECONDAIRES_MAX }} au plus)</span></p>
+          <div v-if="secondaires.length" class="flex flex-wrap gap-2">
+            <span
+              v-for="metier in secondaires"
+              :key="metier.id"
+              class="inline-flex items-center gap-2 rounded-full bg-primaire-doux py-1 pr-1.5 pl-3 text-sm font-semibold text-primaire"
+            >
+              {{ metier.nom }}
+              <button
+                type="button"
+                class="size-6 rounded-full bg-surface font-bold"
+                :aria-label="`Retirer ${metier.nom}`"
+                @click="secondaires = secondaires.filter((m) => m.id !== metier.id)"
+              >
+                ×
+              </button>
+            </span>
+          </div>
+          <AppRecherche
+            v-if="!plein"
+            etiquette="Ajouter un métier"
+            :chercher="chercherSecondaire"
+            :libelle="(m: MetierVisible) => m.nom"
+            :detail="(m: MetierVisible) => m.categorie"
+            :cle="(m: MetierVisible) => m.id"
+            placeholder="Tapez les premières lettres, ex. « jard »"
+            @choisir="(m: MetierVisible) => secondaires.push({ id: m.id, nom: m.nom })"
+          />
+          <template v-if="sansSiret">
+            <AlerteMetierSansSiret v-for="metier in secondaires" :key="metier.id" :metier="metier" />
+          </template>
+        </div>
+      </section>
+
+      <!-- 3. Où -->
+      <section class="carte flex flex-col gap-3">
+        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[2] }">{{ etapes[2] ? '✓' : '3' }}</span>Où travaillez-vous ?</h2>
+        <AppChoixCommune v-model="commune" etiquette="Votre ville" obligatoire />
+        <div class="flex flex-col gap-1.5">
+          <span class="font-bold">Jusqu'à quelle distance ?</span>
+          <AppSegment v-model="distance" etiquette="Distance" :options="distances" en-ligne />
+        </div>
+        <AppChoix v-model="lieu" etiquette="Où se passe le travail ?" :options="LIEUX_SERVICE" />
+        <p v-if="lieu !== 'chez_client'" class="text-[13px] text-texte-doux">
+          Pensez à remplir « Mon adresse ». Votre rue n'est montrée à un client qu'après un rendez-vous.
+        </p>
+      </section>
+
+      <!-- 4. Présentation -->
+      <section class="carte flex flex-col gap-3">
+        <h2 class="etape-titre">
+          <span class="etape-num" :class="{ fait: etapes[3] }">{{ etapes[3] ? '✓' : '4' }}</span>Présentez-vous
+          <span class="text-[14px] font-normal text-texte-doux">(facultatif)</span>
+        </h2>
+        <AppZoneTexte
+          v-model="presentation"
+          etiquette="Quelques mots pour vos clients"
+          :maximum="PRESENTATION_MAX"
+          aide="Ex. « Plombière depuis 8 ans, je viens avec mon matériel. Devis gratuit. »"
+        />
+      </section>
+
+      <!-- SIRET : vérifié → une ligne ; sinon replié -->
+      <section class="carte flex flex-col gap-3">
+        <p v-if="siretVerifie" class="m-0">✓ <b>SIRET vérifié</b> · {{ siret }}</p>
+        <template v-else>
+          <button v-if="!siretOuvert" type="button" class="lien-plus" @click="siretOuvert = true">Vous avez un SIRET ? Ajoutez-le ›</button>
+          <AppChamp
+            v-else
+            v-model="siret"
+            etiquette="Votre SIRET"
+            inputmode="numeric"
+            placeholder="14 chiffres, ex. 443 061 841 00047"
+            aide="Avec un SIRET vérifié : factures, devis et plus de limites."
+          />
+        </template>
+      </section>
+
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <div class="flex flex-wrap gap-2.5">
         <AppBouton type="submit" :occupe="envoiEnCours">{{ e ? 'Enregistrer' : 'Proposer mes services' }}</AppBouton>
         <AppBouton v-if="e" variante="secondaire" @click="emit('annuler')">Annuler</AppBouton>
       </div>
-    </AppSection>
+    </div>
   </form>
+  </div>
 </template>
+
+<style scoped>
+.etape-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 900;
+}
+.etape-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--primaire-doux);
+  color: var(--primaire);
+  font-size: 14px;
+  font-weight: 900;
+  transition: background 0.2s;
+}
+.etape-num.fait {
+  background: var(--primaire);
+  color: #fff;
+}
+</style>

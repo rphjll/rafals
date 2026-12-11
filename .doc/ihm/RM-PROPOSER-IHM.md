@@ -25,23 +25,21 @@ Entrée de menu « Proposer mes services », qui devient « Mon activité » qua
 3. (16-17 ans sans accord accepté) bandeau orange « Il faut d'abord que l'accord de tes parents soit accepté. » + [Mon compte] — pas de formulaire.
 4. Sinon : « Créez votre profil de prestataire : les clients vous trouveront dès que vous publierez votre première annonce. » puis le formulaire.
 
-## Formulaire du profil (création et modification)
-**Carte « Votre activité »**
-1. Nom affiché * — aide « Ce que les clients verront, ex. « Julie Martin — Ménage » ou « Net & Clair ». »
-2. Métier principal * — recherche de métier (sans les dossiers) ; une fois choisi, bandeau vert « ✓ Plombier » + [Changer].
-3. Métiers secondaires (5 au plus) — pastilles « Électricien × » (× retire) puis recherche « Ajouter un métier : tapez les premières lettres… » (les métiers déjà choisis ne sont plus proposés) ; aide « Vous apparaîtrez aussi dans ces recherches, après les spécialistes. » ; à 5 : « 5 métiers secondaires : c'est le maximum. »
-   - Sans SIRET vérifié : sous le métier principal et sous chaque métier secondaire (10/12/2026, remplace le bandeau du 25/11) : un métier « petits travaux » affiche le bandeau gris « Sans SIRET, vos clients verront « Plombier (petits dépannages) », avec la pastille « Non pro ». » ; un métier à diplôme affiche le bandeau orange « 🔒 « Coiffeur / Coiffeuse » demande un diplôme. Ajoutez-le dans « Mon profil › Mes diplômes » (sur l'honneur, avec une photo) pour répondre à ses demandes, ou créez votre auto-entreprise. » avec [Créer mon auto-entreprise] ; un métier libre n'affiche rien (règle : `RM-METIERS-SANS-SIRET.md`). (`prestataire/AlerteMetierSansSiret.vue`).
+## Formulaire du profil (création et modification) — refait le 11/12/2026
+Demande de Raphael du 11/12/2026, mot pour mot : « améliore modifier mon profil car c pas compréhensible et pas tres ouf fin jsp c des trucs qui se suivent ca donne pas envie et c complex ». Fichier : `prestataire/FormulaireProfil.vue`.
 
-**Carte « Où intervenez-vous ? »** (2 colonnes sur ordinateur)
-4. Ville de départ * — recherche par nom ou code postal (« ex. Pessac ou 33600 ») ; choisie : « ✓ Pessac (33600) » + [Changer].
-5. Jusqu'à (km) * — nombre, 15 par défaut ; aide « De 1 à 100 km, à vol d'oiseau. »
-5 bis. (lot 9.1, 08/10/2026) Où ont lieu vos services ? * — 3 cases côte à côte (`AppChoix`) : « Chez le client — Je me déplace » (choisie au départ), « Chez moi — Le client vient à mon adresse », « Les deux — Au choix, à chaque proposition ». Avec « Chez moi » ou « Les deux », une ligne dessous : « Il faut que « Mon adresse » soit remplie. Votre rue n'est montrée à un client qu'après un rendez-vous. » Erreur du serveur si l'adresse manque : « Vos clients viennent chez vous : indiquez d'abord votre adresse dans « Mon adresse ». »
+**À côté (en haut sur téléphone, collé à droite sur ordinateur) : « Ce que verront les clients »**, qui se remplit pendant qu'on tape : photo ou initiales, nom (« Votre nom » en gris tant qu'il est vide), métiers (« Plombier · aussi Jardinier »), « 📍 Part de Pessac, se déplace jusqu'à 15 km », début de la présentation (« Votre présentation apparaîtra ici. » en gris), et une barre « 3/4 » des étapes remplies. Deux colonnes seulement s'il y a la place (pas dans la boîte « Proposer mes services »).
 
-**Carte « Présentation et SIRET »**
-6. Présentation — zone de texte avec compteur « 57 / 1000 » (rouge au-delà).
-7. SIRET (facultatif) — « 14 chiffres, ex. 443 061 841 00047 » ; aide « Sans SIRET, vos clients ne pourront vous payer qu'en espèces. Avec un SIRET vérifié par l'État, la carte bancaire devient possible. »
-8. (erreur) bandeau rouge au-dessus du bouton : message du serveur (ex. « Ce SIRET appartient à « GOOGLE FRANCE » : il ne semble pas être le vôtre… »), ou « Choisissez votre métier principal. » / « Choisissez votre ville de départ. » vérifiés par l'écran.
-9. Boutons : création [Proposer mes services] → message vert « Votre profil de prestataire est créé. », le menu passe à « Mon activité » ; modification [Enregistrer] + [Annuler] (secondaire) → « Profil enregistré. »
+**4 étapes, chacune dans sa carte, titre en question ; le rond du numéro devient un ✓ vert une fois l'étape remplie :**
+1. **Comment vous appeler ?** — « Votre nom ou celui de votre entreprise » * ; aide « Ex. « Julie Martin » ou « Net & Clair ». »
+2. **Que faites-vous ?** — « Votre métier » * (recherche sans les dossiers). Une fois choisi : « Vous faites autre chose ? (facultatif, 5 au plus) », pastilles « Électricien × », recherche « Ajouter un métier » (« Tapez les premières lettres, ex. « jard » »). Sans SIRET vérifié : sous le métier principal et sous chaque métier secondaire (10/12/2026, remplace le bandeau du 25/11) : un métier « petits travaux » affiche le bandeau gris « Sans SIRET, vos clients verront « Plombier (petits dépannages) », avec la pastille « Non pro ». » ; un métier à diplôme affiche le bandeau orange « 🔒 « Coiffeur / Coiffeuse » demande un diplôme. Ajoutez-le dans « Mon profil › Mes diplômes » (sur l'honneur, avec une photo) pour répondre à ses demandes, ou créez votre auto-entreprise. » avec [Créer mon auto-entreprise] ; un métier libre n'affiche rien (règle : `RM-METIERS-SANS-SIRET.md`). (`prestataire/AlerteMetierSansSiret.vue`).
+3. **Où travaillez-vous ?** — « Votre ville » * ; « Jusqu'à quelle distance ? » en boutons collés 5 · 10 · 15 · 25 · 50 · 100 km (15 au départ ; une distance déjà enregistrée hors liste, ex. 30 km, est ajoutée) ; « Où se passe le travail ? » : Chez le client / Chez moi / Les deux. Hors « Chez le client » : « Pensez à remplir « Mon adresse ». Votre rue n'est montrée à un client qu'après un rendez-vous. »
+4. **Présentez-vous (facultatif)** — « Quelques mots pour vos clients », compteur « 57 / 1000 » ; aide « Ex. « Plombière depuis 8 ans, je viens avec mon matériel. Devis gratuit. » »
+
+**SIRET** (dernière carte) : SIRET vérifié → une ligne « ✓ SIRET vérifié · 443 061 841 00047 » ; sinon [Vous avez un SIRET ? Ajoutez-le ›] qui ouvre le champ « Votre SIRET » (aide « Avec un SIRET vérifié : factures, devis et plus de limites. ») ; déjà rempli → le champ est ouvert.
+
+**Erreur** : bandeau rouge au-dessus des boutons : message du serveur (ex. « Ce SIRET appartient à « GOOGLE FRANCE »… »), ou « Étape 1 : écrivez le nom que verront les clients. » / « Étape 2 : choisissez votre métier. » / « Étape 3 : choisissez votre ville. »
+**Boutons** : création [Proposer mes services] → « Votre profil de prestataire est créé. » ; modification [Enregistrer] + [Annuler] (secondaire).
 
 ## Avec un profil : « Mon activité »
 1. Titre « Mon activité ».
