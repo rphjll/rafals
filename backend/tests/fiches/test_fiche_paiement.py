@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modeles.paiements import CommissionDirecte, Paiement
+from app.modeles.paiements import CarteCommission, CommissionDirecte, Paiement, PrelevementCommission
 from app.modeles.rendez_vous import RendezVous
 from tests.fiches.outils import relire_et_comparer, valeurs
 from tests.fiches.test_fiche_local import _supprimer, decor, effacer_proposition_d_essai, proposition_d_essai  # noqa: F401 (le décor est une fixture)
@@ -64,3 +64,29 @@ def test_fiche_paiement(base: Session, decor) -> None:  # noqa: F811
     for modele, identifiant in ((CommissionDirecte, directe.id), (Paiement, p.id), (RendezVous, rdv.id)):
         _supprimer(base, modele, identifiant)
     effacer_proposition_d_essai(base, proposition)
+
+
+def test_fiche_carte_et_prelevement_de_commission(base: Session, decor) -> None:  # noqa: F811
+    """Schema_v60 : la carte du prestataire (liée au compte), et ce qui est pris dessus (lié au prestataire)."""
+    compte, prestataire, _, _ = decor
+    for modele, lien, modification_imposee, ajout_impose in (
+        (CarteCommission, {"compte_id": compte.id}, {}, {}),
+        (PrelevementCommission, {"prestataire_id": prestataire.id}, {"statut": "reussi"}, {"statut": "en_cours", "regle_le": None}),
+    ):
+        ajout = valeurs(modele, 1, lien | ajout_impose)
+        ligne = modele(**ajout)
+        base.add(ligne)
+        base.commit()
+        relire_et_comparer(base, modele, ligne.id, ajout)
+        modification = valeurs(modele, 2, lien | modification_imposee)
+        for rubrique, valeur in modification.items():
+            setattr(ligne, rubrique, valeur)
+        base.commit()
+        relire_et_comparer(base, modele, ligne.id, modification)
+
+        principale = type(prestataire) if "prestataire_id" in lien else type(compte)
+        base.delete(base.get_one(principale, next(iter(lien.values()))))
+        with pytest.raises(IntegrityError):
+            base.commit()
+        base.rollback()
+        _supprimer(base, modele, ligne.id)

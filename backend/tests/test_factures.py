@@ -245,7 +245,7 @@ def test_commission_aussi_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, ba
     ligne = factures.lignes_de(base, base.get_one(factures.Facture, commission["id"]))[0].libelle
     pdf = paul.client.get(f"/api/factures/{commission['id']}/pdf").content.decode("cp1252", errors="replace")
     assert commission["ttc_centimes"] == 5950 and ligne.endswith("en direct, sur 1190,00 €")
-    assert "paiement par carte suivant" in pdf and "À régler" not in pdf
+    assert "prélevée sur votre carte" in pdf and "À régler" not in pdf
 
 
 def test_mois_passe_en_janvier() -> None:

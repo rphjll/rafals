@@ -79,6 +79,9 @@ RATTACHEES: dict[str, list[str]] = {
         "DELETE FROM ligne_facture WHERE facture_id IN (SELECT f.id FROM facture f WHERE f.client_id = :id OR f.prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id))",
         "DELETE FROM facture WHERE avoir_de_id IS NOT NULL AND (client_id = :id OR prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id))",
         "DELETE FROM facture WHERE client_id = :id OR prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        # Carte et prélèvements des commissions (lot 19.5, schema_v60)
+        "DELETE FROM prelevement_commission WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        "DELETE FROM carte_commission WHERE compte_id = :id",
         # Commissions dues sur les paiements en direct (lot 19.5), avant les devis et les rendez-vous
         "DELETE FROM commission_directe WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)"
         " OR rendez_vous_id IN (SELECT id FROM rendez_vous WHERE client_id = :id)"

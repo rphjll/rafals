@@ -104,7 +104,10 @@ SUSPENSION_REFUS_FENETRE = timedelta(hours=24)
 
 # Paiement par carte (RM-PAIEMENTS.md, validé par Raphael le 02/10/2026)
 COMMISSION_POURCENT = 5  # prémium : pris par Stripe sur chaque paiement par carte (baisse à 2 ou 3 envisagée le 11/12/2026)
-# Payé en direct (espèces…) : commission notée, puis reprise sur les paiements par carte suivants (Raphael, 11/12/2026)
+# Payé en direct (espèces…) : commission prise aussitôt sur la carte du prestataire (Raphael, 11/12/2026) ; sans carte,
+# ou carte refusée, reprise sur les paiements par carte suivants
+PRELEVEMENT_MINIMUM_CENTIMES = 50  # Stripe refuse moins de 0,50 € : attend la commission suivante
+PRELEVEMENT_REESSAI = timedelta(days=3)  # après un refus de la carte
 COMMISSION_DIRECTE_DEPUIS = datetime(2026, 12, 12, tzinfo=FUSEAU_AFFICHAGE)  # rien n'est réclamé pour avant
 COMMISSION_DIRECTE_DELAI = timedelta(days=7)  # après la fin, si le prestataire n'a pas cliqué [Payé…]
 COMMISSION_DIRECTE_DELAI_DEVIS = timedelta(days=30)  # après la fin prévue des travaux, si personne n'a cliqué

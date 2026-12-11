@@ -274,9 +274,11 @@ class FauxStripe:
     def __init__(self) -> None:
         self.appels: list[dict] = []
         self.panne = False
+        self.refus = False  # la banque refuse la carte du prestataire (commissions, lot 19.5)
         self.comptes: dict[str, dict] = {}
         self.sessions: dict[str, dict] = {}
         self.intents: dict[str, dict] = {}
+        self.prelevements: list[dict] = []
         # compte → {"available": …, "pending": …} en centimes ; vide pour les comptes laissés par les tests d'avant
         self.soldes: dict[str, dict[str, int]] = defaultdict(lambda: {"available": 0, "pending": 0})
         self._deja: dict[str, dict] = {}
@@ -316,6 +318,19 @@ class FauxStripe:
             return {"url": f"https://connect.stripe.com/setup/zztest/{donnees['account']}"}
         if morceaux[:2] == ["v1", "accounts"] and methode == "GET":
             return self.comptes[morceaux[2]]
+        if chemin == "/v1/customers":
+            return {"id": self._id("cus")}
+        if morceaux[:3] == ["v1", "checkout", "sessions"] and methode == "GET":
+            return self.sessions[morceaux[3]]
+        if chemin == "/v1/payment_intents" and methode == "POST":  # commission prise sur la carte du prestataire
+            from app.services.stripe_api import StripeRefus
+
+            if self.refus:
+                raise StripeRefus("Stripe refuse (402) : Your card was declined.")
+            self.prelevements.append({"id": self._id("pi"), "status": "succeeded", **donnees})
+            return self.prelevements[-1]
+        if chemin == "/v1/payment_intents":
+            return {"data": [p for p in self.prelevements if p["customer"] == donnees["customer"]]}
         if chemin == "/v1/checkout/sessions":
             identifiant = self._id("cs")
             self.sessions[identifiant] = {"id": identifiant, "compte": compte, **donnees}
@@ -355,6 +370,12 @@ class FauxStripe:
         self.soldes[session["compte"]]["pending" if en_attente else "available"] += montant - commission - self.frais(montant)
         return self.evenement("checkout.session.completed", {
             "id": session["id"], "payment_status": "paid", "payment_intent": pi, "metadata": session["metadata"]})
+
+    def donner_sa_carte(self, fin: str = "4242") -> str:
+        """Le prestataire donne sa carte sur la dernière page de Stripe ouverte. Renvoie le numéro de cette page."""
+        session = self.sessions[list(self.sessions)[-1]]
+        session["setup_intent"] = {"status": "succeeded", "payment_method": {"id": self._id("pm"), "card": {"brand": "visa", "last4": fin}}}
+        return session["id"]
 
     def compte_verifie(self, compte: str) -> dict:
         """Stripe a vérifié l'identité et le RIB du prestataire."""

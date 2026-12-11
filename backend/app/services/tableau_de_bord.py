@@ -13,7 +13,7 @@ from app.modeles.demandes import Demande
 from app.modeles.comptes import Compte
 from app.modeles.fichiers import AccordParental
 from app.modeles.metiers import PropositionMetier
-from app.modeles.paiements import Paiement
+from app.modeles.paiements import Paiement, PrelevementCommission
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.services import absences, devis, signalements
@@ -24,6 +24,15 @@ PAYES = ("paye", "verse")  # paiements par carte gardés (ni abandonnés, ni rem
 PAIEMENTS_PAR_PAGE = 30
 # Sa commission sur le paiement, et la part reprise pour les paiements en direct d'avant (paiements.pour_rafals)
 POUR_RAFALS = Paiement.commission_centimes + Paiement.commission_directe_centimes
+
+
+
+def commission_prelevee(db: Session, de: datetime, a: datetime | None = None) -> int:
+    """Prise sur la carte des prestataires pour leurs paiements en direct (espèces…), en plus de POUR_RAFALS."""
+    conditions = [PrelevementCommission.statut == "reussi", PrelevementCommission.regle_le >= de]
+    if a is not None:
+        conditions.append(PrelevementCommission.regle_le < a)
+    return db.scalar(select(func.coalesce(func.sum(PrelevementCommission.montant_centimes), 0)).where(*conditions)) or 0
 
 
 @dataclass
@@ -86,7 +95,8 @@ def activite(db: Session, maintenant: datetime) -> Activite:
         rendez_vous=compter(RendezVous, RendezVous.cree_le >= depuis),
         paiements=compter(Paiement, *payes),
         paiements_centimes=db.scalar(select(func.coalesce(func.sum(Paiement.montant_centimes), 0)).where(*payes)) or 0,
-        commission_centimes=db.scalar(select(func.coalesce(func.sum(POUR_RAFALS), 0)).where(*payes)) or 0,
+        commission_centimes=(db.scalar(select(func.coalesce(func.sum(POUR_RAFALS), 0)).where(*payes)) or 0)
+        + commission_prelevee(db, depuis),
         rembourses=compter(Paiement, Paiement.statut == "rembourse", Paiement.rembourse_le >= depuis),
     )
 
@@ -136,8 +146,8 @@ def douze_mois(db: Session, maintenant: datetime) -> list[Mois]:
                             RendezVous.statut_change_le >= de, RendezVous.statut_change_le < a),
             paiements_centimes=db.scalar(select(func.coalesce(func.sum(Paiement.montant_centimes), 0)).where(
                 Paiement.statut.in_(PAYES), Paiement.paye_le >= de, Paiement.paye_le < a)) or 0,
-            commission_centimes=db.scalar(select(func.coalesce(func.sum(POUR_RAFALS), 0)).where(
-                Paiement.statut.in_(PAYES), Paiement.paye_le >= de, Paiement.paye_le < a)) or 0,
+            commission_centimes=(db.scalar(select(func.coalesce(func.sum(POUR_RAFALS), 0)).where(
+                Paiement.statut.in_(PAYES), Paiement.paye_le >= de, Paiement.paye_le < a)) or 0) + commission_prelevee(db, de, a),
             avis=int(nombre_avis), note_moyenne=service_avis.moyenne(int(somme_avis), int(nombre_avis)),
         ))
     return lignes

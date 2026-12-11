@@ -4,8 +4,8 @@ Règles : RM-PAIEMENTS.md (validé par Raphael le 02/10/2026), RM-DEVIS.md.
 Le chemin de l'argent : le client paie en réservant → l'argent est bloqué sur le compte Stripe du prestataire →
 48 h après la fin du rendez-vous, rafals le fait partir vers sa banque (« versé »). Un remboursement prend l'argent
 encore bloqué : rafals n'avance jamais d'argent. La commission de rafals est prise
-automatiquement sur chaque paiement par carte (prémium) ; celle des paiements en direct (espèces…) est reprise sur le
-paiement par carte suivant (services/commission_directe.py) ; une facture par mois les récapitule.
+automatiquement sur chaque paiement par carte (prémium) ; celle des paiements en direct (espèces…) est prise sur la
+carte du prestataire (services/commission_directe.py, prelevements.py) ; une facture par mois les récapitule.
 
 Une seule tâche de fond (toutes les 5 minutes) regarde chaque paiement en cours et fait ce que l'état du rendez-vous
 demande : rembourser (refusé, expiré, annulé, absence), verser, ou abandonner un paiement jamais terminé. Ainsi,
@@ -30,7 +30,7 @@ from app.modeles.metiers import Metier
 from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, commission_directe, journal, mails, stripe_api
+from app.services import absences, commission_directe, journal, mails, prelevements, stripe_api
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
 from app.services.stripe_api import StripeIndisponible
@@ -335,6 +335,9 @@ def recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> st
     """Stripe prévient rafals : paiement terminé, page de paiement expirée, compte d'un prestataire vérifié."""
     sorte, objet = evenement.get("type", ""), (evenement.get("data") or {}).get("object") or {}
     if sorte in ("checkout.session.completed", "checkout.session.expired"):
+        if objet.get("mode") == "setup":  # le prestataire a enregistré sa carte pour ses commissions
+            fini = sorte == "checkout.session.completed" and prelevements.enregistrer(db, str(objet.get("id", "")), maintenant)
+            return "carte enregistrée" if fini else "ignoré"
         identifiant = str((objet.get("metadata") or {}).get("paiement_id", ""))
         paiement = db.get(Paiement, int(identifiant)) if identifiant.isdigit() else None
         if paiement is None:
@@ -489,7 +492,8 @@ def traiter(db: Session, maintenant: datetime | None = None) -> dict[str, int]:
     compte = {"abandonnes": 0, "rembourses": 0, "verses": 0, "pannes_stripe": 0, "erreurs": 0}
     try:
         with db.begin_nested():
-            commission_directe.noter(db, maintenant)  # espèces, chèque, virement : commission due (lot 19.5)
+            commission_directe.noter(db, maintenant)  # espèces, chèque, virement : commission due (lot 19.5)…
+            compte["erreurs"] += prelevements.traiter(db, maintenant)  # … et prise sur la carte du prestataire
     except Exception:
         journal_serveur.exception("Commissions des paiements en direct : erreur inattendue")
         compte["erreurs"] += 1

@@ -2,21 +2,22 @@
 (Raphael, 11/12/2026 : « la facture est faite automatiquement par rafale s'il est passé par le site. Et il doit payer sa
 commission »).
 
-Cet argent ne passe pas par rafals : la commission est notée comme due, puis reprise automatiquement sur les paiements
-par carte suivants du prestataire. Ex. Paul donne 50 € en espèces à Léa → 2,50 € dus ; Marie paie ensuite 100 € par
-carte → rafals prend 5,00 € + 2,50 €.
+Cet argent ne passe pas par rafals : la commission est notée comme due, puis prise aussitôt sur la carte enregistrée du
+prestataire (services/prelevements.py). Sans carte, ou carte refusée, elle est reprise sur les paiements par carte de ses
+clients. Ex. Paul donne 50 € en espèces à Léa → 2,50 € dus, pris sur la carte de Léa ; Léa n'a pas de carte, Marie paie
+ensuite 100 € par carte → rafals prend 5,00 € + 2,50 €.
 
-Ce qui reste dû n'est enregistré nulle part, il se calcule : commissions dues - parts reprises sur les paiements par
-carte. Un paiement abandonné ou remboursé ne compte plus : sa part redevient due toute seule."""
+Ce qui reste dû n'est enregistré nulle part, il se calcule : commissions dues - prélèvements - parts reprises sur les
+paiements par carte. Un prélèvement refusé, un paiement abandonné ou remboursé ne compte plus : sa part redevient due."""
 
 from datetime import datetime
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app import reglages
 from app.modeles.devis import DemandeDevis, Devis
-from app.modeles.paiements import CommissionDirecte, Paiement
+from app.modeles.paiements import CommissionDirecte, Paiement, PrelevementCommission
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
 
@@ -25,32 +26,35 @@ _RENDEZ_VOUS_TENU = and_(RendezVous.statut == "confirme", or_(RendezVous.absent.
 _DEVIS_TENU = Devis.statut.in_(("accepte", "termine", "paye"))
 
 
-def noter(db: Session, maintenant: datetime) -> int:
+def noter(db: Session, maintenant: datetime, prestataire_id: int | None = None) -> int:
     """Lancé toutes les 5 minutes (paiements.traiter), sans rien demander au prestataire : dès [Payé…], sinon 7 jours
     après la fin (plus aucune absence ne peut alors être signalée). Devis en direct : [Payé…], sinon 7 jours après
     [Travaux terminés], ou 30 jours après la date de fin prévue si personne n'a cliqué.
-    La commission est figée ce jour-là (0 en gratuit). Rien avant COMMISSION_DIRECTE_DEPUIS. Renvoie le nombre noté."""
+    La commission est figée ce jour-là (0 en gratuit). Rien avant COMMISSION_DIRECTE_DEPUIS. Renvoie le nombre noté.
+    `prestataire_id` : seulement lui, juste après son clic sur [Payé…]."""
     from app.services import devis as service_devis  # (import ici : ces modules se chargent entre eux)
     from app.services import paiements
 
     depuis, delai = reglages.COMMISSION_DIRECTE_DEPUIS, reglages.COMMISSION_DIRECTE_DELAI
     dues: list[tuple[int, int, dict[str, int]]] = []
     for rdv in db.scalars(select(RendezVous).outerjoin(CommissionDirecte, CommissionDirecte.rendez_vous_id == RendezVous.id).where(
+            RendezVous.prestataire_id == prestataire_id if prestataire_id else true(),
             CommissionDirecte.id.is_(None), RendezVous.mode_paiement == "especes", RendezVous.prix_centimes > 0, _RENDEZ_VOUS_TENU,
             RendezVous.fin >= depuis, or_(RendezVous.paye_direct_le.is_not(None), RendezVous.fin <= maintenant - delai))):
         dues.append((rdv.prestataire_id, rdv.prix_centimes or 0, {"rendez_vous_id": rdv.id}))
     prevu = (maintenant - reglages.COMMISSION_DIRECTE_DELAI_DEVIS).date()
-    for devis, prestataire_id in db.execute(
+    for devis, son_prestataire in db.execute(
             select(Devis, DemandeDevis.prestataire_id).join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
             .outerjoin(CommissionDirecte, CommissionDirecte.devis_id == Devis.id).where(
+                DemandeDevis.prestataire_id == prestataire_id if prestataire_id else true(),
                 CommissionDirecte.id.is_(None), Devis.mode_paiement == "direct", _DEVIS_TENU, Devis.accepte_le >= depuis,
                 or_(Devis.probleme_le.is_(None), Devis.probleme_traite_le.is_not(None), Devis.paye_le.is_not(None)),
                 or_(Devis.paye_le.is_not(None), Devis.termine_le <= maintenant - delai,
                     and_(Devis.termine_le.is_(None), Devis.travaux_fin <= prevu)))):
-        dues.append((prestataire_id, service_devis.totaux_du_devis(db, devis).ttc, {"devis_id": devis.id}))
-    for prestataire_id, montant, sujet in dues:
-        taux = paiements.commission(montant, db.get_one(Prestataire, prestataire_id), maintenant)
-        db.add(CommissionDirecte(prestataire_id=prestataire_id, montant_centimes=montant, commission_centimes=taux,
+        dues.append((son_prestataire, service_devis.totaux_du_devis(db, devis).ttc, {"devis_id": devis.id}))
+    for qui, montant, sujet in dues:
+        taux = paiements.commission(montant, db.get_one(Prestataire, qui), maintenant)
+        db.add(CommissionDirecte(prestataire_id=qui, montant_centimes=montant, commission_centimes=taux,
                                  due_le=maintenant, **sujet))
     db.flush()
     return len(dues)
@@ -69,6 +73,10 @@ def dues_entre(db: Session, de: datetime, a: datetime) -> list[CommissionDirecte
                            .order_by(CommissionDirecte.due_le, CommissionDirecte.id)))
 
 
+def prestataires_concernes() -> Select[tuple[int]]:
+    return select(CommissionDirecte.prestataire_id).where(CommissionDirecte.commission_centimes > 0)
+
+
 def reste_du(db: Session, prestataire_id: int) -> int:
     """Ex. 2,50 € + 6,00 € dus, 5,00 € déjà repris → 3,50 €."""
     dues = _dues().where(CommissionDirecte.prestataire_id == prestataire_id).subquery()
@@ -79,7 +87,9 @@ def reste_du(db: Session, prestataire_id: int) -> int:
         .outerjoin(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
         .where(Paiement.statut.in_(("a_payer", "paye", "verse")),
                or_(RendezVous.prestataire_id == prestataire_id, DemandeDevis.prestataire_id == prestataire_id))) or 0
-    return max(0, int(total) - int(repris))
+    preleve = db.scalar(select(func.coalesce(func.sum(PrelevementCommission.montant_centimes), 0)).where(
+        PrelevementCommission.prestataire_id == prestataire_id, PrelevementCommission.statut.in_(("en_cours", "reussi")))) or 0
+    return max(0, int(total) - int(repris) - int(preleve))
 
 
 def a_reprendre(db: Session, prestataire: Prestataire, montant: int, commission: int) -> int:

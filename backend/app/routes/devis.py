@@ -16,7 +16,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
 from app.services import devis as service
-from app.services import demarches, paiements, stockage
+from app.services import demarches, paiements, prelevements, stockage
 from app.services.erreurs import ErreurRegle
 
 routeur = APIRouter(prefix="/api")
@@ -338,7 +338,10 @@ def terminer(devis_id: int, db: Base, compte: CompteConnecte) -> AvecPaiement:
 @routeur.post("/moi/prestataire/devis/{devis_id}/paye")
 def paye(devis_id: int, donnees: PayeEnDirect, db: Base, compte: CompteConnecte) -> AvecPaiement:
     prestataire, devis = _prestataire(db, compte, devis_id)
-    return _apres(db, service.paye_en_direct(db, prestataire, devis, donnees.moyen, maintenant()), "prestataire")
+    service.paye_en_direct(db, prestataire, devis, donnees.moyen, maintenant())
+    db.commit()
+    prelevements.tout_de_suite(db, [prestataire], maintenant())  # la commission, sur sa carte (lot 19.5)
+    return _apres(db, devis, "prestataire")
 
 
 @routeur.post("/moi/prestataire/devis/{devis_id}/annuler")

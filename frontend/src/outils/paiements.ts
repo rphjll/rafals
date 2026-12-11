@@ -30,6 +30,15 @@ export interface PaiementVisible {
   versement_prevu_le: string | null
 }
 
+/** Commission des paiements en direct (espèces, chèque, virement) : la carte du prestataire et ce qu'il doit encore */
+export interface CommissionEnDirect {
+  ouvert: boolean
+  /** « Visa •••• 4242 » */
+  carte: string | null
+  refusee: boolean
+  reste_du_centimes: number
+}
+
 /** Où en est le prestataire pour être payé par carte */
 export interface EtatCarte {
   ouvert: boolean

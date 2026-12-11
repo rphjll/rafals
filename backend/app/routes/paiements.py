@@ -4,6 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Header, Request
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from app import reglages
 from app.modeles.comptes import Compte
@@ -11,7 +12,7 @@ from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
-from app.services import commission_directe
+from app.services import commission_directe, prelevements
 from app.services import paiements as service
 from app.services import stripe_api
 from app.services.erreurs import ErreurRegle
@@ -135,13 +136,53 @@ def paiements_recus(db: Base, compte: CompteConnecte) -> list[PaiementVisible]:
 
 
 class CommissionEnDirect(BaseModel):
+    ouvert: bool  # Stripe est branché : une carte peut être enregistrée
+    carte: str | None  # « Visa •••• 4242 », vide s'il n'en a pas enregistré
+    refusee: bool  # la banque a refusé la dernière fois
     reste_du_centimes: int
+
+
+class RetourStripe(BaseModel):
+    session: str
+
+
+def _commission_en_direct(db: Base, prestataire: Prestataire) -> CommissionEnDirect:
+    carte = prelevements.carte_du_compte(db, prestataire.compte_id)
+    return CommissionEnDirect(ouvert=stripe_api.disponible(), carte=carte.libelle if carte else None,
+                              refusee=carte is not None and carte.refusee_le is not None,
+                              reste_du_centimes=commission_directe.reste_du(db, prestataire.id))
 
 
 @routeur.get("/moi/prestataire/commission-directe")
 def commission_en_direct(db: Base, compte: CompteConnecte) -> CommissionEnDirect:
-    """Ce que le prestataire doit encore à rafals pour ses paiements en direct (espèces, chèque, virement)."""
-    return CommissionEnDirect(reste_du_centimes=commission_directe.reste_du(db, mon_profil_ou_404(db, compte).id))
+    """Ce que le prestataire doit encore à rafals pour ses paiements en direct (espèces, chèque, virement), et la carte
+    sur laquelle rafals le prend."""
+    return _commission_en_direct(db, mon_profil_ou_404(db, compte))
+
+
+@routeur.post("/moi/prestataire/carte-commission")
+def enregistrer_ma_carte(db: Base, compte: CompteConnecte) -> AdresseStripe:
+    """Renvoie l'adresse de la page de Stripe où il donne sa carte (ou en change) ; rien n'est pris à ce moment-là."""
+    mon_profil_ou_404(db, compte)
+    adresse = prelevements.page_d_enregistrement(db, compte)
+    db.commit()
+    return AdresseStripe(adresse=adresse)
+
+
+@routeur.post("/moi/prestataire/carte-commission/retour")
+def retour_de_stripe(donnees: RetourStripe, db: Base, compte: CompteConnecte) -> CommissionEnDirect:
+    """Au retour de la page de Stripe : la carte est gardée, et ce qui était dû est pris tout de suite."""
+    prestataire = mon_profil_ou_404(db, compte)
+    try:
+        carte = prelevements.enregistrer(db, donnees.session, maintenant(), compte.id)
+    except stripe_api.StripeIndisponible as erreur:
+        raise ErreurRegle("Le service de paiement ne répond pas : réessayez dans quelques minutes.", 503) from erreur
+    if carte is None:
+        raise ErreurRegle("Votre carte n'a pas été enregistrée : recommencez.")
+    db.commit()
+    agences = list(db.scalars(select(Prestataire).where(Prestataire.compte_id == compte.id).order_by(Prestataire.id)))
+    prelevements.tout_de_suite(db, agences, maintenant())
+    return _commission_en_direct(db, prestataire)
 
 
 # ---------- Stripe prévient rafals ----------

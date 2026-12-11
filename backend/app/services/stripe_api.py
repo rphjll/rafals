@@ -29,6 +29,10 @@ class StripeIndisponible(Exception):
     """Stripe ne répond pas ou refuse la demande : on réessaiera plus tard (tâche de fond)."""
 
 
+class StripeRefus(StripeIndisponible):
+    """Stripe a bien reçu la demande et dit non (ex. carte refusée par la banque) : la refaire telle quelle ne sert à rien."""
+
+
 def disponible() -> bool:
     """Le paiement par carte n'existe que si la clé secrète de Stripe est dans le fichier .env."""
     return bool(config.STRIPE_CLE_SECRETE)
@@ -78,7 +82,8 @@ def appeler(methode: str, chemin: str, donnees: dict[str, Any] | None = None, *,
             message = json.load(erreur).get("error", {}).get("message", "")
         except ValueError:
             message = ""
-        raise StripeIndisponible(f"Stripe refuse ({erreur.code}) : {message}") from erreur
+        sorte = StripeRefus if erreur.code in (400, 402, 404) else StripeIndisponible
+        raise sorte(f"Stripe refuse ({erreur.code}) : {message}") from erreur
     except Exception as erreur:  # réseau, délai dépassé, réponse illisible : tout se traite pareil
         raise StripeIndisponible(str(erreur)) from erreur
 

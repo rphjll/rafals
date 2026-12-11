@@ -11,6 +11,7 @@ from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
 from app.routes.rendez_vous import RendezVousVisible, vu_par_le_prestataire
 from app.services import factures as service
+from app.services import prelevements
 from app.services import rendez_vous as service_rdv
 
 routeur = APIRouter(prefix="/api")
@@ -91,4 +92,5 @@ def paye_en_direct(rdv_id: int, donnees: PayeEnDirect, db: Base, compte: CompteC
     rdv = service_rdv.rendez_vous_du_prestataire(db, prestataire, rdv_id)
     service.encaisser_rendez_vous(db, prestataire, rdv, donnees.moyen, maintenant())
     db.commit()
+    prelevements.tout_de_suite(db, [prestataire], maintenant())  # la commission, sur sa carte (lot 19.5)
     return vu_par_le_prestataire(db, prestataire, rdv)

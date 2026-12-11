@@ -53,5 +53,5 @@ Titre « Muret de jardin · Marie Dupont » + badge (à répondre orange, devis 
 
 ## Porte-monnaie › Paiements : commission des paiements en direct (11/12/2026)
 
-- Au-dessus du tableau, seulement s'il reste quelque chose : « Commission de vos paiements en direct : **2,50 €**, prise automatiquement sur vos prochains paiements par carte. »
+- Au-dessus du tableau, seulement s'il reste quelque chose : « Commission à payer sur vos paiements en direct : **2,50 €**. », avec le lien « Enregistrer ma carte » (pas de carte) ou « Changer de carte » (refusée) vers « Paramètres › Ma formule ».
 - Colonne « Pour rafals » : tout ce que rafals prend sur ce paiement ; dessous, si besoin, « dont 2,50 € en direct ».

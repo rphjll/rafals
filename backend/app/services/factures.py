@@ -317,7 +317,7 @@ def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int
     Lot 19.5, corrigé par Raphael le 11/12/2026 : rafals a déjà touché sa commission à chaque paiement par carte ; la
     facture ne fait que lister, une ligne par paiement, ce qui a été pris dans le mois. Rien à régler.
     Ex. le 01/01 : « 05/12 — Coiffeur, sur 50,00 € » 2,50 € ; « 12/12 — Coiffeur, sur 100,00 € » 5,00 € ; total 7,50 €.
-    Payé en direct (espèces…) : « 08/12 — Coiffeur, en direct, sur 50,00 € » 2,50 €, reprise sur un paiement par carte.
+    Payé en direct (espèces…) : « 08/12 — Coiffeur, en direct, sur 50,00 € » 2,50 €, prise sur sa carte.
     En gratuit : rien. Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
     compte = {"factures": 0}
     if not rafals_peut_facturer():
@@ -555,9 +555,9 @@ def pdf(db: Session, facture: Facture) -> bytes:
     if facture.mention_tva:
         page.ligne(facture.mention_tva)
     if facture.sorte == "commission":
-        page.ligne("Commission prélevée automatiquement sur vos paiements par carte : rien à régler.")
+        page.ligne("Commission prélevée automatiquement : rien à régler.")
         if any(", en direct, sur " in ligne.libelle for ligne in lignes_de(db, facture)):
-            page.ligne("« En direct » (espèces, chèque, virement) : prélevée sur un paiement par carte suivant.")
+            page.ligne("« En direct » (espèces, chèque, virement) : prélevée sur votre carte.")
     elif facture.moyen_paiement:
         verbe = "Remboursé" if facture.sorte == "avoir" else "Payé"
         page.ligne(f"{verbe} par {MOYENS[facture.moyen_paiement]} le {facture.emise_le.astimezone(PARIS):%d/%m/%Y}.")

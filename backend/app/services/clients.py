@@ -284,6 +284,10 @@ def _effacer_donnees_personnelles(db: Session, compte: Compte, maintenant: datet
     compte.mot_de_passe_hache = hacher_mot_de_passe(secrets.token_urlsafe(32))  # plus personne ne peut s'y connecter
     compte.est_administrateur = False
     compte.ferme_le = maintenant
+    from app.modeles.paiements import CarteCommission
+
+    if (carte := db.scalar(select(CarteCommission).where(CarteCommission.compte_id == compte.id))) is not None:
+        carte.stripe_carte = carte.libelle = carte.enregistree_le = None  # sa carte pour les commissions (lot 19.5)
     notifications.couper_tout(db, compte.id)
     abonnements.fermer_compte(db, compte.id)
     from app.modeles.demandes import Demande  # ses demandes encore ouvertes sont fermées (audit du 14/11/2026)

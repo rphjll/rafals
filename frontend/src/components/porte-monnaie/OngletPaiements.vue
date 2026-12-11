@@ -5,7 +5,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { jourCourt, aParis } from '../../outils/agenda'
-import { type PaiementVisible, badgePaiement, montant, pourLePrestataire } from '../../outils/paiements'
+import { type CommissionEnDirect, type PaiementVisible, badgePaiement, montant, pourLePrestataire } from '../../outils/paiements'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppChiffre from '../ui/AppChiffre.vue'
@@ -17,16 +17,16 @@ const props = defineProps<{ recherche?: string }>()
 
 const paiements = ref<PaiementVisible[] | null>(null)
 /** Commission encore due sur les paiements en direct (espèces, chèque, virement), en centimes */
-const resteDu = ref(0)
+const directe = ref<CommissionEnDirect | null>(null)
 const erreur = ref('')
 onMounted(async () => {
   try {
-    const [recus, directe] = await Promise.all([
+    const [recus, enDirect] = await Promise.all([
       appelerServeur<PaiementVisible[]>('/api/moi/prestataire/paiements'),
-      appelerServeur<{ reste_du_centimes: number }>('/api/moi/prestataire/commission-directe'),
+      appelerServeur<CommissionEnDirect>('/api/moi/prestataire/commission-directe'),
     ])
     paiements.value = recus
-    resteDu.value = directe.reste_du_centimes
+    directe.value = enDirect
   } catch (e) {
     erreur.value = messageErreur(e)
   }
@@ -53,8 +53,11 @@ function jourDuRendezVous(iso: string): string {
   <AppSection>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <template v-if="paiements">
-      <p v-if="resteDu" class="text-[14px] text-texte">
-        Commission de vos paiements en direct : <b>{{ montant(resteDu) }}</b>, prise automatiquement sur vos prochains paiements par carte.
+      <p v-if="directe?.reste_du_centimes" class="text-[14px] text-texte">
+        Commission à payer sur vos paiements en direct : <b>{{ montant(directe.reste_du_centimes) }}</b>.
+        <RouterLink v-if="directe.ouvert && (!directe.carte || directe.refusee)" class="lien" :to="{ path: '/parametres', query: { onglet: 'formule' } }">
+          {{ directe.carte ? 'Changer de carte' : 'Enregistrer ma carte' }}
+        </RouterLink>
       </p>
       <p v-if="!paiements.length" class="text-texte-doux">Aucun paiement par carte pour l'instant.</p>
       <template v-else>

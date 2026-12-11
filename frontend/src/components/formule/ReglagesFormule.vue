@@ -11,6 +11,7 @@ import { useFormule } from '../../composables/useFormule'
 import { useMessage } from '../../composables/useMessage'
 import { formaterDate } from '../../outils/dates'
 import { COMPARATIF } from '../../outils/formules'
+import CarteCommission from './CarteCommission.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
@@ -21,6 +22,7 @@ const { afficherMessage } = useMessage()
 const fenetre = ref<'premium' | 'gratuit' | null>(null)
 const erreur = ref('')
 const enCours = ref(false)
+const carteCommission = ref<InstanceType<typeof CarteCommission> | null>(null)
 
 watch(() => compte.value?.prestataire_id ?? null, (id) => chargerFormule(id, true), { immediate: true })
 
@@ -49,6 +51,7 @@ async function valider() {
     const choix = fenetre.value
     await choisirFormule(choix)
     fenetre.value = null
+    if (choix === 'premium' && (await carteCommission.value?.demanderLaCarte())) return // vers la page de Stripe
     afficherMessage(
       choix === 'premium'
         ? 'Vous êtes en rafals prémium.'
@@ -77,6 +80,8 @@ async function resterEnPremium() {
       <span class="flex-1">Vous repassez en rafals gratuit le {{ formaterDate(retour) }}.</span>
       <AppBouton variante="secondaire" petit @click="resterEnPremium">Rester en prémium</AppBouton>
     </AppAlerte>
+
+    <CarteCommission ref="carteCommission" :premium="enPremium" />
 
     <!-- Comparatif (demande de Raphael du 08/12/2026, « plus dans ce style ») : les 2 formules en tête de colonne avec
          leur prix et leur bouton, puis les fonctions par partie, ✓ vert ou ✗ rouge ; la colonne de sa formule est surlignée -->
@@ -138,7 +143,7 @@ async function resterEnPremium() {
     >
       <form class="flex flex-col gap-4" @submit.prevent="valider">
         <p v-if="fenetre === 'premium'" class="doux">
-          Tout s'ouvre tout de suite. rafals prend 5 % sur chaque paiement, automatiquement : par carte, tout de suite ; en espèces, chèque ou virement, sur votre paiement par carte suivant. Chaque mois, une facture vous en donne la liste.
+          Tout s'ouvre tout de suite. rafals prend 5 % sur chaque paiement, automatiquement. Pour les paiements en espèces, chèque ou virement, elle est prise sur votre carte bancaire : vous l'enregistrez une seule fois, sur la page sécurisée de Stripe. Ex. 50 € en espèces : 2,50 €. Chaque mois, une facture vous en donne la liste.
           Vous pourrez revenir au gratuit quand vous voulez.
         </p>
         <p v-else class="doux">
