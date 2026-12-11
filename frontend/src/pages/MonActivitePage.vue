@@ -13,18 +13,22 @@ import AppIcone from '../components/ui/AppIcone.vue'
 import { useCompte } from '../composables/useCompte'
 import { useFormule } from '../composables/useFormule'
 import { type ActiviteChiffree, GROUPES_ACTIVITE, adresseDe, fonctionsPour } from '../outils/activite'
-import { ADRESSE_FORMULE, type ProfilPrestataire } from '../outils/prestataires'
+import { ADRESSE_FORMULE } from '../outils/prestataires'
 
 const routeur = useRouter()
 const { compte, chargementFait } = useCompte()
 // rafals gratuit : les tuiles prémium gardent leur place, avec 🔒, et mènent à « Paramètres › Ma formule » (RM-PAIEMENTS N15)
-const { premium, aMonEntreprise, chargerFormule } = useFormule()
+const { profilFormule, premium, formuleConnue, aMonEntreprise, chargerFormule } = useFormule()
 
 const prestataireId = computed(() => compte.value?.prestataire_id ?? null)
 // « Mes avis reçus » (avis laissés sur moi comme client) : cachée chez un prestataire qui n'en a aucun (25/11/2026)
 const sansAvisRecus = ref(true)
-// Carte « Aujourd'hui » : [Payé…] seulement avec un SIRET vérifié, comme dans l'agenda
-const siretVerifie = ref(false)
+// Carte « Aujourd'hui » : [Payé…] seulement avec un SIRET vérifié, comme dans l'agenda (lu dans le même profil que la formule)
+const siretVerifie = computed(() => profilFormule.value?.siret_statut === 'verifie')
+// Prestataire : les tuiles attendent la formule, sinon elles s'affichent d'abord avec 🔒 puis se débloquent (11/12/2026)
+// (serveur muet : on affiche quand même, une fois la demande finie)
+const formuleEssayee = ref(false)
+const tuilesPretes = computed(() => prestataireId.value === null || formuleConnue.value || formuleEssayee.value)
 // Les chiffres du haut (RM-MON-ACTIVITE.md) : relus à chaque ouverture de la page ; sans eux, la page reste utilisable
 const chiffres = ref<ActiviteChiffree | null>(null)
 // Société (SARL, SAS…), 10/12/2026 : pas de déclaration URSSAF par rafals ni d'auto-entreprise à créer
@@ -57,19 +61,17 @@ watch(
   async (connecte) => {
     chiffres.value = null
     if (!connecte) return
-    await chargerChiffres()
-    // Pastille (RM-ALERTES) : nouveaux avis reçus
+    // Toutes les demandes partent en même temps (avant : l'une après l'autre, la formule en dernier)
     const nombre = (chemin: string) => appelerServeur<{ nombre: number }>(chemin).then((r) => r.nombre).catch(() => 0)
-    pastilles.value = { 'mes-avis-recus': await nombre('/api/moi/avis-recus/non-vus') }
-    if (connecte.prestataire_id) {
-      const [avis, profil] = await Promise.all([
-        appelerServeur<unknown[]>('/api/moi/avis-recus').catch(() => []),
-        appelerServeur<ProfilPrestataire>('/api/moi/prestataire').catch(() => null),
-      ])
-      sansAvisRecus.value = avis.length === 0
-      siretVerifie.value = profil?.siret_statut === 'verifie'
-      await chargerFormule(connecte.prestataire_id, true)
-    }
+    await Promise.all([
+      chargerChiffres(),
+      // Pastille (RM-ALERTES) : nouveaux avis reçus
+      nombre('/api/moi/avis-recus/non-vus').then((n) => (pastilles.value = { 'mes-avis-recus': n })),
+      connecte.prestataire_id
+        ? appelerServeur<unknown[]>('/api/moi/avis-recus').catch(() => []).then((avis) => (sansAvisRecus.value = avis.length === 0))
+        : null,
+      connecte.prestataire_id ? chargerFormule(connecte.prestataire_id, true).finally(() => (formuleEssayee.value = true)) : null,
+    ])
   },
   { immediate: true },
 )
@@ -93,7 +95,7 @@ watch([chargementFait, compte], () => {
       <!-- Encaissé dans l'année et barre de la TVA : auto-entreprise seulement (Raphael, 10/12/2026) -->
       <CarteBarreTva v-else-if="chiffres?.prestataire && premium && !societe" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
 
-      <section v-for="groupe in groupes" :key="groupe.cle" class="section">
+      <section v-for="groupe in tuilesPretes ? groupes : []" :key="groupe.cle" class="section">
         <h2>{{ groupe.titre }}</h2>
         <div class="tuiles">
           <template v-for="t in groupe.tuiles" :key="t.fonction.cle">

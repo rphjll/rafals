@@ -16,6 +16,8 @@ export function useFormule() {
       return
     }
     if (!forcer && compteCharge === prestataireId && profil.value) return
+    // Autre compte qu'avant : on oublie l'ancienne formule plutôt que de l'afficher le temps de la réponse (11/12/2026)
+    if (compteCharge !== prestataireId) profil.value = null
     try {
       profil.value = await appelerServeur<ProfilPrestataire>('/api/moi/prestataire')
       compteCharge = prestataireId
@@ -32,6 +34,8 @@ export function useFormule() {
   return {
     profilFormule: profil,
     premium: computed(() => profil.value?.premium ?? false),
+    /** La réponse du serveur est arrivée : avant, « premium » vaut false par défaut, il ne faut donc rien verrouiller (11/12/2026) */
+    formuleConnue: computed(() => profil.value !== null),
     /** SIRET vérifié ET prémium : « Mon entreprise » s'ouvre, le Porte-monnaie et « Mes clients » disparaissent (10/12/2026) */
     aMonEntreprise: computed(() => profil.value?.siret_statut === 'verifie' && (profil.value?.premium ?? false)),
     chargerFormule,
