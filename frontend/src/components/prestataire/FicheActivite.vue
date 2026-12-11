@@ -85,7 +85,7 @@ onMounted(async () => {
 const chiffres = computed(() => [
   chiffre(props.profil.photos.length, 'photo'),
   publics.value ? chiffreNote(publics.value.note, publics.value.nombre_avis) : { valeur: '—', texte: 'avis' },
-  chiffreOuTiret(publics.value?.abonnes ?? null, 'abonné'),
+  { ...chiffreOuTiret(publics.value?.abonnes ?? null, 'abonné'), vers: '/mes-abonnes' },
   chiffreAbonnements(abonnements.value),
 ])
 

@@ -8,9 +8,12 @@ from pydantic import BaseModel
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, Prestataire
 from app.routes.dependances import Base, CompteConnecte, maintenant
+from app.routes.prestataires import mon_profil_ou_404
 from app.services import abonnements as service
 from app.services import avis as service_avis
+from app.services import prestataires as service_prestataires
 from app.services.recherche import page_publique_visible
+from app.services.reponses_avis import nom_court
 
 routeur = APIRouter(prefix="/api")
 
@@ -94,6 +97,28 @@ def regler(donnees: Notifications, db: Base, compte: CompteConnecte) -> Notifica
     service.regler(db, compte, creneau=donnees.creneau, nouveaute=donnees.nouveaute, retour=donnees.retour)
     db.commit()
     return _cases(compte)
+
+
+class AbonneVisible(BaseModel):
+    """Une ligne de « Mes abonnés » : « Marion D. », abonnée depuis le 03/12/2026 ; sa page si elle est prestataire."""
+
+    nom: str  # prénom et initiale du nom, comme sur les avis : « Marion D. »
+    abonne_le: datetime
+    prestataire_id: int | None  # sa page publique, si elle est aussi prestataire et visible
+    a_une_photo: bool
+
+
+@routeur.get("/moi/prestataire/abonnes")
+def mes_abonnes(db: Base, compte: CompteConnecte) -> list[AbonneVisible]:
+    """« Mes abonnés » : ouverte en touchant « 12 abonnés » dans Mon profil (11/12/2026)."""
+    lignes = []
+    for a, abonne in service.mes_abonnes(db, mon_profil_ou_404(db, compte)):
+        sa_fiche = service_prestataires.profil_de(db, abonne)
+        visible = sa_fiche is not None and page_publique_visible(sa_fiche)
+        lignes.append(AbonneVisible(nom=nom_court(abonne), abonne_le=a.cree_le,
+                                    prestataire_id=sa_fiche.id if visible and sa_fiche else None,
+                                    a_une_photo=bool(visible and sa_fiche and sa_fiche.photo_id is not None)))
+    return lignes
 
 
 @routeur.get("/moi/abonnements")

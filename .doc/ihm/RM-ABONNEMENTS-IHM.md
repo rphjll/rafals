@@ -24,6 +24,12 @@ Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que 
 ## Nombre d'abonnés
 « 1 abonné », « 12 abonnés » : sous la ville sur la carte (rien quand il n'y en a aucun) ; à côté du bouton sur la fiche (« Aucun abonné pour l'instant » quand il n'y en a aucun). Visible par tous, même sans compte.
 
+## Page `/mes-abonnes` (11/12/2026)
+Demande de Raphael : « dans mon profil quand je clic sur abonné je doit voir mes abonnés ». Dans Mon profil (prestataire), le chiffre « 12 abonnés » se touche et ouvre « Mes abonnés » (`pages/MesAbonnesPage.vue`) :
+- « ‹ Mon profil », titre « Mes abonnés · 12 », phrase « Les personnes qui vous suivent. Elles sont prévenues quand vous avez un créneau libre. » ;
+- une ligne par abonné, le plus récent d'abord : initiales, « Marion D. », « Abonné depuis le 03/12/2026 » ; s'il est aussi prestataire : sa photo, « · prestataire » et [›] vers sa page ;
+- aucun abonné : « Pas d'abonné pour l'instant », « Vos clients peuvent vous suivre avec le bouton « S'abonner » de votre page. » [Retour à mon profil].
+
 ## Page `/mes-abonnements`
 - On y arrive par la liste sous le prénom : « Mon profil », **« Mes abonnements »**, « Paramètres ».
 - Titre « Mes abonnements », phrase « Les prestataires que vous suivez. Ce qui vous est envoyé se choisit dans **Paramètres**, pour tous à la fois. » (« Paramètres » est un lien vers `/parametres?onglet=notifications`, partie « Notifications » depuis le 08/12/2026).

@@ -17,6 +17,7 @@ const DevisPage = () => import('./pages/DevisPage.vue')
 const ConnexionPage = () => import('./pages/ConnexionPage.vue')
 const InscriptionPage = () => import('./pages/InscriptionPage.vue')
 const MesAbonnementsPage = () => import('./pages/MesAbonnementsPage.vue')
+const MesAbonnesPage = () => import('./pages/MesAbonnesPage.vue')
 const MaCarteVisitePage = () => import('./pages/MaCarteVisitePage.vue')
 const MesClientsPage = () => import('./pages/MesClientsPage.vue')
 const MesAvisRecusPage = () => import('./pages/MesAvisRecusPage.vue')
@@ -62,6 +63,8 @@ export const routeur = createRouter({
     { path: '/mes-clients', name: 'mes-clients', component: MesClientsPage },
     { path: '/ma-carte-de-visite', name: 'ma-carte-de-visite', component: MaCarteVisitePage },
     { path: '/mes-abonnements', name: 'mes-abonnements', component: MesAbonnementsPage },
+    // Mes abonnés : ouverte en touchant « 12 abonnés » dans Mon profil (11/12/2026)
+    { path: '/mes-abonnes', name: 'mes-abonnes', component: MesAbonnesPage },
     { path: '/clients/:id(\\d+)/avis', name: 'avis-client', component: AvisClientPage },
     { path: '/alertes', redirect: { path: '/parametres', query: { onglet: 'notifications' } } }, // ancienne page, déplacée dans Paramètres le 21/10/2026
     { path: '/mes-avis-recus', name: 'mes-avis-recus', component: MesAvisRecusPage },

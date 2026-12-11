@@ -79,6 +79,14 @@ def mes_abonnements(db: Session, compte: Compte) -> list[Abonnement]:
                            .order_by(Abonnement.cree_le.desc(), Abonnement.id.desc())))
 
 
+def mes_abonnes(db: Session, prestataire: Prestataire) -> list[tuple[Abonnement, Compte]]:
+    """« Mes abonnés » (demande de Raphael du 11/12/2026 : « quand je clic sur abonné je doit voir mes abonnés »),
+    le plus récent d'abord. Ex. Karim : [(abonnement du 03/12, Marion Dupont), (abonnement du 20/11, Paul Leroy)]."""
+    return list(db.execute(select(Abonnement, Compte).join(Compte, Compte.id == Abonnement.compte_id)
+                           .where(Abonnement.prestataire_id == prestataire.id)
+                           .order_by(Abonnement.cree_le.desc(), Abonnement.id.desc())).tuples())
+
+
 def nombres(db: Session, prestataire_ids: list[int]) -> dict[int, int]:
     """« 12 abonnés » : compté à chaque affichage, jamais rangé à part. Ex. {12: 3} ; un prestataire sans abonné n'y est pas."""
     if not prestataire_ids:

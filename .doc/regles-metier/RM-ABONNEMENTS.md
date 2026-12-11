@@ -27,6 +27,9 @@ Chacune part seulement aux abonnés qui **n'ont pas rendu ce prestataire muet** 
 | **Nouveau métier** | le prestataire ajoute un métier à son profil | « Karim Benali propose maintenant : Maçon » |
 | **Retour après une absence** | fin d'une fermeture de **2 jours ou plus**, à **8 h** (heure de Paris) le jour de la reprise ; fin d'une pause du profil ([Reprendre]) | « Léa Dubois reprend son activité ce vendredi 31/10/2026 » |
 
+## Voir ses abonnés (11/12/2026)
+Demande de Raphael : « quand je clic sur abonné je doit voir mes abonnés ». Le prestataire voit la liste de ses abonnés, le plus récent d'abord. Décision de Claude : seulement le prénom et l'initiale du nom (« Marion D. »), comme sur les avis, jamais l'adresse mail ni le téléphone ; un abonné qui est aussi prestataire montre le lien vers sa page publique. Ex. Karim (12 abonnés) voit « Marion D. · abonnée depuis le 03/12/2026 » et « Sophie L. · prestataire ». Adresse : `GET /api/moi/prestataire/abonnes` ; test `test_mes_abonnes`.
+
 ## Décisions prises par Claude le 21/10/2026 (à confirmer par Raphael)
 - **Une seule notification « Créneau libre » par prestataire en 6 heures.** Ex. Karim rouvre 4 samedis de suite : ses abonnés ne sont prévenus qu'une fois.
 - Une annulation **par le prestataire** (« malade ») ne prévient pas : l'horaire n'est pas vraiment libre.

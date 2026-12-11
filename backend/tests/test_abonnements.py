@@ -195,3 +195,20 @@ def test_compte_ferme_ne_compte_plus(fabrique_prestataire, fabrique_compte, base
     assert ferme.status_code == 200
     assert client.get(f"/api/prestataires/{karim_id}").json()["abonnes"] == 0
     assert base.get_one(Prestataire, karim_id).statut == "actif"
+
+
+def test_mes_abonnes(fabrique_prestataire, fabrique_compte) -> None:  # noqa: F811
+    """11/12/2026 : « quand je clic sur abonné je doit voir mes abonnés » — le plus récent d'abord, « Prénom N. »."""
+    karim, julie, sophie, curieux = fabrique_prestataire(), fabrique_compte(), fabrique_prestataire(), fabrique_compte()
+    karim_id = numero(karim)
+    abonner(julie, karim_id)
+    abonner(sophie, karim_id)
+
+    liste = karim.client.get("/api/moi/prestataire/abonnes")
+    pas_prestataire = curieux.client.get("/api/moi/prestataire/abonnes")
+
+    assert liste.status_code == 200 and len(liste.json()) == 2
+    plus_recente, premiere = liste.json()
+    assert plus_recente["prestataire_id"] == numero(sophie) and premiere["prestataire_id"] is None
+    assert premiere["nom"].endswith(".") and len(premiere["nom"].split()) == 2
+    assert pas_prestataire.status_code == 404
