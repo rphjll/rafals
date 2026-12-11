@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import config
+from app import config, reglages
 from app.services import factures
 from tests.test_absences import passe
 from tests.test_agenda import MARDI, lea  # noqa: F401 (fixtures)
@@ -226,11 +226,13 @@ def test_longue_facture_de_commission_sur_plusieurs_pages() -> None:
     assert b"/Kids [3 0 R 8 0 R] /Count 2" in pdf and b"Paiement 59" in pdf and page.y >= pdf_facture.MARGE
 
 
-def test_pas_de_commission_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, base: Session, monkeypatch) -> None:  # noqa: F811
-    """Un devis de 1 190,00 € payé par chèque : l'argent ne passe pas par rafals, donc ni commission ni facture R-…."""
+def test_commission_aussi_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, base: Session, monkeypatch) -> None:  # noqa: F811
+    """Raphael, 11/12/2026 : « il doit payer sa commission ». Devis de 1 190,00 € payé par chèque → 59,50 € sur la facture."""
+    monkeypatch.setattr(reglages, "COMMISSION_DIRECTE_DEPUIS", datetime(2026, 1, 1, tzinfo=UTC))
     dupont.client.post(f"/api/moi/devis/{envoye}/accepter", json={"mode_paiement": "direct"})
     paul.client.post(f"/api/moi/prestataire/devis/{envoye}/paye", json={"moyen": "cheque"})
-    base.execute(text("UPDATE facture SET emise_le = date_trunc('month', now()) - interval '10 days' WHERE devis_id = :id"),
+    traiter(base)
+    base.execute(text("UPDATE commission_directe SET due_le = date_trunc('month', now()) - interval '10 days' WHERE devis_id = :id"),
                  {"id": envoye})
     base.commit()
     monkeypatch.setattr(config, "RAFALS_NOM", "ZZTEST rafals")
@@ -239,7 +241,11 @@ def test_pas_de_commission_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, b
     factures.facturer_les_commissions(base, datetime.now(UTC))
     base.commit()
 
-    assert [f["sorte"] for f in du_prestataire(paul)] == ["vente"]
+    commission = next(f for f in du_prestataire(paul) if f["sorte"] == "commission")
+    ligne = factures.lignes_de(base, base.get_one(factures.Facture, commission["id"]))[0].libelle
+    pdf = paul.client.get(f"/api/factures/{commission['id']}/pdf").content.decode("cp1252", errors="replace")
+    assert commission["ttc_centimes"] == 5950 and ligne.endswith("en direct, sur 1190,00 €")
+    assert "paiement par carte suivant" in pdf and "À régler" not in pdf
 
 
 def test_mois_passe_en_janvier() -> None:

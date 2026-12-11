@@ -20,7 +20,7 @@
 - rafals garde **5 %** du prix de chaque rendez-vous payé par carte sur le site.
   - Exemple : Paul paie 50 € à Léa Martin → rafals garde 2,50 €, Stripe 1,00 €, Léa reçoit 46,50 €.
   - Exemple : 120 € → rafals garde 6,00 €, Stripe 2,05 €, le prestataire reçoit 111,95 €.
-- **Aucune commission sur les rendez-vous payés en espèces** (choix de Raphael le 02/10/2026) : l'argent ne passe ni par Stripe ni par rafals.
+- **REMPLACÉ le 11/12/2026 : commission aussi sur les espèces (§ « Lot 19.5 »)** — Aucune commission sur les rendez-vous payés en espèces (choix de Raphael le 02/10/2026) : l'argent ne passe ni par Stripe ni par rafals.
   - Exemple : Paul paie 50 € en liquide à Léa Martin → Léa garde 50 €, rafals ne touche rien.
 
 ## La carte pour tous, même sans SIRET (demande de Raphael du 25/11/2026)
@@ -485,8 +485,17 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
 **Décision de Raphael du 11/12/2026, mot pour mot** : « que je touche la commission à chaque transaction. Donc à chaque fois que quelqu'un paye, je touche l'argent. Mais c'est la facture qui se fait par mois, pas la commission. Et […] la facture, du coup, elle liste tout ce que j'ai gagné pendant le mois. […] Ça le prélève automatiquement à chaque transaction. Du coup, ben, elle est forcément payée. » Elle **remplace** « Tout en fin de mois » (N14.2, 03/12/2026) et la version du 09/12/2026 gardée plus bas.
 - **À chaque paiement par carte** (prémium), Stripe verse tout de suite sa part à rafals (`application_fee_amount`). Ex. coupe à 50,00 € : rafals 2,50 €, Stripe 1,00 €, Léa 46,50 €.
 - **Remboursement** : rafals rend sa commission ; le paiement n'est pas sur la facture du mois.
-- **Le 1er du mois**, une facture R-… par prestataire : **une ligne par paiement** du mois passé, total, « Commission déjà prélevée à chaque paiement par carte : rien à régler. » Ex. « 05/12 — Coiffeur, sur 50,00 € : 2,50 € » ; « 12/12 — Maçon, devis D-2026-0002 (solde), sur 100,00 € : 5,00 € ». Plusieurs pages si elle est longue. Toujours rien tant que rafals n'a pas son nom, son SIRET et son adresse dans `.env` (la commission, elle, est prise quand même).
-- **Espèces, chèque, virement : aucune commission** (règle du 02/10/2026 remise par Claude) : cet argent ne passe pas par rafals, rien ne peut être pris automatiquement. Autre possibilité À DÉCIDER par Raphael : la retenir sur le paiement par carte suivant.
+- **Le 1er du mois**, une facture R-… par prestataire : **une ligne par paiement** du mois passé, total, « Commission prélevée automatiquement sur vos paiements par carte : rien à régler. » Ex. « 05/12 — Coiffeur, sur 50,00 € : 2,50 € » ; « 12/12 — Maçon, devis D-2026-0002 (solde), sur 100,00 € : 5,00 € ». Plusieurs pages si elle est longue. Toujours rien tant que rafals n'a pas son nom, son SIRET et son adresse dans `.env` (la commission, elle, est prise quand même).
+- **Espèces, chèque, virement : commission aussi**, dès que la réservation ou le devis est passé par rafals. Raphael, 11/12/2026, mot pour mot : « la facture est faite automatiquement par rafale s'il est passé par le site. Et il doit payer sa commission. Et si il le fait au black, genre sans passer par rafale […] de toute façon je pourrais rien faire ».
+  - Cet argent ne passe pas par rafals : la commission est **notée**, puis **reprise toute seule sur les paiements par carte suivants**. Ex. Paul donne 50 € en espèces à Léa → 2,50 € dus ; Marie paie ensuite 100 € par carte → rafals prend 5,00 € + 2,50 € = 7,50 €.
+  - **Quand elle est due** (décisions de Claude) : dès [Payé…] ; sinon toute seule 7 jours après la fin du rendez-vous (on ne peut alors plus signaler d'absence). Devis en direct : dès [Payé…], sinon 7 jours après [Travaux terminés], ou 30 jours après la fin prévue si personne n'a cliqué. Ne rien cliquer ne permet donc pas d'y échapper.
+  - **Pas de commission** : rendez-vous annulé, absence signalée (sauf si l'administrateur décide qu'elle ne compte pas), problème de devis pas encore traité, devis annulé, rafals gratuit (0 %, figé ce jour-là : jamais réclamé plus tard).
+  - **Jamais plus de la moitié d'un paiement par carte** pour rafals (décision de Claude) ; le reste attend le suivant. Ex. 50 € dus, paiement de 40 € → rafals prend 20 € (2 € + 18 €), 32 € restent dus.
+  - Paiement par carte abandonné ou remboursé : ce qui avait été repris redevient dû.
+  - **Rien avant le 12/12/2026** : aucun rendez-vous passé n'est réclamé.
+  - Facture du mois : « 08/12 — Coiffeur, en direct, sur 50,00 € : 2,50 € », dans le mois où la commission devient due.
+  - **À DÉCIDER par Raphael** : un prestataire prémium payé **seulement** en espèces n'a jamais de paiement par carte ; sa commission reste alors en attente.
+  - Base : `db/schema_v59.sql` (table `commission_directe` ; `paiement.commission_directe_centimes`). Code : `services/commission_directe.py`. Tests : `test_commission_directe.py`.
 - **Taux** : toujours 5 % ; Raphael veut le baisser (« on va plutôt diminuer à 2 ou 3, on verra ») : **À DÉCIDER**. À changer : `COMMISSION_POURCENT` (serveur et `outils/prix.ts`) et les textes « 5 % » des écrans.
 - Une facture de commission ne peut plus être impayée : les questions « comment la régler » et « que faire si elle est impayée » ne se posent plus.
 

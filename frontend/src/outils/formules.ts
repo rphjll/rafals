@@ -12,7 +12,7 @@ export const COMPARATIF: { titre: string; lignes: LigneComparatif[] }[] = [
     titre: 'Le prix',
     lignes: [
       { texte: 'Abonnement', gratuit: '0 €', premium: '0 €' },
-      { texte: 'Commission de rafals sur vos paiements par carte', gratuit: '0 %', premium: '5 %' },
+      { texte: 'Commission de rafals sur vos paiements', gratuit: '0 %', premium: '5 %' },
     ],
   },
   {

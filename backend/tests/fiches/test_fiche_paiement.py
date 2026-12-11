@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modeles.paiements import Paiement
+from app.modeles.paiements import CommissionDirecte, Paiement
 from app.modeles.rendez_vous import RendezVous
 from tests.fiches.outils import relire_et_comparer, valeurs
 from tests.fiches.test_fiche_local import _supprimer, decor, effacer_proposition_d_essai, proposition_d_essai  # noqa: F401 (le décor est une fixture)
@@ -28,9 +28,9 @@ def test_fiche_paiement(base: Session, decor) -> None:  # noqa: F811
     base.commit()
     # Valeurs imposées par les contraintes : versé (date de versement, pas de remboursement), puis remboursé
     imposees = [
-        {"rendez_vous_id": rdv.id, "devis_id": None, "sorte": "rendez_vous", "montant_centimes": 5000, "commission_centimes": 250, "statut": "verse",
+        {"rendez_vous_id": rdv.id, "devis_id": None, "sorte": "rendez_vous", "montant_centimes": 5000, "commission_centimes": 250, "commission_directe_centimes": 100, "statut": "verse",
          "rembourse_le": None, "rembourse_centimes": None},
-        {"rendez_vous_id": rdv.id, "devis_id": None, "sorte": "rendez_vous", "montant_centimes": 12000, "commission_centimes": 600, "statut": "rembourse",
+        {"rendez_vous_id": rdv.id, "devis_id": None, "sorte": "rendez_vous", "montant_centimes": 12000, "commission_centimes": 600, "commission_directe_centimes": 0, "statut": "rembourse",
          "verse_le": None, "rembourse_centimes": 11795},
     ]
 
@@ -46,10 +46,21 @@ def test_fiche_paiement(base: Session, decor) -> None:  # noqa: F811
     base.commit()
     relire_et_comparer(base, Paiement, p.id, modification)
 
+    # Commission due sur un paiement en direct (schema_v59), liée au même rendez-vous
+    ajout = valeurs(CommissionDirecte, 1, {"prestataire_id": prestataire.id, "rendez_vous_id": rdv.id, "devis_id": None,
+                                           "montant_centimes": 5000, "commission_centimes": 250})
+    directe = CommissionDirecte(**ajout)
+    base.add(directe)
+    base.commit()
+    relire_et_comparer(base, CommissionDirecte, directe.id, ajout)
+    directe.commission_centimes = 0
+    base.commit()
+    relire_et_comparer(base, CommissionDirecte, directe.id, ajout | {"commission_centimes": 0})
+
     base.delete(base.get_one(RendezVous, rdv.id))
     with pytest.raises(IntegrityError):
         base.commit()
     base.rollback()
-    for modele, identifiant in ((Paiement, p.id), (RendezVous, rdv.id)):
+    for modele, identifiant in ((CommissionDirecte, directe.id), (Paiement, p.id), (RendezVous, rdv.id)):
         _supprimer(base, modele, identifiant)
     effacer_proposition_d_essai(base, proposition)

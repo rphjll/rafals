@@ -79,6 +79,10 @@ RATTACHEES: dict[str, list[str]] = {
         "DELETE FROM ligne_facture WHERE facture_id IN (SELECT f.id FROM facture f WHERE f.client_id = :id OR f.prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id))",
         "DELETE FROM facture WHERE avoir_de_id IS NOT NULL AND (client_id = :id OR prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id))",
         "DELETE FROM facture WHERE client_id = :id OR prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)",
+        # Commissions dues sur les paiements en direct (lot 19.5), avant les devis et les rendez-vous
+        "DELETE FROM commission_directe WHERE prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)"
+        " OR rendez_vous_id IN (SELECT id FROM rendez_vous WHERE client_id = :id)"
+        " OR devis_id IN (SELECT v.id FROM devis v JOIN demande_devis d ON d.id = v.demande_devis_id WHERE d.client_id = :id)",
         # Demandes de devis et devis (lot 5.3), comme client ou comme prestataire : paiements, lignes, devis, photos, demandes
         "DELETE FROM paiement WHERE devis_id IN (SELECT v.id FROM devis v WHERE v.demande_devis_id IN (SELECT d.id FROM demande_devis d WHERE d.client_id = :id OR d.prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)))",
         "DELETE FROM ligne_devis WHERE devis_id IN (SELECT v.id FROM devis v WHERE v.demande_devis_id IN (SELECT d.id FROM demande_devis d WHERE d.client_id = :id OR d.prestataire_id IN (SELECT id FROM prestataire WHERE compte_id = :id)))",

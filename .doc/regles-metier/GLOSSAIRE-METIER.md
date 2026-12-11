@@ -84,7 +84,7 @@ Exemple : « D-2026-003 — Karim → Mme Dupont — salle de bain complète —
 À ne pas confondre avec : **Facture** (émise après le travail ; c'est elle qui compte pour les impôts) ; **Annonce** (prix public affiché pour tous, pas pour un client précis).
 
 ## Commission
-Le petit pourcentage que rafals garde sur chaque Paiement par carte fait sur le site ; le reste va directement au Prestataire (décidé par Raphael le 27/09/2026 : « la comission ca c sur »). Pourcentage à fixer. Rien sur les paiements en espèces, puisque l'argent ne passe pas par rafals.
+Le petit pourcentage que rafals garde sur chaque Paiement par carte fait sur le site ; le reste va directement au Prestataire (décidé par Raphael le 27/09/2026 : « la comission ca c sur »). Pourcentage à fixer. Depuis le 11/12/2026, elle vaut aussi pour les paiements en direct (espèces, chèque, virement) : elle est reprise sur un paiement par carte suivant (RM-PAIEMENTS « Lot 19.5 »).
 Exemple (avec 5 %) : Mme Dupont paie 50 € par carte → Julie reçoit 47,50 €, rafals 2,50 €.
 À ne pas confondre avec : le prix du **Site vitrine** (payé par le prestataire à rafals, pas pris sur les paiements des clients).
 

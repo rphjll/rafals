@@ -3,7 +3,7 @@
 Source : .doc/regles-metier/RM-COMPTES.md (validé le 27/09/2026).
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 # Heure affichée aux utilisateurs (les dates sont enregistrées en UTC)
@@ -104,6 +104,11 @@ SUSPENSION_REFUS_FENETRE = timedelta(hours=24)
 
 # Paiement par carte (RM-PAIEMENTS.md, validé par Raphael le 02/10/2026)
 COMMISSION_POURCENT = 5  # prémium : pris par Stripe sur chaque paiement par carte (baisse à 2 ou 3 envisagée le 11/12/2026)
+# Payé en direct (espèces…) : commission notée, puis reprise sur les paiements par carte suivants (Raphael, 11/12/2026)
+COMMISSION_DIRECTE_DEPUIS = datetime(2026, 12, 12, tzinfo=FUSEAU_AFFICHAGE)  # rien n'est réclamé pour avant
+COMMISSION_DIRECTE_DELAI = timedelta(days=7)  # après la fin, si le prestataire n'a pas cliqué [Payé…]
+COMMISSION_DIRECTE_DELAI_DEVIS = timedelta(days=30)  # après la fin prévue des travaux, si personne n'a cliqué
+COMMISSION_MAX_POURCENT = 50  # rafals ne prend jamais plus de la moitié d'un paiement par carte
 PAIEMENT_DELAI = timedelta(minutes=30)  # pour payer sur la page de Stripe ; ensuite la réservation est annulée (MLD 5.1)
 VERSEMENT_APRES_FIN = timedelta(hours=48)  # l'argent part vers le prestataire 48 h après la fin du rendez-vous
 ABSENCE_SIGNALEMENT_DELAI_CARTE = timedelta(hours=48)  # payé par carte : 48 h pour signaler l'absence du prestataire

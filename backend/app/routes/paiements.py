@@ -11,6 +11,7 @@ from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
+from app.services import commission_directe
 from app.services import paiements as service
 from app.services import stripe_api
 from app.services.erreurs import ErreurRegle
@@ -52,7 +53,8 @@ class PaiementVisible(BaseModel):
     rembourse_le: datetime | None
     rembourse_centimes: int | None
     rembourse_si_annule_centimes: int | None = None  # client : ce qu'il récupère s'il annule à temps (prix - frais)
-    commission_centimes: int | None = None
+    commission_centimes: int | None = None  # tout ce que prend rafals, part des paiements en direct comprise
+    commission_directe_centimes: int | None = None  # dont : reprise pour des paiements en direct d'avant
     frais_stripe_centimes: int | None = None
     net_centimes: int | None = None  # ce que reçoit le prestataire
     verse_le: datetime | None = None
@@ -82,7 +84,8 @@ def visible(db: Base, paiement: Paiement, *, prestataire: bool) -> PaiementVisib
     if rdv is not None and paiement.statut == "paye" and paiement.frais_stripe_centimes is not None:
         vu.rembourse_si_annule_centimes = paiement.montant_centimes - paiement.frais_stripe_centimes
     if prestataire:
-        vu.commission_centimes, vu.frais_stripe_centimes = paiement.commission_centimes, paiement.frais_stripe_centimes
+        vu.commission_centimes, vu.frais_stripe_centimes = service.pour_rafals(paiement), paiement.frais_stripe_centimes
+        vu.commission_directe_centimes = paiement.commission_directe_centimes
         vu.net_centimes, vu.verse_le = service.net(paiement), paiement.verse_le
         if rdv is not None and paiement.statut == "paye" and rdv.statut in ("confirme", "en_attente") and rdv.absent is None:
             vu.versement_prevu_le = rdv.fin + reglages.VERSEMENT_APRES_FIN
@@ -129,6 +132,16 @@ def paiements_recus(db: Base, compte: CompteConnecte) -> list[PaiementVisible]:
     prestataire = mon_profil_ou_404(db, compte)
     return [visible(db, p, prestataire=True) for p in service.du_prestataire(db, prestataire.id)
             if p.statut not in service.CACHES_AU_PRESTATAIRE]
+
+
+class CommissionEnDirect(BaseModel):
+    reste_du_centimes: int
+
+
+@routeur.get("/moi/prestataire/commission-directe")
+def commission_en_direct(db: Base, compte: CompteConnecte) -> CommissionEnDirect:
+    """Ce que le prestataire doit encore à rafals pour ses paiements en direct (espèces, chèque, virement)."""
+    return CommissionEnDirect(reste_du_centimes=commission_directe.reste_du(db, mon_profil_ou_404(db, compte).id))
 
 
 # ---------- Stripe prévient rafals ----------

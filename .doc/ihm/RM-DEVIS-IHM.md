@@ -50,3 +50,8 @@ Titre « Muret de jardin · Marie Dupont » + badge (à répondre orange, devis 
 ## Écrans : changements décidés le 03/12/2026 (pas construits)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - [Travaux terminés] (prestataire) → [Prestation terminée] ou [Faire une réclamation] (client) ; arrhes et solde versés ensemble après la fin (`RM-DEVIS.md`, 03/12/2026).
+
+## Porte-monnaie › Paiements : commission des paiements en direct (11/12/2026)
+
+- Au-dessus du tableau, seulement s'il reste quelque chose : « Commission de vos paiements en direct : **2,50 €**, prise automatiquement sur vos prochains paiements par carte. »
+- Colonne « Pour rafals » : tout ce que rafals prend sur ce paiement ; dessous, si besoin, « dont 2,50 € en direct ».

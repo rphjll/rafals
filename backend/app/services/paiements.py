@@ -4,7 +4,8 @@ Règles : RM-PAIEMENTS.md (validé par Raphael le 02/10/2026), RM-DEVIS.md.
 Le chemin de l'argent : le client paie en réservant → l'argent est bloqué sur le compte Stripe du prestataire →
 48 h après la fin du rendez-vous, rafals le fait partir vers sa banque (« versé »). Un remboursement prend l'argent
 encore bloqué : rafals n'avance jamais d'argent. La commission de rafals est prise
-automatiquement sur chaque paiement par carte (prémium) ; rien sur les espèces ; une facture par mois la récapitule.
+automatiquement sur chaque paiement par carte (prémium) ; celle des paiements en direct (espèces…) est reprise sur le
+paiement par carte suivant (services/commission_directe.py) ; une facture par mois les récapitule.
 
 Une seule tâche de fond (toutes les 5 minutes) regarde chaque paiement en cours et fait ce que l'état du rendez-vous
 demande : rembourser (refusé, expiré, annulé, absence), verser, ou abandonner un paiement jamais terminé. Ainsi,
@@ -29,7 +30,7 @@ from app.modeles.metiers import Metier
 from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import absences, journal, mails, stripe_api
+from app.services import absences, commission_directe, journal, mails, stripe_api
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
 from app.services.stripe_api import StripeIndisponible
@@ -70,7 +71,13 @@ def du_devis(db: Session, devis_id: int, sorte: str) -> Paiement | None:
 def net(paiement: Paiement) -> int:
     """Ce que reçoit le prestataire : le prix, moins la commission de rafals (prise par Stripe au moment du paiement),
     moins les frais de Stripe. Ex. prémium : 50,00 € - 2,50 € - 1,00 € = 46,50 €."""
-    return paiement.montant_centimes - paiement.commission_centimes - (paiement.frais_stripe_centimes or 0)
+    return paiement.montant_centimes - pour_rafals(paiement) - (paiement.frais_stripe_centimes or 0)
+
+
+def pour_rafals(paiement: Paiement) -> int:
+    """Tout ce que rafals prend sur ce paiement : sa commission, et celles des paiements en direct d'avant.
+    Ex. 100 € par carte après 50 € en espèces : 5,00 € + 2,50 € = 7,50 €."""
+    return paiement.commission_centimes + (paiement.commission_directe_centimes or 0)
 
 
 def numero_devis(devis: Devis) -> str:
@@ -197,8 +204,10 @@ def commencer(db: Session, rdv: RendezVous, client: Compte, maintenant: datetime
     prestataire = db.get_one(Prestataire, rdv.prestataire_id)
     if not prestataire.stripe_compte or rdv.prix_centimes is None:
         raise ErreurRegle("Ce mode de paiement n'est pas accepté pour ce rendez-vous.")
-    paiement = Paiement(rendez_vous_id=rdv.id, sorte="rendez_vous", montant_centimes=rdv.prix_centimes,
-                        commission_centimes=commission(rdv.prix_centimes, prestataire, maintenant), statut="a_payer", cree_le=maintenant)
+    part = commission(rdv.prix_centimes, prestataire, maintenant)
+    paiement = Paiement(rendez_vous_id=rdv.id, sorte="rendez_vous", montant_centimes=rdv.prix_centimes, commission_centimes=part,
+                        commission_directe_centimes=commission_directe.a_reprendre(db, prestataire, rdv.prix_centimes, part),
+                        statut="a_payer", cree_le=maintenant)
     db.add(paiement)
     db.flush()
     return _page_de_paiement(paiement, client, prestataire, f"{rdv.titre} — {communs.texte_moment(rdv.debut)}",
@@ -217,13 +226,15 @@ def commencer_devis(db: Session, devis: Devis, sorte: str, montant: int, client:
         if paiement.statut == "a_payer":
             raise ErreurRegle("Un paiement est déjà en cours : terminez-le sur la page de Stripe, ou attendez 30 minutes.")
         raise ErreurRegle("C'est déjà payé.")
+    part = commission(montant, prestataire, maintenant)
+    directe = commission_directe.a_reprendre(db, prestataire, montant, part)
     if paiement is None:
-        paiement = Paiement(devis_id=devis.id, sorte=sorte, montant_centimes=montant, commission_centimes=commission(montant, prestataire, maintenant),
-                            statut="a_payer", cree_le=maintenant)
+        paiement = Paiement(devis_id=devis.id, sorte=sorte, montant_centimes=montant, commission_centimes=part,
+                            commission_directe_centimes=directe, statut="a_payer", cree_le=maintenant)
         db.add(paiement)
     else:  # repris : nouvelle page de paiement, même ligne
         paiement.statut, paiement.cree_le = "a_payer", maintenant
-        paiement.montant_centimes, paiement.commission_centimes = montant, commission(montant, prestataire, maintenant)
+        paiement.montant_centimes, paiement.commission_centimes, paiement.commission_directe_centimes = montant, part, directe
     db.flush()
     titre = db.get_one(Metier, demande.metier_id).nom
     quoi = "arrhes" if sorte == "arrhes" else "solde"
@@ -244,8 +255,8 @@ def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestatai
             "currency": "eur", "unit_amount": paiement.montant_centimes, "product_data": {"name": libelle},
         }}],
         # rafals touche sa commission à chaque paiement (Raphael, 11/12/2026, RM-PAIEMENTS « Lot 19.5 »).
-        # En gratuit, rien : la rubrique n'est pas envoyée du tout (N15)
-        "payment_intent_data": ({"application_fee_amount": paiement.commission_centimes} if paiement.commission_centimes else {})
+        # avec celle des paiements en direct d'avant. En gratuit, rien : la rubrique n'est pas envoyée du tout (N15)
+        "payment_intent_data": ({"application_fee_amount": pour_rafals(paiement)} if pour_rafals(paiement) else {})
                                | {"metadata": {"paiement_id": paiement.id}},
         "metadata": {"paiement_id": paiement.id},
         "success_url": f"{page}fait", "cancel_url": f"{page}annule",
@@ -356,7 +367,7 @@ def _rembourser(db: Session, paiement: Paiement, s: Sujet, montant: int, raison:
     rembourse = stripe_api.appeler("POST", "/v1/refunds", {"payment_intent": pi, "amount": montant,
                                                           "metadata": {"paiement_id": paiement.id}},
                                    compte=s.prestataire.stripe_compte, cle_unique=f"remboursement-{paiement.id}")
-    if paiement.commission_centimes:
+    if pour_rafals(paiement):  # tout est rendu : la part des paiements en direct redevient due
         commission_rafals = _frais(s.prestataire, pi)[1]
         if commission_rafals:
             stripe_api.appeler("POST", f"/v1/application_fees/{commission_rafals}/refunds", {},
@@ -476,6 +487,12 @@ def traiter(db: Session, maintenant: datetime | None = None) -> dict[str, int]:
     46,50 € versés ; page de paiement fermée depuis 30 minutes → réservation annulée."""
     maintenant = maintenant or datetime.now(UTC)
     compte = {"abandonnes": 0, "rembourses": 0, "verses": 0, "pannes_stripe": 0, "erreurs": 0}
+    try:
+        with db.begin_nested():
+            commission_directe.noter(db, maintenant)  # espèces, chèque, virement : commission due (lot 19.5)
+    except Exception:
+        journal_serveur.exception("Commissions des paiements en direct : erreur inattendue")
+        compte["erreurs"] += 1
     # (+ les arrhes déjà versées d'un devis que le prestataire vient d'annuler : à rendre au client)
     arrhes_a_rendre = select(Paiement.id).join(Devis, Devis.id == Paiement.devis_id).where(
         Paiement.sorte == "arrhes", Paiement.statut == "verse", Devis.statut == "annule_prestataire")

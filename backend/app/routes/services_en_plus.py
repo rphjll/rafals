@@ -70,7 +70,7 @@ def tous_les_paiements(db: Base, _admin: Administrateur, page: int = 1) -> PageP
         client = db.get_one(Compte, s.client_id)
         resultat.append(PaiementAdministre(
             id=p.id, sorte=p.sorte, titre=s.titre, quand=s.quand, prestataire=s.prestataire.nom_affiche,
-            client=f"{client.prenom} {client.nom}", montant_centimes=p.montant_centimes, commission_centimes=p.commission_centimes,
+            client=f"{client.prenom} {client.nom}", montant_centimes=p.montant_centimes, commission_centimes=paiements.pour_rafals(p),
             statut=p.statut, paye_le=p.paye_le.isoformat() if p.paye_le else None,
             verse_le=p.verse_le.isoformat() if p.verse_le else None,
             rembourse_le=p.rembourse_le.isoformat() if p.rembourse_le else None, rembourse_centimes=p.rembourse_centimes,

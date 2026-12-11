@@ -57,7 +57,7 @@ Réponse de Raphael, mot pour mot : « j'ai pas compris juste quand il pay un tr
 - **À VÉRIFIER** : type exact de document pour un particulier ; moment légal d'émission d'une facture (une facture peut-elle être émise avant la prestation et avant le paiement ? que devient-elle si le rendez-vous est annulé : avoir ?) ; numérotation ; e-reporting.
 
 ### Commission de rafals — mise à jour
-- **REMPLACÉ le 11/12/2026** : commission prise à chaque paiement par carte, la facture du mois les liste, rien sur les espèces (`RM-PAIEMENTS.md` § « Lot 19.5 »). Avant : facture mensuelle de commission **gardée**, mais elle couvrira aussi les paiements **hors Stripe** déclarés avec justificatif ; taux et mode de règlement À DÉCIDER (`RM-PAIEMENTS.md` § N14.2-N14.3). Aujourd'hui elle ne couvre que la carte (DÉJÀ DÉVELOPPÉ, inactive tant que l'identité de rafals est vide).
+- **REMPLACÉ le 11/12/2026** : commission prise à chaque paiement par carte, la facture du mois les liste, paiements en direct (espèces, chèque, virement) compris (`RM-PAIEMENTS.md` § « Lot 19.5 »). Avant : facture mensuelle de commission **gardée**, mais elle couvrira aussi les paiements **hors Stripe** déclarés avec justificatif ; taux et mode de règlement À DÉCIDER (`RM-PAIEMENTS.md` § N14.2-N14.3). Aujourd'hui elle ne couvre que la carte (DÉJÀ DÉVELOPPÉ, inactive tant que l'identité de rafals est vide).
 - Contestation perdue : rafals rend sa part (avoir sur la facture de commission, proposition de Claude).
 
 ### Entreprises à plusieurs agences — PRÉVU

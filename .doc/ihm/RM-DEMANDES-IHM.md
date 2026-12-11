@@ -71,7 +71,7 @@ Sous-menu « Mes réservations », premier onglet. Contenu centré, 760 px au pl
 
 ## Demandes près de chez moi (`/demandes-pres-de-chez-moi`)
 Sous-menu « Mon activité », deuxième onglet ; réservée aux prestataires (même gardien que « Mon agenda »).
-1. Titre, puis « Les demandes de vos métiers, dans votre rayon autour de votre adresse. Répondre est gratuit ; rafals garde 5 % seulement si le client paie par carte. »
+1. Titre, puis « Les demandes de vos métiers, dans votre rayon autour de votre adresse. Répondre est gratuit ; rafals ne garde une commission (5 %) que si vous êtes en prémium. »
    - **Sans adresse dans son compte** (15/10/2026) : à la place de la liste, cadre en pointillés « Vous n'avez pas encore d'adresse : rafals ne sait pas où vous êtes, donc ne peut pas vous montrer les demandes près de chez vous. » + bouton **[Ajouter votre adresse]** → « Mon profil » (carte « Mon adresse »).
 2. Une carte par demande à laquelle ce prestataire peut répondre, la plus récente en haut.
 3. Liste vide : « Aucune demande ouverte pour vos métiers près de chez vous en ce moment. »

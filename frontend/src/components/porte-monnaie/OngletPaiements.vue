@@ -16,10 +16,17 @@ import { correspondSouple } from '../../outils/recherche_souple'
 const props = defineProps<{ recherche?: string }>()
 
 const paiements = ref<PaiementVisible[] | null>(null)
+/** Commission encore due sur les paiements en direct (espèces, chèque, virement), en centimes */
+const resteDu = ref(0)
 const erreur = ref('')
 onMounted(async () => {
   try {
-    paiements.value = await appelerServeur<PaiementVisible[]>('/api/moi/prestataire/paiements')
+    const [recus, directe] = await Promise.all([
+      appelerServeur<PaiementVisible[]>('/api/moi/prestataire/paiements'),
+      appelerServeur<{ reste_du_centimes: number }>('/api/moi/prestataire/commission-directe'),
+    ])
+    paiements.value = recus
+    resteDu.value = directe.reste_du_centimes
   } catch (e) {
     erreur.value = messageErreur(e)
   }
@@ -46,6 +53,9 @@ function jourDuRendezVous(iso: string): string {
   <AppSection>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <template v-if="paiements">
+      <p v-if="resteDu" class="text-[14px] text-texte">
+        Commission de vos paiements en direct : <b>{{ montant(resteDu) }}</b>, prise automatiquement sur vos prochains paiements par carte.
+      </p>
       <p v-if="!paiements.length" class="text-texte-doux">Aucun paiement par carte pour l'instant.</p>
       <template v-else>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
@@ -76,7 +86,12 @@ function jourDuRendezVous(iso: string): string {
                 </td>
                 <td class="px-1.5 py-2"><AppBadge :etat="badgePaiement(p).etat">{{ badgePaiement(p).texte }}</AppBadge></td>
                 <td class="px-1.5 py-2 text-right tabular-nums">{{ montant(p.montant_centimes) }}</td>
-                <td class="px-1.5 py-2 text-right tabular-nums">{{ p.statut === 'rembourse' ? '—' : montant(p.commission_centimes ?? 0) }}</td>
+                <td class="px-1.5 py-2 text-right tabular-nums">
+                  {{ p.statut === 'rembourse' ? '—' : montant(p.commission_centimes ?? 0) }}
+                  <span v-if="p.statut !== 'rembourse' && p.commission_directe_centimes" class="block text-[13px] text-texte-doux">
+                    dont {{ montant(p.commission_directe_centimes) }} en direct
+                  </span>
+                </td>
                 <td class="px-1.5 py-2 text-right tabular-nums">{{ p.frais_stripe_centimes === null ? '—' : montant(p.frais_stripe_centimes) }}</td>
                 <td class="px-1.5 py-2 text-right font-bold tabular-nums">{{ montant(pourLePrestataire(p)) }}</td>
               </tr>

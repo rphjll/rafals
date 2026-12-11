@@ -61,7 +61,7 @@ Question de Raphael : « les arrhes est ce que c vrm utile pour mon site ? » ; 
   - Exemple : Paul, maçon avec SIRET → « Muret de jardin — sur devis » possible.
 
 ## Modes de paiement d'un devis (choix de Raphael le 02/10/2026)
-- Si l'annonce accepte les espèces, le client choisit en acceptant le devis : « Par carte sur rafals » (arrhes puis solde, rafals garde 5 %) ou « En direct avec le prestataire » (espèces, chèque… ; rafals ne touche rien, le prestataire clique [Payé] quand il a reçu l'argent).
+- Si l'annonce accepte les espèces, le client choisit en acceptant le devis : « Par carte sur rafals » (arrhes puis solde, rafals garde 5 %) ou « En direct avec le prestataire » (espèces, chèque… ; l'argent ne passe pas par rafals, sa commission est reprise sur un paiement par carte suivant, RM-PAIEMENTS « Lot 19.5 » ; le prestataire clique [Payé] quand il a reçu l'argent).
   - Exemple : Mme Dupont choisit la carte → 360 € en acceptant, 840 € à la fin.
   - Exemple : M. Leroy choisit « En direct » et paie Paul par chèque → Paul clique [Payé] ; rafals ne touche rien.
 - Si l'annonce n'accepte que la carte, seul « Par carte sur rafals » est proposé.

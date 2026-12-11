@@ -33,8 +33,8 @@ onMounted(async () => {
   <GardePrestataire titre="Demandes près de chez moi">
     <h1 class="text-[28px] font-bold">Demandes près de chez moi</h1>
     <p class="text-texte-doux">
-      Les demandes de vos métiers, dans votre rayon autour de votre adresse. Répondre est gratuit ; rafals garde 5 % seulement si
-      le client paie par carte.
+      Les demandes de vos métiers, dans votre rayon autour de votre adresse. Répondre est gratuit ; rafals ne garde
+      une commission (5 %) que si vous êtes en prémium.
     </p>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <div v-else-if="sansAdresse" class="flex flex-col items-start gap-3 rounded-carte border-2 border-dashed border-bord p-5">

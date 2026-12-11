@@ -317,7 +317,8 @@ def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int
     Lot 19.5, corrigé par Raphael le 11/12/2026 : rafals a déjà touché sa commission à chaque paiement par carte ; la
     facture ne fait que lister, une ligne par paiement, ce qui a été pris dans le mois. Rien à régler.
     Ex. le 01/01 : « 05/12 — Coiffeur, sur 50,00 € » 2,50 € ; « 12/12 — Coiffeur, sur 100,00 € » 5,00 € ; total 7,50 €.
-    En gratuit, ou payé en espèces : rien. Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
+    Payé en direct (espèces…) : « 08/12 — Coiffeur, en direct, sur 50,00 € » 2,50 €, reprise sur un paiement par carte.
+    En gratuit : rien. Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
     compte = {"factures": 0}
     if not rafals_peut_facturer():
         return compte
@@ -326,19 +327,29 @@ def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int
     a = datetime.combine(fin, datetime.min.time(), tzinfo=PARIS)
     mois = MOIS[debut.month - 1]
     objet = f"Commissions {'d' + chr(39) if mois[0] in 'ao' else 'de '}{mois} {debut.year}"  # « d'octobre », « de mars »
-    from app.services import paiements  # (import ici : paiements appelle ce module)
+    from app.services import commission_directe, paiements  # (import ici : paiements appelle ce module)
 
     # La commission figée au paiement ; un paiement remboursé ne compte pas (rafals a rendu sa commission)
-    par_prestataire: dict[int, list[Ligne]] = {}
+    par_prestataire: dict[int, list[tuple[datetime, Ligne]]] = {}
     for paiement in db.scalars(select(Paiement).where(Paiement.statut.in_(("paye", "verse")), Paiement.paye_le >= de,
                                                       Paiement.paye_le < a, Paiement.commission_centimes > 0)
                               .order_by(Paiement.paye_le, Paiement.id)):
         s = paiements.sujet(db, paiement)
         quoi = f"{s.titre}, {s.quand}" if s.devis is not None else s.titre  # « Maçon, devis D-2026-0002 (solde) »
-        par_prestataire.setdefault(s.prestataire.id, []).append(Ligne(
+        par_prestataire.setdefault(s.prestataire.id, []).append((paiement.paye_le, Ligne(
             f"{paiement.paye_le.astimezone(PARIS):%d/%m} — {quoi}, sur {paiements.euros(paiement.montant_centimes)}",
-            100, paiement.commission_centimes))
-    for prestataire_id, lignes in sorted(par_prestataire.items()):
+            100, paiement.commission_centimes)))
+    for directe in commission_directe.dues_entre(db, de, a):
+        if directe.devis_id is not None:
+            devis = db.get_one(Devis, directe.devis_id)
+            quoi = f"{_parties_du_devis(db, devis)[2]}, devis {service_devis.numero(devis)}"
+        else:
+            quoi = db.get_one(RendezVous, directe.rendez_vous_id).titre
+        par_prestataire.setdefault(directe.prestataire_id, []).append((directe.due_le, Ligne(
+            f"{directe.due_le.astimezone(PARIS):%d/%m} — {quoi}, en direct, sur {paiements.euros(directe.montant_centimes)}",
+            100, directe.commission_centimes)))
+    for prestataire_id, datees in sorted(par_prestataire.items()):
+        lignes = [ligne for _, ligne in sorted(datees, key=lambda d: d[0])]
         deja = db.scalar(select(Facture.id).where(Facture.prestataire_id == prestataire_id, Facture.sorte == "commission",
                                                   Facture.objet == objet))
         if deja is not None:
@@ -544,7 +555,9 @@ def pdf(db: Session, facture: Facture) -> bytes:
     if facture.mention_tva:
         page.ligne(facture.mention_tva)
     if facture.sorte == "commission":
-        page.ligne("Commission déjà prélevée à chaque paiement par carte : rien à régler.")
+        page.ligne("Commission prélevée automatiquement sur vos paiements par carte : rien à régler.")
+        if any(", en direct, sur " in ligne.libelle for ligne in lignes_de(db, facture)):
+            page.ligne("« En direct » (espèces, chèque, virement) : prélevée sur un paiement par carte suivant.")
     elif facture.moyen_paiement:
         verbe = "Remboursé" if facture.sorte == "avoir" else "Payé"
         page.ligne(f"{verbe} par {MOYENS[facture.moyen_paiement]} le {facture.emise_le.astimezone(PARIS):%d/%m/%Y}.")

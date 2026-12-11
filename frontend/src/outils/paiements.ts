@@ -21,7 +21,9 @@ export interface PaiementVisible {
   /** Client : ce qu'il récupère s'il annule à temps (prix - frais de paiement) */
   rembourse_si_annule_centimes: number | null
   /** Prestataire seulement */
+  /** Tout ce que prend rafals ; « directe » : la part reprise pour des paiements en direct d'avant */
   commission_centimes: number | null
+  commission_directe_centimes: number | null
   frais_stripe_centimes: number | null
   net_centimes: number | null
   verse_le: string | null
