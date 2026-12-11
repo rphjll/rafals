@@ -742,8 +742,8 @@ a.tuile:hover{border-color:var(--primaire);transform:translateY(-2px);box-shadow
 .sem-plages{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
 .sem-plages .puce{margin-top:8px}
 .cal-choix{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.seg-inline{display:inline-flex}
-.seg-inline button{min-width:0;padding:0 14px;white-space:nowrap}
+.seg-inline{display:inline-flex;max-width:100%}
+.seg-inline button{flex:none;min-width:0;padding:0 14px;white-space:nowrap} /* 11/12/2026 : chaque case à la largeur de son texte (le texte ne dépasse plus) */
 .cal{display:flex;flex-direction:column;gap:14px}
 .cal-barre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mois-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
