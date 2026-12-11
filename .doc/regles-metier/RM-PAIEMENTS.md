@@ -500,7 +500,7 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
   - Paiement par carte abandonné ou remboursé : ce qui avait été repris redevient dû.
   - **Rien avant le 12/12/2026** : aucun rendez-vous passé n'est réclamé.
   - Facture du mois : « 08/12 — Coiffeur, en direct, sur 50,00 € : 2,50 € », dans le mois où la commission devient due.
-  - **À DÉCIDER par Raphael** : que faire d'un prestataire prémium qui n'enregistre jamais sa carte, ou dont la carte est toujours refusée. Aujourd'hui : sa commission reste en attente, rien n'est bloqué.
+  - **Carte jamais enregistrée : TRANCHÉ par Raphael le 11/12/2026 (« B »)** : il a le prémium quand même, rien n'est bloqué ; il voit « Reste à payer : 60,00 € ». Ex. Karim ferme la page de Stripe sans donner sa carte → prémium ouvert, sa commission reste en attente jusqu'à ce qu'il l'enregistre ou qu'un client le paie par carte. Même chose si sa carte est toujours refusée.
   - Base : `db/schema_v59.sql` (table `commission_directe` ; `paiement.commission_directe_centimes`), `db/schema_v60.sql` (tables `carte_commission`, `prelevement_commission`). Code : `services/commission_directe.py`, `services/prelevements.py`. Tests : `test_commission_directe.py`, `test_prelevements.py` (Stripe simulé ; à essayer avec les clés de test de Stripe).
 - **Taux** : toujours 5 % ; Raphael veut le baisser (« on va plutôt diminuer à 2 ou 3, on verra ») : **À DÉCIDER**. À changer : `COMMISSION_POURCENT` (serveur et `outils/prix.ts`) et les textes « 5 % » des écrans.
 - La facture de commission n'est jamais « à régler » : la commission est prise au paiement (carte), ou sur la carte du prestataire (en direct).
