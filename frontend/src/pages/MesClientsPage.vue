@@ -3,6 +3,8 @@
 // personnes qui ont eu un rendez-vous confirmé ou un devis avec lui sur rafals. Un clic sur un client ouvre son
 // détail dessous. Le nom complet, le téléphone et l'adresse viennent du serveur seulement tant que la règle des
 // coordonnées le permet (3 mois après le dernier rendez-vous).
+import AppSquelette from '../components/ui/AppSquelette.vue'
+import AppChargement from '../components/ui/AppChargement.vue'
 import EnteteActivite from '../components/EnteteActivite.vue'
 import AppVide from '../components/ui/AppVide.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -87,7 +89,7 @@ async function basculer(client: ClientDuPrestataire) {
           </button>
           <div v-if="ouvert === client.client_id" :id="`detail-client-${client.client_id}`" class="dep-corps">
             <AppAlerte v-if="erreurFiche">{{ erreurFiche }}</AppAlerte>
-            <p v-else-if="!fiches[client.client_id]" class="doux">Lecture…</p>
+            <AppChargement v-else-if="!fiches[client.client_id]" texte="Lecture" />
             <DetailClient v-else :fiche="fiches[client.client_id]!" />
             <div class="btns">
               <AppBouton v-if="client.peut_ecrire" petit :occupe="enCours === client.client_id" @click="ecrire(client.client_id)"><AppIcone nom="messages" />Écrire</AppBouton>
@@ -110,5 +112,6 @@ async function basculer(client: ClientDuPrestataire) {
       bouton="Voir les demandes"
       vers="/demandes"
     />
+    <AppSquelette v-else forme="ligne" :nombre="4" etiquette="Chargement de vos clients" />
   </GardePrestataire>
 </template>

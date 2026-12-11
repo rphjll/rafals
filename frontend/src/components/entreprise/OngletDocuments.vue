@@ -6,6 +6,8 @@
 // (ses devis et ceux reçus comme client), avec au-dessus les demandes à répondre ; clic sur un devis = fenêtre avec le devis
 // et ses boutons. Dossier « Paiements » = le tableau des paiements, filtré par la recherche. `depart` : le dossier ouvert d'abord.
 // Règles : RM-ENTREPRISE-DOCUMENTS.md ; fiche écran : .doc/ihm/RM-MON-ENTREPRISE-IHM.md.
+import AppSquelette from '../ui/AppSquelette.vue'
+import AppChargement from '../ui/AppChargement.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
@@ -220,7 +222,7 @@ async function supprimer() {
       </div>
       <AppPages :page="page" :pages="pages" etiquette="Pages des documents" @aller="page = $event" />
     </template>
-    <p v-else class="doux">Chargement…</p>
+    <AppSquelette v-else forme="ligne" :nombre="4" etiquette="Chargement des documents" />
 
     <div v-if="survol" class="doc-voile-depot" aria-hidden="true">
       <AppIcone nom="telecharger" class="size-9" />
@@ -235,7 +237,7 @@ async function supprimer() {
     <OngletDevisRecus v-if="demandeOuverte?.cote === 'prestataire'" :demandes="[demandeOuverte.demande]"
       :facture-tva="profil?.facture_tva ?? false" :nom-prestataire="profil?.nom_affiche ?? ''" @maj="majDevis" />
     <OngletMesDemandes v-else-if="demandeOuverte" :demandes="[demandeOuverte.demande]" @maj="majDevis" />
-    <p v-else class="doux">Chargement…</p>
+    <AppChargement v-else texte="Chargement du devis" />
   </AppFenetre>
 
   <AppFenetre :ouverte="!!aSupprimer" titre="Supprimer ce document ?" @fermer="aSupprimer = null">

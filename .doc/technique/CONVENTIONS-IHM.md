@@ -52,6 +52,8 @@ Un seul composant par élément répété (dossier `frontend/src/components/ui/`
 - `AppRecherche` — champ de recherche avec propositions (un seul pour toutes les recherches), `AppElementChoisi` — élément choisi, `AppZoneTexte` — texte long avec compteur (lot 2.5).
 - `AppChoixCommune` (dans `components/`) — choix d'une commune (lot 2.5).
 - `AppVide` — page ou liste vide (26/11/2026) : un titre, une phrase courte au plus, puis **un seul bouton**, celui de ce qu'il y a à faire (ex. Messages vide : « Aucune conversation » [Publier une demande]). Toute nouvelle page vide l'utilise.
+- `AppChargement` — les 3 points qui sautent (11/12/2026), en `petit` (bouton, ligne), `moyen` (carte) ou `grand` (page). `AppBouton` les montre tout seul quand il est `occupe`. Toute nouvelle attente courte l'utilise ; jamais un « Chargement… » écrit seul.
+- `AppSquelette` — la forme grise d'une liste ou de cartes qui chargent (11/12/2026) : `forme` carte, ligne ou bloc ; `:empile="false"` quand l'écran range lui-même les formes (ex. grille de Trouver). Toute nouvelle liste qui charge l'utilise.
 - `AppSection` — bloc d'une page avec titre et bouton facultatif à droite ; `danger` = bord rouge (lot 2.7). Posée dans une `AppListeLignes`, elle devient une ligne « picto, titre, résumé, › » qui se déplie sur place ; picto et couleur de chaque titre : `frontend/src/outils/profil.ts` (« Mon profil », 21/10/2026).
 - `ChampsAdresse` (dans `components/`) — les 3 champs d'une adresse (rue, ville, code postal seulement si la ville en a plusieurs) ; utilisé par `CarteAdresse` et par le dossier de création d'auto-entreprise (lot 7.2).
 - `CarteAdresse` (dans `components/`) — carte d'une adresse unique (ajouter, modifier, effacer) : adresse du client, local du prestataire (lot 3.2).

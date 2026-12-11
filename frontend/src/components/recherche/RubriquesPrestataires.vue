@@ -2,6 +2,7 @@
 // « Trouver un prestataire » pour une ville, sans métier choisi (.doc/ihm/RM-TROUVER-IHM.md ; RM-RECHERCHE.md) :
 // une rubrique par dossier de métiers, ses prestataires en rangée qui défile, et [Voir tout].
 // Tout est dans l'adresse : /trouver?ville=12768 (les rubriques), /trouver?ville=12768&dossier=3&page=2 (un dossier entier).
+import AppSquelette from '../ui/AppSquelette.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
@@ -56,7 +57,7 @@ function voir(dossierId?: number, numero?: number) {
 <template>
   <section class="flex flex-col gap-8">
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-    <p v-if="chargement && !page" class="text-texte-doux">Recherche…</p>
+    <AppSquelette v-if="chargement && !page" forme="carte" :nombre="4" etiquette="Recherche des prestataires" />
 
     <template v-if="page">
       <div v-if="dossier"><AppBouton variante="secondaire" @click="voir()">← Tous les services</AppBouton></div>

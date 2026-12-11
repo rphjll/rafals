@@ -2,6 +2,7 @@
 // Mes avis reçus (.doc/ihm/RM-AVIS-CLIENTS-IHM.md ; RM-AVIS.md § « Notation dans les deux sens ») : les avis que des
 // prestataires m'ont laissés comme client, avec leurs fils de réponses (lot 19.10 : je réponds autant que je veux ;
 // plus de signalement). Ouvrir la page remet son compteur rouge à zéro.
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import EnteteActivite from '../components/EnteteActivite.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -52,5 +53,6 @@ watch(compte, charger)
       </li>
     </ul>
     <p v-else-if="avis" class="rounded-carte border-2 border-dashed border-bord p-5 text-texte-doux">Aucun avis pour l'instant.</p>
+    <AppSquelette v-else-if="compte" forme="carte" :nombre="3" etiquette="Chargement de vos avis" />
   </div>
 </template>

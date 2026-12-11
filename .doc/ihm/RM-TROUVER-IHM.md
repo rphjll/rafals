@@ -1,5 +1,7 @@
 # Trouver un prestataire — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : les cartes grises qui brillent viennent de `AppSquelette` ; « Chargement… » sur la carte, « Recherche… » de [Me localiser] et « Chargement de la suite… » ont les 3 points qui sautent. Recherche par métier et par dossier (`ResultatsRecherche`, `RubriquesPrestataires`) : cartes grises au lieu de « Recherche… ».
+
 > **Ajouté le 26/11/2026 (réservation directe)** : sur la carte d'un prestataire, à côté de « Disponible aujourd'hui », la pastille « ⚡ Immédiat » ou « Sur demande », seulement si le métier montré est réservable (`components/prestataire/PastilleReservation.vue`).
 
 ## Depuis le 26/11/2026 (2e version) : la page « Trouver » terminée — cette partie décrit l'écran d'aujourd'hui

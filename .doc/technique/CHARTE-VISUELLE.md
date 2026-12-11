@@ -107,6 +107,14 @@ Installées avec l'application (paquets `@fontsource-variable`), jamais chargée
 | Accent (04/10/2026) | Fond orange `accent-vif`, texte foncé | « Rechercher » sur le bandeau vert foncé de l'accueil |
 Hauteur minimale 42 px (confortable au doigt).
 
+## Chargement (11/12/2026, choix de Raphael : « B avec les points mais qui sautent un peu l'un après l'autre […] et du coup toujours D »)
+Deux signes seulement, choisis sur la maquette https://claude.ai/artifact/JqHs8f7tk9yEPVPwS6nDn4 :
+- **Les 3 points** (`AppChargement`) : vert, orange, vert, qui sautent l'un après l'autre. Trois tailles : `petit` (points de 6 px, dans un bouton ou une ligne, ex. « Recherche… » de [Me localiser]), `moyen` (8 px, dans une carte, ex. « Recherche des créneaux libres… »), `grand` (11 px, page entière, ex. la page d'un prestataire). Dans un bouton vert, les points prennent la couleur du texte (blancs).
+- **Le squelette** (`AppSquelette`) : la forme grise de ce qui va s'afficher, avec un reflet qui passe, pour une liste ou des cartes. Formes `carte` (rond, 2 lignes, pastille : ex. les prestataires de « Trouver »), `ligne` (ex. Messages, Mes clients, Documents) et `bloc` (ex. les cases du tableau de bord de « Mon entreprise »).
+- Bouton occupé (`AppBouton :occupe`) : ses mots s'effacent, les 3 petits points sautent à leur place, le bouton garde sa largeur.
+- « Réduire les animations » demandé par l'appareil : les points clignotent sur place au lieu de sauter, le reflet du squelette s'arrête.
+- On n'écrit plus « Chargement… » seul à l'écran.
+
 ## Mode sombre
 Chaque couleur a sa valeur sombre (tableau ci-dessus), écrite une seule fois dans `style.css`, sous `:root.sombre`.
 Depuis le 17/10/2026, chacun choisit dans « Paramètres » (`RM-PARAMETRES-IHM.md`) : **Automatique** (comme l'appareil, choix de départ), **Clair** ou **Sombre**. Le choix est gardé dans l'appareil ; la classe `sombre` est posée sur la page par `index.html` au chargement puis par `composables/useTheme.ts`. Un écran n'écrit jamais `dark:` ni `prefers-color-scheme` : il utilise les noms de couleurs, qui changent tout seuls.

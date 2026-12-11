@@ -4,6 +4,7 @@
 // propositions, et les messages tout faits (lot 19.2 : plus de texte libre ni de photo).
 // Comme la grande maquette (10/11/2026) : la liste sur une page, chaque conversation sur la sienne (« ‹ Messages »),
 // les bulles, puis la barre d'écriture collée en bas.
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppVide from '../components/ui/AppVide.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -294,6 +295,7 @@ onBeforeUnmount(() => {
         :bouton="compte?.prestataire_id ? 'Voir les demandes' : 'Publier une demande'"
         :vers="compte?.prestataire_id ? '/demandes' : '/demandes/nouvelle'"
       />
+      <AppSquelette v-else-if="!erreur" forme="ligne" :nombre="5" etiquette="Chargement des conversations" />
       </template>
     </template>
 

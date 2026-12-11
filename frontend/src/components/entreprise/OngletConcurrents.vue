@@ -2,6 +2,7 @@
 // « Mon entreprise › Concurrents » (lot 20.5) : pour chacun de ses métiers, les autres prestataires rafals de la zone
 // (prix, note, ⚡), calculés à la demande. Seulement ce qu'un visiteur voit déjà dans « Trouver ».
 // Rayon : 10, 20 (au départ) ou 50 km autour de sa ville. Règles : .doc/regles-metier/RM-ENTREPRISE-CONCURRENTS.md
+import AppChargement from '../ui/AppChargement.vue'
 import { ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import type { ComparaisonVisible } from '../../outils/entreprise_concurrents'
@@ -70,7 +71,7 @@ watch(rayon, charger, { immediate: true })
       </p>
     </template>
 
-    <div v-else-if="chargement" class="carte p-[18px] doux">Calcul en cours…</div>
+    <div v-else-if="chargement" class="carte"><AppChargement texte="Calcul en cours" /></div>
   </div>
 </template>
 

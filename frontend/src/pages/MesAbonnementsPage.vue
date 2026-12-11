@@ -3,6 +3,7 @@
 // les prestataires suivis, le plus récent d'abord. [Rendre muet] coupe toutes les notifications de ce prestataire
 // (les 3 cases, elles, sont dans « Paramètres » pour tous les abonnements : demande de Raphael du 21/10/2026) ;
 // [Se désabonner] retire la carte.
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { onMounted, ref } from 'vue'
 import AppVide from '../components/ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../api'
@@ -79,6 +80,7 @@ async function desabonner(a: AbonnementVisible) {
       bouton="Trouver un prestataire"
       vers="/trouver"
     />
+    <AppSquelette v-else-if="!erreur" forme="ligne" :nombre="4" etiquette="Chargement de vos abonnements" />
     <p class="doux petit">Ce que vous recevez se règle dans <RouterLink to="/parametres?onglet=notifications" class="lien">Paramètres</RouterLink>.</p>
   </div>
 </template>

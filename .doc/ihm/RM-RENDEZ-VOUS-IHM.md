@@ -1,5 +1,7 @@
 # Rendez-vous — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : fenêtre « Réserver » : « Recherche des créneaux libres… » a les 3 points qui sautent.
+
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
 
 Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que la maquette et tu fais l'agenda pareil que la maquette ». Maquette : `.doc/ihm/maquette-site-complet.html`. Les styles de la maquette sont recopiés dans `frontend/src/style.css` ; les sections plus bas décrivent le fonctionnement, qui ne change pas sauf mention ici.

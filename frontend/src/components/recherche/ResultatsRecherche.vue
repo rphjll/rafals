@@ -2,6 +2,7 @@
 // Résultats d'une recherche, affichés sur l'accueil (.doc/ihm/RM-TROUVER-IHM.md ; RM-RECHERCHE.md) : tri, filtres, pages.
 // Toute la recherche est dans l'adresse (?metier=3&ville=12768&tri=distance&carte=1…) : un lien partagé montre
 // les mêmes résultats, et le bouton « retour » revient à la recherche précédente.
+import AppSquelette from '../ui/AppSquelette.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
@@ -84,7 +85,7 @@ function enleverFiltres() {
 <template>
   <section class="flex flex-col gap-5">
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-    <p v-if="chargement && !page" class="text-texte-doux">Recherche…</p>
+    <AppSquelette v-if="chargement && !page" forme="carte" :nombre="4" etiquette="Recherche des prestataires" />
 
     <template v-if="page">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -120,7 +121,7 @@ function enleverFiltres() {
         </button>
       </div>
 
-      <p v-if="chargement" class="text-texte-doux">Recherche…</p>
+      <AppSquelette v-if="chargement" forme="carte" :nombre="4" :empile="false" class="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4" etiquette="Recherche des prestataires" />
       <div v-else-if="page.resultats.length" class="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
         <CarteResultat v-for="r in page.resultats" :key="r.prestataire_id" :resultat="r" />
       </div>

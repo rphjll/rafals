@@ -1,5 +1,7 @@
 # Page publique d'un prestataire — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : pendant le chargement de la page, les 3 points qui sautent au milieu (avant : page vide).
+
 > **Changé le 26/11/2026 (réservation directe, maquette `maquette-reservation-directe.html` validée par Raphael)** : sous les chiffres, la pastille « ⚡ Immédiat » (jaune) ou « Sur demande » (bleue) et une phrase (« Votre rendez-vous est confirmé dès que vous réservez. » / « Karim accepte chaque réservation, en 24 h au plus. »), puis **[📅 Réserver]** en bouton principal ; [Écrire à Karim] devient blanc bordé, [Demander un devis] ne change pas. Seulement si un de ses métiers est réservable (prix de l'heure + semaine type). [Réserver] ouvre la fenêtre « Réserver Karim » (`components/rendez-vous/FenetreReserver.vue`) : pastille, métier (si plusieurs), durée (1 h à 4 h), 14 jours (les jours complets grisés, « 6 libres »), heures libres rangées Matin / Après-midi / Soir, « Chez moi / Chez Karim », adresse du client (`CarteAdresse`, ajout possible sur place), « Sur place / Par carte maintenant », total « 2 h × 55 €/h — 110 € », [Annuler] [⚡ Réserver] ou [Envoyer la demande] (verrouillé tant qu'aucune heure n'est choisie). Après : « ✓ C'est réservé… » ou « Demande envoyée à Karim. Il a jusqu'au … » et [Voir mes rendez-vous]. Par carte : la page de paiement de Stripe. Pas connecté : connexion, puis retour sur la fiche.
 
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)

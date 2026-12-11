@@ -4,6 +4,7 @@
 // « Près de chez moi » : les demandes des autres, lues par tous, avec [Faire une proposition] ou 🔒 et sa raison.
 // Prestataire sans aucune demande publiée : pas de sous-onglets (25/11/2026).
 // « Mes demandes » : les miennes, « En cours » puis « Terminées », repliées en une ligne ; un clic ouvre le détail.
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { computed, onMounted, ref } from 'vue'
 import AppVide from '../components/ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../api'
@@ -74,6 +75,7 @@ const vue = computed(() => (sansOnglets.value ? 'pres' : onglet.value))
           vers="/demandes/nouvelle"
         />
       </template>
+      <AppSquelette v-else forme="carte" :nombre="3" etiquette="Chargement des demandes" />
     </template>
 
     <template v-else>

@@ -1,5 +1,7 @@
 # Mon activité — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : « Mes clients » : 4 lignes grises pendant le chargement, et les 3 points (« Lecture… ») quand une ligne s'ouvre ; fiche d'un client : les 3 points au milieu ; « Mes avis reçus » : 3 cartes grises.
+
 ## rafals gratuit (08/12/2026 ; RM-PAIEMENTS § N15)
 
 🔎 À vérifier à l'écran. Chez un prestataire en gratuit, les tuiles prémium restent à leur place avec l'étiquette grise « 🔒 Prémium » et mènent à « Paramètres › Ma formule » : Être mis en avant, Mes clients, Ma carte de visite, Mon site, Déclarer à l'URSSAF. La carte « Encaissé en 2026 » et sa barre de TVA sont cachées. La carte « Aujourd'hui », le Porte-monnaie (devis, factures, paiements) et les chiffres du haut restent. Fichiers : `pages/MonActivitePage.vue`, `outils/activite.ts` (`premium: true`).

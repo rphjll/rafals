@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Page publique d'un prestataire (.doc/ihm/RM-PRESTATAIRE-PUBLIC-IHM.md ; RM-RECHERCHE.md) : profil, photos de son travail et avis.
 // Jamais le téléphone, le mail ni la rue : ils sont donnés après une réservation.
+import AppChargement from '../components/ui/AppChargement.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
@@ -206,5 +207,6 @@ const prenom = computed(() => prestataire.value?.nom_affiche.replace(/^ZZTEST\s+
       <FenetreDemandeDevis :prestataire="prestataire" :ouverte="devisOuvert" @fermer="devisOuvert = false" @envoyee="devisEnvoye" />
       <FenetreReserver v-if="reservable" :prestataire="prestataire" :prenom="prenom" :ouverte="reserverOuvert" @fermer="reserverOuvert = false" />
     </template>
+    <AppChargement v-else-if="!erreur" taille="grand" />
   </div>
 </template>

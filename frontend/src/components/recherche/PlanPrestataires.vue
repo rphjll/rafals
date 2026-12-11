@@ -11,6 +11,7 @@
 //   fait glisser la carte si elle est hors de l'écran ; voler(id) (clic dans la liste) zoome jusqu'à lui et ouvre sa
 //   bulle d'aperçu ; survoler / cliquer une épingle prévient la page (« survol », « choisir »).
 // - Déplacée à la main → [Rechercher dans cette zone] (ou tout de suite si « Mettre à jour en déplaçant la carte »).
+import AppChargement from '../ui/AppChargement.vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
@@ -492,8 +493,11 @@ defineExpose({ voler, toutVoir })
       <div class="tp-plan-outils">
         <button type="button" @click="toutVoir">Tout voir</button>
         <button type="button" :disabled="localisation" @click="meLocaliser">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
-          {{ localisation ? 'Recherche…' : 'Me localiser' }}
+          <AppChargement v-if="localisation" taille="petit" texte="Recherche" />
+          <template v-else>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+            Me localiser
+          </template>
         </button>
       </div>
       <Transition name="tp-pop">
@@ -501,7 +505,7 @@ defineExpose({ voler, toutVoir })
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5" /></svg>
           Rechercher dans cette zone
         </button>
-        <span v-else-if="chargement" class="tp-plan-chargement"><i></i>Chargement…</span>
+        <span v-else-if="chargement" class="tp-plan-chargement"><AppChargement taille="petit" texte="Chargement" /></span>
       </Transition>
       <label class="tp-plan-auto">
         <input v-model="auto" type="checkbox" />

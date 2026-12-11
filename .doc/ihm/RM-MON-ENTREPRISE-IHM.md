@@ -1,5 +1,7 @@
 # Mon entreprise — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : tableau de bord : les cases grises brillent comme partout (`AppSquelette` forme bloc) ; Documents et À faire : 4 lignes grises au lieu de « Chargement… » ; Concurrents : les 3 points « Calcul en cours… » ; fenêtre d'un devis : les 3 points.
+
 Demande de Raphael du 08/12/2026 (niveau 20). Règles : `RM-ENTREPRISE.md` (accès) et `RM-ENTREPRISE-TABLEAU.md`, `-PROSPECTS.md`, `-TACHES.md`, `-DOCUMENTS.md`, `-CONCURRENTS.md`.
 
 🔎 **À vérifier à l'écran par Raphael.** Construit le 08 et le 09/12/2026, sans maquette (demande de Raphael : « fait tout en meme temps »). Aucun écran n'a été regardé dans un navigateur par Claude.

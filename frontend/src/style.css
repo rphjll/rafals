@@ -416,16 +416,7 @@ button.ligne{width:100%;text-align:left;cursor:pointer}
 .tp-coeur.bat svg{animation:tp-bat .45s ease-out}
 .tp-coeur:disabled{cursor:wait;opacity:.7}
 
-/* Chargement : cartes grises qui brillent */
-.tp-squelette{position:relative;overflow:hidden;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto auto;gap:10px 12px;padding:16px;border:1px solid var(--bord);border-radius:18px;background:var(--surface)}
-.tp-squelette i{display:block;border-radius:8px;background:var(--surface2)}
-.tp-squelette .rond{grid-row:span 2;width:56px;height:56px;border-radius:50%}
-.tp-squelette .l1{height:16px;width:55%}
-.tp-squelette .l2{height:12px;width:75%}
-.tp-squelette .l3{grid-column:1 / -1;height:24px;width:45%;border-radius:999px}
-.tp-squelette::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--texte) 7%,transparent),transparent);animation:tp-brille 1.3s infinite}
 .tp-encore{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;color:var(--texte-doux);font-size:14px}
-.tp-encore i,.tp-plan-chargement i{width:14px;height:14px;border-radius:50%;border:2px solid var(--bord);border-top-color:var(--primaire);animation:tp-tourne .8s linear infinite}
 .tp-vide{display:flex;flex-direction:column;gap:10px;align-items:flex-start;text-align:left}
 .tp-vide-btns{display:flex;flex-wrap:wrap;gap:8px}
 
@@ -538,15 +529,13 @@ button.ligne{width:100%;text-align:left;cursor:pointer}
 .tp-etiquette-enter-from,.tp-etiquette-leave-to{opacity:0;transform:scale(.85)}
 
 @keyframes tp-entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes tp-brille{to{transform:translateX(100%)}}
-@keyframes tp-tourne{to{transform:rotate(360deg)}}
 @keyframes tp-bat{0%{transform:scale(1)}35%{transform:scale(1.35)}65%{transform:scale(.9)}100%{transform:scale(1)}}
 @keyframes tp-saute{0%,100%{transform:scale(1.25) translateY(0)}40%{transform:scale(1.25) translateY(-10px)}70%{transform:scale(1.25) translateY(2px)}}
 @keyframes tp-grandit{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes tp-retrecit{to{transform:scale(.1);opacity:0}}
 @keyframes tp-onde{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){
-  .tp-carte,.tp-squelette::after,.rafals-vous i::after,.leaflet-marker-icon.saute .rafals-ep,.leaflet-marker-icon.saute .rafals-etiquette,.leaflet-marker-icon.neuf>*,.leaflet-marker-icon.sort>*,.tp-coeur.bat svg,.rafals-bulle{animation:none!important}
+  .tp-carte,.rafals-vous i::after,.leaflet-marker-icon.saute .rafals-ep,.leaflet-marker-icon.saute .rafals-etiquette,.leaflet-marker-icon.neuf>*,.leaflet-marker-icon.sort>*,.tp-coeur.bat svg,.rafals-bulle{animation:none!important}
   .tp-carte,.rafals-ep,.tp-panneau{transition:none!important}
   .tp-carte:hover,.tp-carte.allumee{transform:none}
 }

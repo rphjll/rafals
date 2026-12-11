@@ -1,5 +1,7 @@
 # Application à installer — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : partout, un bouton occupé efface ses mots et montre 3 petits points qui sautent ; les listes qui chargent montrent leur forme grise (squelette), les petites zones les 3 points vert-orange-vert (`AppChargement`, `AppSquelette`).
+
 > Fichiers : `frontend/public/manifest.webmanifest` (nom, icônes, couleurs), `frontend/public/sw.js` (page sans réseau), `frontend/public/hors-ligne.html`, `frontend/public/icone-*.png`, `frontend/index.html`, `frontend/src/main.ts`, `frontend/src/composables/useInstallation.ts`, bouton dans `frontend/src/components/AppEntete.vue`. Construit le 12/10/2026 (lot 8.7, première partie). Règles : `RM-APPLICATION.md`.
 
 ## Le bouton [Installer rafals]

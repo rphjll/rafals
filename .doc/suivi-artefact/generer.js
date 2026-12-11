@@ -31,6 +31,7 @@ const TITRES = {
 }
 // Tâches hors lot de la rubrique « Travail en cours » (résumées à la main)
 const HORS_LOT = [
+  { lot: '—', titre: 'Animations de chargement', type: 'Écrans', desc: 'Demande du 11/12/2026 : « tu met B avec les points mais qui sautent un peut l’un apres l’autre […] et du coup toujours d ». Fait le 11/12/2026 : 3 points vert-orange-vert qui sautent (boutons, petites zones, page) et forme grise qui brille (listes et cartes), partout où l’application attend le serveur.', etat: 'verifier' },
   { lot: '—', titre: 'Plus d’arrhes dans les devis', type: 'Serveur + Écrans', desc: 'Question du 11/12/2026 : « les arrhes est ce que c vrm utile pour mon iste ? », réponse B. Fait le 11/12/2026 : plus de champ « Arrhes » dans un devis ; le client paie tout à la fin. Les anciens devis gardent leurs arrhes.', etat: 'verifier' },
   { lot: '—', titre: 'Mes abonnés', type: 'Serveur + Écrans', desc: 'Demande du 11/12/2026 : « quand je clic sur abonné je doit voir mes abonnés ». Fait le 11/12/2026 : le chiffre « abonnés » de Mon profil ouvre la liste, le plus récent d’abord (« Marion D. · Abonné depuis le 03/12/2026 »).', etat: 'verifier' },
   { lot: '—', titre: '« Modifier mon profil » plus simple', type: 'Écrans', desc: 'Demande du 11/12/2026 : « c pas compréhensible […] ca donne pas envie et c complex ». Fait le 11/12/2026 : 4 étapes en questions avec ✓, aperçu « Ce que verront les clients » qui se remplit en direct, distance en boutons, SIRET replié.', etat: 'verifier' },

@@ -1,5 +1,7 @@
 # Demandes — Interface (carte d'une demande, « Mes demandes », « Demandes près de chez moi »)
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : pendant le chargement des demandes en ligne, 3 cartes grises qui brillent (avant : rien).
+
 > **Changé le 26/11/2026 (lots 16.1 et 16.2)** :
 > - **Mes demandes** : une demande terminée (rendez-vous pris, expirée, fermée) a, ouverte, un bouton blanc [Refaire la même demande], après ses autres boutons. Il mène à « Publier une demande » (`/demandes/nouvelle?depuis=12`), où une ligne en pointillés dit en haut « Reprise de « Ménage 3 h » : tout est déjà rempli, changez ce que vous voulez avant de publier. » ; le titre, les détails, le métier (« Métier trouvé : … · [Changer] »), pour quand, l'adresse avec son plan, le lieu et le budget sont remplis ; pas les photos. Avant : il fallait tout réécrire.
 > - **Publier une demande** : sous « Budget en euros (facultatif) », en petit gris, dès que le métier et l'adresse sont connus : « En général : 30 à 40 € pour « Plombier » près de chez vous, d'après les propositions faites sur rafals. » Rien quand il y a trop peu de propositions (`RM-DEMANDES.md` § « Prix habituel »). Avant : rien.

@@ -6,6 +6,8 @@
 // - Sans ville connue : on la demande d'abord (rafals cherche toujours autour d'une ville).
 // - /trouver?metier=3&ville=12768 (anciens liens) : les résultats d'un métier, avec tri et filtres (inchangés).
 // - Téléphone : la liste prend tout l'écran ; [🗺 Carte] / [☰ Liste] en bas ; une épingle ouvre un panneau en bas.
+import AppSquelette from '../components/ui/AppSquelette.vue'
+import AppChargement from '../components/ui/AppChargement.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { LatLngBounds } from 'leaflet'
 import { useRoute, useRouter } from 'vue-router'
@@ -231,9 +233,7 @@ const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Tr
 
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <!-- Chargement : des cartes grises qui brillent -->
-      <div v-else-if="chargement && !page" class="tp-cartes" aria-busy="true" aria-label="Chargement des prestataires">
-        <div v-for="n in 6" :key="n" class="tp-squelette"><i class="rond"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
-      </div>
+      <AppSquelette v-else-if="chargement && !page" forme="carte" :nombre="6" :empile="false" class="tp-cartes" etiquette="Chargement des prestataires" />
       <template v-else-if="page">
         <p class="doux petit tp-compte" aria-live="polite">{{ resultats.length }} prestataire{{ resultats.length > 1 ? 's' : '' }}</p>
         <TransitionGroup v-if="resultats.length" tag="div" name="tp-liste-anim" class="tp-cartes">
@@ -252,7 +252,7 @@ const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Tr
             @abonnement="(a, n) => majAbonnement(c.prestataire_id, a, n)"
           />
         </TransitionGroup>
-        <div v-if="nombreAffiche < resultats.length" ref="bas" class="tp-encore"><i></i>Chargement de la suite…</div>
+        <div v-if="nombreAffiche < resultats.length" ref="bas" class="tp-encore"><AppChargement taille="petit" texte="Chargement de la suite" /></div>
         <div v-if="!resultats.length" class="carte vide tp-vide">
           <h3>Personne pour l’instant dans cette zone 🙁</h3>
           <p>Essayez plus loin ou retirez des filtres. Vous pouvez aussi <RouterLink to="/demandes/nouvelle">publier une demande</RouterLink> : les prestataires viendront à vous.</p>

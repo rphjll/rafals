@@ -2,6 +2,7 @@
 // Onglet « Photos » de « Mon profil » (.doc/ihm/RM-PROFIL-IHM.md ; RM-PRESTATAIRES § « Sans annonces ») : grille carrée
 // de 3 colonnes, façon Instagram (21/10/2026). 10 photos au plus ; les 2 premières sont sur la carte du prestataire
 // dans « Trouver un prestataire ». Un clic sur une photo l'ouvre en grand, avec [Retirer cette photo].
+import AppChargement from '../ui/AppChargement.vue'
 import { ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
@@ -62,7 +63,8 @@ async function retirer(rang: number) {
         <span v-if="i < 2" class="sur">Sur ma carte</span>
       </button>
       <button v-if="props.profil.photos.length < PHOTOS_MAX" type="button" class="ph ajout" :disabled="envoi" @click="champ?.click()">
-        <AppIcone nom="plus" />{{ envoi ? 'Envoi…' : 'Ajouter une photo' }}
+        <AppChargement v-if="envoi" taille="petit" texte="Envoi" />
+        <template v-else><AppIcone nom="plus" />Ajouter une photo</template>
       </button>
     </div>
     <p class="doux petit">

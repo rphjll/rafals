@@ -1,5 +1,7 @@
 # Messages — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : pendant le chargement de la liste des conversations, 5 lignes grises qui brillent (avant : rien).
+
 > **Changé le 08/12/2026 (lot 19.2)** — Raphael, mot pour mot : « non je ne veux plus de messagerie a text libre et le mini onglet notif que tu m'a mis je veux que ca soit un sous onglet de la messagerie ».
 > - **/messages** : titre « Messages », puis deux sous-onglets **[Conversations]** et **[Notifications]**, chacun avec son compteur orange (`AppOnglets`, `?onglet=notifications`). « Conversations » : la liste d'avant. « Notifications » : `RM-NOTIFICATIONS-IHM.md`.
 > - **/messages/12** : **plus de barre d'écriture ni de photo**. À la place, un bouton **[Envoyer un message]** ; un clic ouvre une carte de boutons : les messages tout faits que je peux envoyer ici (liste dans `RM-MESSAGERIE.md` § « Lot 19.2 »). Ex. côté cliente : [Pouvez-vous me donner votre contact pour que l'on puisse communiquer ?] [Êtes-vous disponible dans les prochains jours ?] [Vous déplacez-vous jusqu'à chez moi ?] [Pouvez-vous me faire un devis ?] [Ce créneau ne me convient pas…] [Merci !] [Bien reçu, merci.] ; après un rendez-vous, aussi [Je suis en route.] et [J'aurai un peu de retard…]. Un clic envoie ; la carte se ferme ; le bouton devient [Fermer la liste] quand elle est ouverte.

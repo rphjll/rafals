@@ -3,6 +3,7 @@
 // Un grand bandeau (encaissé ce mois-ci), 4 cartes de chiffres clés, l'évolution sur 12 mois, les informations
 // importantes, la répartition des devis et l'activité récente. Chaque chiffre renvoie à la page qui le détaille :
 // rien n'est en double. Règles : .doc/regles-metier/RM-ENTREPRISE-TABLEAU.md ; adresse : GET /api/moi/entreprise/tableau.
+import AppSquelette from '../ui/AppSquelette.vue'
 import { computed, onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import {
@@ -23,6 +24,7 @@ import AppSegment from '../ui/AppSegment.vue'
 import GraphiqueBarres from './GraphiqueBarres.vue'
 import GraphiqueRepartition from './GraphiqueRepartition.vue'
 import TableauCarteChiffre from './TableauCarteChiffre.vue'
+import { monFuseau } from '../../outils/dates'
 
 const emit = defineEmits<{ aller: [onglet: string] }>()
 
@@ -40,7 +42,7 @@ onMounted(charger)
 
 // ---------- Le bandeau ----------
 // Comparé au mois d'avant à la même date (ex. le 8 décembre : du 1er au 8 novembre), pas au mois entier
-const jourDuMois = Number(new Date().toLocaleDateString('fr-FR', { day: 'numeric', timeZone: 'Europe/Paris' }))
+const jourDuMois = Number(new Date().toLocaleDateString('fr-FR', { day: 'numeric', timeZone: monFuseau() }))
 const periodeAvant = computed(() => {
   const mois = tableau.value?.mois_precedent ?? ''
   return `la même période de ${mois} (${jourDuMois === 1 ? 'le 1er' : `du 1er au ${jourDuMois}`})`
@@ -136,11 +138,11 @@ const raccourcis = [
     <button type="button" class="btn btn-2 btn-petit" @click="charger">Réessayer</button>
   </AppAlerte>
 
-  <!-- Chargement : des cases grises qui respirent, à la place des vrais blocs -->
+  <!-- Chargement : des cases grises qui brillent, à la place des vrais blocs -->
   <div v-else-if="!tableau" class="tb" aria-busy="true" aria-label="Chargement du tableau de bord">
-    <div class="tb-attente" style="height: 170px" />
-    <div class="tb-cartes"><div v-for="n in 4" :key="n" class="tb-attente" style="height: 118px" /></div>
-    <div class="tb-attente" style="height: 300px" />
+    <AppSquelette forme="bloc" :nombre="1" hauteur="170px" />
+    <AppSquelette forme="bloc" :nombre="4" hauteur="118px" :empile="false" class="tb-cartes" />
+    <AppSquelette forme="bloc" :nombre="1" hauteur="300px" />
   </div>
 
   <div v-else class="tb">
@@ -319,11 +321,9 @@ const raccourcis = [
 .tb-montant { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ok); }
 .tb-negatif { color: var(--erreur); }
 
-.tb-attente { border-radius: 18px; background: linear-gradient(90deg, var(--surface2), var(--bord), var(--surface2)); background-size: 200% 100%; animation: tb-respire 1.4s ease-in-out infinite; }
 
 @keyframes tb-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes tb-respire { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .tb-bandeau, .tb-cartes > *, .tb-attente { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tb-bandeau, .tb-cartes > * { animation: none; } }
 @media (max-width: 600px) {
   .tb-bandeau { grid-template-columns: 1fr; padding: 20px; }
   .tb-bandeau-droite { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; text-align: left; }

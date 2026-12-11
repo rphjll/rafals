@@ -2,6 +2,7 @@
 // « Mon entreprise » › « À faire » (lot 20.3) : les tâches du prestataire, rangées « En retard », « Aujourd'hui »,
 // « Cette semaine », « Plus tard », « Faites ». Ajout rapide sur une ligne, détail dans TacheFenetre.
 // Cocher : la case se remplit, le titre se barre, puis la tâche glisse dans « Faites ». Fiche : RM-MON-ENTREPRISE-IHM.md
+import AppSquelette from '../ui/AppSquelette.vue'
 import { computed, onMounted, ref } from 'vue'
 import { messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
@@ -206,7 +207,7 @@ async function voirToutesFaites() {
         Voir les {{ donnees.faites_cachees }} tâche{{ donnees.faites_cachees > 1 ? 's' : '' }} faite{{ donnees.faites_cachees > 1 ? 's' : '' }} il y a plus de 30 jours
       </AppBouton>
     </template>
-    <p v-else-if="!erreur" class="doux">Chargement…</p>
+    <AppSquelette v-else-if="!erreur" forme="ligne" :nombre="4" etiquette="Chargement des tâches" />
 
     <TacheFenetre
       :ouverte="fenetreOuverte"

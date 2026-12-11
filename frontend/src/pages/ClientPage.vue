@@ -2,6 +2,7 @@
 // Profil d'un client, vu par un de ses prestataires (.doc/ihm/RM-MON-ACTIVITE-IHM.md ; RM-MON-ACTIVITE.md § « Mes
 // clients ») : la même mise en page que la page publique d'un prestataire, avec ce que le client a renseigné.
 // Ce n'est pas une page publique : le serveur ne répond qu'à un prestataire qui a ce client.
+import AppChargement from '../components/ui/AppChargement.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
@@ -14,6 +15,7 @@ import { useEcrireAuClient } from '../composables/useEcrireAuClient'
 import { MOIS } from '../outils/agenda'
 import type { FicheClient } from '../outils/activite'
 import AppInitiales from '../components/ui/AppInitiales.vue'
+import { monFuseau } from '../outils/dates'
 
 const route = useRoute()
 const routeur = useRouter()
@@ -39,7 +41,7 @@ const prenom = computed(() => fiche.value?.nom.split(' ')[0] ?? '')
 // « octobre 2026 », à l'heure de Paris
 const depuis = computed(() => {
   if (!fiche.value) return ''
-  const [annee, mois] = new Date(fiche.value.inscrit_le).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).split('-')
+  const [annee, mois] = new Date(fiche.value.inscrit_le).toLocaleDateString('sv-SE', { timeZone: monFuseau() }).split('-')
   return `${MOIS[Number(mois) - 1]} ${annee}`
 })
 </script>
@@ -90,5 +92,6 @@ const depuis = computed(() => {
         </ul>
       </AppSection>
     </template>
+    <AppChargement v-else-if="!erreur" taille="grand" />
   </GardePrestataire>
 </template>

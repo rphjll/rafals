@@ -2,6 +2,7 @@
 // Le SEUL bouton de rafals (CONVENTIONS-IHM : un seul composant par élément répété).
 // Variante « verrouille » : reste visible, grisé, avec 🔒 ; un clic affiche la raison dans une bulle.
 import { computed, ref } from 'vue'
+import AppChargement from './AppChargement.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -12,7 +13,8 @@ const props = withDefaults(
     pleineLargeur?: boolean
     // Petit bouton (38 px de haut) : dans une ligne, une liste, un pied de carte
     petit?: boolean
-    // Demande en cours d'envoi : le bouton ne réagit plus, pour ne pas envoyer deux fois
+    // Demande en cours d'envoi : le bouton ne réagit plus, pour ne pas envoyer deux fois ;
+    // ses mots s'effacent et 3 petits points sautent à leur place (11/12/2026), le bouton garde sa largeur
     occupe?: boolean
   }>(),
   { variante: 'principal', raisonVerrou: '', type: 'button', pleineLargeur: false, petit: false, occupe: false },
@@ -51,13 +53,15 @@ function clic(evenement: MouseEvent) {
       :type="verrouille ? 'button' : type"
       :aria-disabled="verrouille || undefined"
       :aria-busy="occupe || undefined"
-      class="btn"
-      :class="[classesVariante[variante], petit ? 'btn-petit' : '', pleineLargeur ? 'w-full' : '', occupe ? 'cursor-wait opacity-70' : '']"
+      class="btn relative"
+      :class="[classesVariante[variante], petit ? 'btn-petit' : '', pleineLargeur ? 'w-full' : '', occupe ? 'cursor-wait' : '']"
       @click="clic"
       @blur="bulleVisible = false"
     >
       <span v-if="verrouille" aria-hidden="true">🔒</span>
-      <slot />
+      <span v-if="occupe" class="invisible inline-flex items-center gap-2"><slot /></span>
+      <slot v-else />
+      <AppChargement v-if="occupe" taille="petit" couleur-texte class="absolute inset-0" />
     </button>
     <span
       v-if="verrouille && bulleVisible && raisonVerrou"

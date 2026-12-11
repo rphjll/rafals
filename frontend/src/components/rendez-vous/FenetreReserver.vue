@@ -4,6 +4,7 @@
 // métier, durée, jour, heure (seulement ses créneaux libres), lieu, paiement, total = prix de l'heure × durée.
 // « ⚡ Immédiat » : [⚡ Réserver] confirme tout de suite ; « Sur demande » : [Envoyer la demande], 24 h pour lui.
 // Par carte : la page de paiement de Stripe s'ouvre ensuite (comme pour une proposition acceptée).
+import AppChargement from '../ui/AppChargement.vue'
 import { computed, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { aParis, jourLisible } from '../../outils/agenda'
@@ -210,7 +211,7 @@ const limite = computed(() => {
         <span>{{ texteDuree(duree) }} × {{ euros(dispo.prix_heure_centimes) }}/h</span>
         <b>{{ euros(dispo.prix_centimes) }}</b>
       </div>
-      <p v-if="chargement" class="doux petit">Recherche des créneaux libres…</p>
+      <AppChargement v-if="chargement" texte="Recherche des créneaux libres" />
       <AppCase v-if="prestataire.case_client && !reservee" v-model="risquesAcceptes" :texte="prestataire.case_client" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>

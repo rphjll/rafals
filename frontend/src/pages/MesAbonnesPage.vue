@@ -2,6 +2,7 @@
 // Mes abonnés (demande de Raphael du 11/12/2026 : « quand je clic sur abonné je doit voir mes abonnés ») : ouverte en
 // touchant « 12 abonnés » dans Mon profil. Le plus récent d'abord, « Marion D. · abonnée depuis le 03/12/2026 » ;
 // un abonné qui est aussi prestataire a un lien vers sa page. Fiche : .doc/ihm/RM-ABONNEMENTS-IHM.md.
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../api'
 import AvatarPrestataire from '../components/prestataire/AvatarPrestataire.vue'
@@ -56,5 +57,6 @@ onMounted(async () => {
       bouton="Retour à mon profil"
       vers="/profil"
     />
+    <AppSquelette v-else-if="!erreur" forme="ligne" :nombre="4" etiquette="Chargement de vos abonnés" />
   </div>
 </template>

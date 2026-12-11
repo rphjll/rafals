@@ -1,5 +1,7 @@
 # Mon profil — Interface
 
+> **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : case [+ Ajouter une photo] pendant l'envoi : les 3 points avec « Envoi… ».
+
 > **Changé le 26/11/2026** (demande de Raphael : idée « une page Moi plus légère », « ok fait mtn la 2 ») : le chiffre **« 4 abonnements »** du haut (client et prestataire) se touche et ouvre « Mes abonnements » (`/mes-abonnements`) ; tout le bloc du chiffre est cliquable et se grise au survol. C'est désormais le seul chemin vers cette page (plus de ligne dans « Moi » ni dans la liste sous le prénom). Fichiers : `components/profil/EnteteProfil.vue`, `outils/profil.ts` (`chiffreAbonnements`), `style.css` (`.ig-touche`, `.ig-lien`).
 
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
