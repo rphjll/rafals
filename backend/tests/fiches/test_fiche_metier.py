@@ -39,12 +39,13 @@ def test_fiche_categorie_et_metier(base: Session) -> None:
     relire_et_comparer(base, CategorieMetier, categorie.id, modification)
 
     # Fiche liée au dossier : le métier (ajout, modification)
-    ajout_metier = valeurs(Metier, 1, {"categorie_id": categorie.id})
+    # schema_v54 : accès sans SIRET « libre », « petits_travaux » ou « diplome »
+    ajout_metier = valeurs(Metier, 1, {"categorie_id": categorie.id, "acces_sans_siret": "petits_travaux"})
     metier = Metier(**ajout_metier)
     base.add(metier)
     base.commit()
     relire_et_comparer(base, Metier, metier.id, ajout_metier)
-    modification_metier = valeurs(Metier, 2, {"categorie_id": categorie.id})
+    modification_metier = valeurs(Metier, 2, {"categorie_id": categorie.id, "acces_sans_siret": "diplome", "precision_non_pro": None})
     modifier(base, metier, modification_metier)
     relire_et_comparer(base, Metier, metier.id, modification_metier)
     suppression_refusee(base, CategorieMetier, categorie.id)

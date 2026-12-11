@@ -18,6 +18,8 @@ Fenêtre « Demander un devis à Paul Petit » : « Muret de jardin. Décrivez v
 Pas connecté : carte « Connectez-vous pour voir vos devis. » + [Se connecter]. Titre « Mes devis » ; pour un prestataire, onglets « Mes demandes » · « Devis reçus » (`?onglet=recus`), avec compteur orange de ce qui attend une action.
 **Retour de Stripe** (`?devis=2&paiement=fait`) : « Paiement en cours de confirmation… » (relu toutes les 2 s, 30 s au plus) puis « Arrhes payées : devis accepté. » ou « Solde payé : merci ! » ; revenu sans payer : « Paiement non terminé : rien n'a été pris. Vous pouvez recommencer dans 30 minutes au plus tard. »
 
+**Plus d'arrhes (11/12/2026, choix B de Raphael)** : dans « Devis pour Marie Dupont », le champ « Arrhes (%) » est retiré ; la phrase sous les dates devient « Le client paie tout à la fin des travaux. Seuls des jours libres dans votre agenda ; ils seront bloqués quand le client acceptera. » Les lignes « Arrhes : … » ci-dessous ne s'affichent plus que pour un devis envoyé avant cette date (`devis/FenetreEcrireDevis.vue`).
+
 **Un devis** (le même tableau des deux côtés) : « Devis D-2026-0002 » ; tableau Désignation · Quantité (« 40 », « 2,5 ») · Prix unitaire (HT si TVA) · TVA (si TVA) · Montant ; « Total » + « TVA non applicable, art. 293 B du CGI », ou Total HT, TVA, Total TTC ; puis Travaux « du lundi 19/10/2026 au mardi 20/10/2026 », Arrhes « 357,00 € (30 %) — payées en acceptant, gardées par Paul Petit si le client annule », Solde, Valable « jusqu'au … ». Défile sur le côté sur téléphone.
 
 ### Onglet « Mes demandes » (client), une carte par demande, la plus récente d'abord

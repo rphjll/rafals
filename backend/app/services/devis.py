@@ -281,20 +281,20 @@ def _verifier_dates(db: Session, prestataire: Prestataire, debut: date, fin: dat
                           "congés) : choisissez d'autres jours.")
 
 
-def envoyer(db: Session, prestataire: Prestataire, demande: DemandeDevis, lignes: list[Ligne], *, arrhes_pourcent: int,
+def envoyer(db: Session, prestataire: Prestataire, demande: DemandeDevis, lignes: list[Ligne], *,
             travaux_debut: date, travaux_fin: date, valable_jusqu_au: date, maintenant: datetime) -> Devis:
-    """Ex. devis D-2026-0002 de Paul : 3 lignes, 1 190 €, arrhes 30 %, travaux du 19/10 au 20/10, valable jusqu'au 01/11."""
+    """Ex. devis D-2026-0002 de Paul : 3 lignes, 1 190 €, travaux du 19/10 au 20/10, valable jusqu'au 01/11.
+    Plus d'arrhes depuis le 11/12/2026 (choix B de Raphael, RM-DEVIS.md) : un nouveau devis se paie en entier à la fin.
+    Les devis d'avant, avec arrhes, gardent leurs règles (paiement, facture d'arrhes, annulation)."""
     locaux.verifier_modifiable(prestataire)
     if demande.statut != "envoyee":
         raise ErreurRegle("Cette demande n'attend plus de devis.")
     if prestataire.siret_statut != "verifie":
         raise ErreurRegle("Il faut un SIRET vérifié pour envoyer un devis.")
     propres = _verifier_lignes(prestataire, lignes)
-    if not 0 <= arrhes_pourcent <= 100:
-        raise ErreurRegle("Les arrhes vont de 0 à 100 % du total.")
-    if totaux(propres, arrhes_pourcent).ttc <= 0:
+    if totaux(propres, 0).ttc <= 0:
         raise ErreurRegle("Le total du devis doit être plus grand que 0 €.")
-    if totaux(propres, arrhes_pourcent).ttc > reglages.DEVIS_TOTAL_MAX_CENTIMES:
+    if totaux(propres, 0).ttc > reglages.DEVIS_TOTAL_MAX_CENTIMES:
         raise ErreurRegle(f"Le total d'un devis ne peut pas dépasser {euros(reglages.DEVIS_TOTAL_MAX_CENTIMES)}.")
     if valable_jusqu_au < aujourd_hui(maintenant):
         raise ErreurRegle("La date « Valable jusqu'au » est déjà passée.")
@@ -305,7 +305,7 @@ def envoyer(db: Session, prestataire: Prestataire, demande: DemandeDevis, lignes
     dernier = db.scalar(select(func.max(Devis.numero)).join(DemandeDevis, DemandeDevis.id == Devis.demande_devis_id)
                         .where(DemandeDevis.prestataire_id == prestataire.id, Devis.annee == annee)) or 0
     devis = Devis(demande_devis_id=demande.id, annee=annee, numero=dernier + 1, facture_tva=prestataire.facture_tva,
-                  arrhes_pourcent=arrhes_pourcent, travaux_debut=travaux_debut, travaux_fin=travaux_fin,
+                  arrhes_pourcent=0, travaux_debut=travaux_debut, travaux_fin=travaux_fin,
                   valable_jusqu_au=valable_jusqu_au, statut="envoye", envoye_le=maintenant, statut_change_le=maintenant)
     db.add(devis)
     db.flush()
@@ -323,7 +323,7 @@ def envoyer(db: Session, prestataire: Prestataire, demande: DemandeDevis, lignes
     return devis
 
 
-def sur_une_demande(db: Session, prestataire: Prestataire, demande_id: int, lignes: list[Ligne], *, arrhes_pourcent: int,
+def sur_une_demande(db: Session, prestataire: Prestataire, demande_id: int, lignes: list[Ligne], *,
                     travaux_debut: date, travaux_fin: date, valable_jusqu_au: date, maintenant: datetime) -> Devis:
     """[ou un devis] sur une demande publiée (demande de Raphael du 25/11/2026, RM-DEVIS.md). Ex. Anne P. publie « Ballon
     d'eau chaude qui fuit » ; Karim, plombier au SIRET vérifié, lui envoie le devis D-2026-0015 de 450 €. En une fois :
@@ -342,9 +342,7 @@ def sur_une_demande(db: Session, prestataire: Prestataire, demande_id: int, lign
     # devis valable (envoyer() les refait ensuite, sans rien changer)
     locaux.verifier_modifiable(prestataire)
     propres = _verifier_lignes(prestataire, lignes)
-    if not 0 <= arrhes_pourcent <= 100:
-        raise ErreurRegle("Les arrhes vont de 0 à 100 % du total.")
-    if not 0 < totaux(propres, arrhes_pourcent).ttc <= reglages.DEVIS_TOTAL_MAX_CENTIMES:
+    if not 0 < totaux(propres, 0).ttc <= reglages.DEVIS_TOTAL_MAX_CENTIMES:
         raise ErreurRegle(f"Le total du devis va de 0,01 € à {euros(reglages.DEVIS_TOTAL_MAX_CENTIMES)}.")
     if valable_jusqu_au < aujourd_hui(maintenant):
         raise ErreurRegle("La date « Valable jusqu'au » est déjà passée.")
@@ -364,7 +362,7 @@ def sur_une_demande(db: Session, prestataire: Prestataire, demande_id: int, lign
     db.add(demande)
     db.flush()
     _noter(db, prestataire.compte_id, "devis_sur_demande", "demande_devis", demande.id, maintenant, demande_id=publiee.id)
-    return envoyer(db, prestataire, demande, lignes, arrhes_pourcent=arrhes_pourcent, travaux_debut=travaux_debut,
+    return envoyer(db, prestataire, demande, lignes, travaux_debut=travaux_debut,
                    travaux_fin=travaux_fin, valable_jusqu_au=valable_jusqu_au, maintenant=maintenant)
 
 

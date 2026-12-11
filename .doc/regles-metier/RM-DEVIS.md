@@ -19,6 +19,14 @@ Les annonces sont retirées (`RM-PRESTATAIRES.md` § « Sans annonces »). Aprè
 - **Moyens de paiement d'un devis (choix de Claude, différent de la ligne ci-dessus)** : « carte » si le prestataire a un SIRET vérifié et le paiement par carte activé, « en direct » toujours. Le choix par le prestataire en écrivant le devis demanderait une rubrique nouvelle dans la base (MLD à valider par Raphael).
 - **Devis sur une demande publiée** (demande de Raphael du 25/11/2026, construit le même jour) : sous [Faire une proposition], le petit lien « ou un devis », pour les gros travaux. Seulement si le prestataire peut faire une proposition sur cette demande (métier, rayon, pas complète) **et** a un SIRET vérifié, et une seule fois par demande. Ex. Anne P. publie « Ballon d'eau chaude qui fuit » ; Karim, plombier au SIRET vérifié, envoie le devis de 450 €. En une seule fois : le devis est contrôlé (lignes, total, dates libres), puis la réponse à la demande est faite (elle compte dans les 10 réponses, ouvre la conversation et prévient le client), puis une demande de devis est créée au nom du client avec `demande_id` rempli, le titre et la description de la demande, et l'adresse de la demande (sauf si le client vient chez le prestataire). Ensuite tout suit les règles d'un devis normal. Si un contrôle échoue, rien n'est gardé et aucun mail ne part.
 
+## Plus d'arrhes (choix B de Raphael du 11/12/2026)
+Question de Raphael : « les arrhes est ce que c vrm utile pour mon site ? » ; réponse « B » : on les retire.
+- Un **nouveau** devis n'a plus d'arrhes : le champ « Arrhes (%) » n'existe plus dans « Faire un devis », et le serveur met 0 % même s'il en reçoit. Par carte, le devis est accepté tout de suite, sans rien payer ; le client paie **tout** à la fin, après [Travail terminé]. En direct : rien ne change.
+  - Exemple 1 : Karim envoie un devis de 1 800 € pour une salle de bain ; M. Petit l'accepte par carte → accepté aussitôt, 0 € payé ; à la fin, [Payer 1 800 €].
+  - Exemple 2 : M. Petit annule avant les travaux → il n'a rien payé, Karim ne garde rien.
+- Les devis envoyés **avant** le 11/12/2026 avec des arrhes gardent les règles ci-dessous (arrhes payées en acceptant, facture d'arrhes, arrhes gardées ou rendues à l'annulation), jusqu'à leur fin : leurs paiements et leurs factures existent déjà et ne s'effacent pas. Ex. les devis de démonstration de Karim (n° 20 attend encore son solde).
+- Tests : `test_nouveau_devis_par_carte_sans_arrhes` ; les tests des arrhes vérifient un devis d'avant (`devis_d_avant`).
+
 ## Paiement d'un devis accepté : arrhes, puis solde (choix de Raphael le 02/10/2026)
 - Le prestataire fixe des **arrhes** dans son devis (un pourcentage du total). Elles sont payées par carte **dès que le client accepte** le devis, et versées au prestataire sans attendre, pour qu'il puisse acheter ses matériaux.
 - Le **reste (le solde)** est payé quand le prestataire déclare le travail terminé.

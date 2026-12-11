@@ -47,8 +47,7 @@ class LigneDemandee(BaseModel):
 
 
 class DevisDemande(BaseModel):
-    lignes: list[LigneDemandee]
-    arrhes_pourcent: int
+    lignes: list[LigneDemandee]  # plus d'arrhes depuis le 11/12/2026 (choix B de Raphael)
     travaux_debut: date
     travaux_fin: date
     valable_jusqu_au: date
@@ -300,7 +299,7 @@ def envoyer(demande_id: int, donnees: DevisDemande, db: Base, compte: CompteConn
     demande = service.demande_du_prestataire(db, prestataire, demande_id)
     devis = service.envoyer(
         db, prestataire, demande, [service.Ligne(**ligne.model_dump()) for ligne in donnees.lignes],
-        arrhes_pourcent=donnees.arrhes_pourcent, travaux_debut=donnees.travaux_debut, travaux_fin=donnees.travaux_fin,
+        travaux_debut=donnees.travaux_debut, travaux_fin=donnees.travaux_fin,
         valable_jusqu_au=donnees.valable_jusqu_au, maintenant=maintenant(),
     )
     return _apres(db, devis, "prestataire")
@@ -312,7 +311,7 @@ def envoyer_sur_une_demande(demande_id: int, donnees: DevisDemande, db: Base, co
     prestataire = mon_profil_ou_404(db, compte)
     devis = service.sur_une_demande(
         db, prestataire, demande_id, [service.Ligne(**ligne.model_dump()) for ligne in donnees.lignes],
-        arrhes_pourcent=donnees.arrhes_pourcent, travaux_debut=donnees.travaux_debut, travaux_fin=donnees.travaux_fin,
+        travaux_debut=donnees.travaux_debut, travaux_fin=donnees.travaux_fin,
         valable_jusqu_au=donnees.valable_jusqu_au, maintenant=maintenant(),
     )
     return _apres(db, devis, "prestataire")

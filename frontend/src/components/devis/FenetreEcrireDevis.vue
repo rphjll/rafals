@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Fenêtre « Devis pour Marie Dupont » (.doc/ihm/RM-DEVIS-IHM.md ; RM-DEVIS.md) : lignes (désignation, quantité, prix
-// à l'unité, taux de TVA si le prestataire la facture), total calculé, jours des travaux, arrhes, validité (30 jours).
+// à l'unité, taux de TVA si le prestataire la facture), total calculé, jours des travaux, validité (30 jours).
+// Plus d'arrhes depuis le 11/12/2026 (choix B de Raphael) : le client paie tout à la fin.
 import { computed, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
@@ -44,7 +45,6 @@ const aujourdhui = aParis(new Date().toISOString()).jour
 const lignes = ref<LigneSaisie[]>([])
 const debut = ref('')
 const fin = ref('')
-const arrhes = ref('30')
 const valable = ref('')
 const erreur = ref('')
 const envoiEnCours = ref(false)
@@ -54,7 +54,6 @@ watch(
   () => {
     lignes.value = [nouvelleLigne()]
     debut.value = fin.value = ajouterJours(aujourdhui, 7)
-    arrhes.value = '30'
     valable.value = ajouterJours(aujourdhui, 30) // « Valable jusqu'au » rempli d'avance (RM-DEVIS), modifiable
     erreur.value = ''
   },
@@ -71,9 +70,7 @@ const total = computed(() => {
     ht += ligne
     if (props.factureTva) tva += Math.round((ligne * (l.tva ?? 0)) / 1000)
   }
-  const ttc = ht + tva
-  const pourcent = Number(arrhes.value) || 0
-  return { ht, tva, ttc, arrhes: Math.round((ttc * pourcent) / 100) }
+  return { ht, tva, ttc: ht + tva }
 })
 
 async function envoyer() {
@@ -89,7 +86,6 @@ async function envoyer() {
         prix_unitaire_centimes: versCentimes(l.prix) ?? -1,
         tva_pour_mille: props.factureTva ? l.tva : null,
       })),
-      arrhes_pourcent: Number(arrhes.value) || 0,
       travaux_debut: debut.value,
       travaux_fin: fin.value,
       valable_jusqu_au: valable.value,
@@ -133,12 +129,11 @@ async function envoyer() {
       <div class="grid gap-2 sm:grid-cols-2">
         <AppChamp v-model="debut" etiquette="Travaux du" obligatoire type="date" />
         <AppChamp v-model="fin" etiquette="au" obligatoire type="date" />
-        <AppChamp v-model="arrhes" etiquette="Arrhes (%)" obligatoire inputmode="numeric" aide="0 si vous n'en demandez pas." />
         <AppChamp v-model="valable" etiquette="Valable jusqu'au" obligatoire type="date" />
       </div>
       <p class="text-[13.5px] text-texte-doux">
-        Arrhes : {{ montant(total.arrhes) }}, payées par carte en acceptant, gardées par vous si le client annule. Seuls
-        des jours libres dans votre agenda ; ils seront bloqués quand le client acceptera.
+        Le client paie tout à la fin des travaux. Seuls des jours libres dans votre agenda ; ils seront bloqués quand le
+        client acceptera.
       </p>
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>

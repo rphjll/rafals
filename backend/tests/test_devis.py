@@ -25,7 +25,7 @@ LIGNES = [  # 140 € + 720 € + 330 € = 1 190 €
 
 
 def un_devis(**modifs) -> dict:
-    return {"lignes": LIGNES, "arrhes_pourcent": 30, "travaux_debut": DEBUT.isoformat(), "travaux_fin": FIN.isoformat(),
+    return {"lignes": LIGNES, "travaux_debut": DEBUT.isoformat(), "travaux_fin": FIN.isoformat(),
             "valable_jusqu_au": (AUJOURD_HUI + timedelta(days=30)).isoformat()} | modifs
 
 
@@ -62,6 +62,14 @@ def envoye(paul, dupont):  # noqa: F811
     """Le devis de Paul (1 190 €, arrhes 30 %) envoyé à Mme Dupont ; renvoie son numéro (id)."""
     demande = demander(dupont, paul).json()
     return envoyer(paul, demande["id"]).json()["demande"]["devis"]["id"]
+
+
+def devis_d_avant(base: Session, devis_id: int) -> int:
+    """Plus d'arrhes depuis le 11/12/2026 : fait comme si ce devis avait été envoyé avant, avec 30 % d'arrhes
+    (les devis d'avant gardent leurs règles). Ex. 1 190 € → 357 € d'arrhes, 833 € de solde."""
+    base.execute(text("UPDATE devis SET arrhes_pourcent = 30 WHERE id = :id"), {"id": devis_id})
+    base.commit()
+    return devis_id
 
 
 def etat(base: Session, devis_id: int) -> Devis:
@@ -148,7 +156,8 @@ def test_devis_numerotes_qui_se_suivent(paul, dupont, mails_envoyes) -> None:  #
 
     annee = AUJOURD_HUI.year
     assert (premier["numero"], second["numero"]) == (f"D-{annee}-0001", f"D-{annee}-0002")
-    assert premier["ttc_centimes"] == 119000 and premier["arrhes_centimes"] == 35700 and premier["solde_centimes"] == 83300
+    # Plus d'arrhes depuis le 11/12/2026 : tout se paie à la fin ; un champ « arrhes_pourcent » envoyé est ignoré
+    assert premier["ttc_centimes"] == 119000 and premier["arrhes_pourcent"] == 0 and premier["solde_centimes"] == 119000
     assert premier["mention_tva"] == "TVA non applicable, art. 293 B du CGI"
     assert any("1190,00 €" in m["texte"] for m in mails_envoyes if m["a"] == dupont.email)
 
@@ -168,7 +177,6 @@ def test_avec_tva_un_taux_par_ligne(paul, dupont) -> None:  # noqa: F811
 
 @pytest.mark.parametrize(("modifs", "morceau"), [
     ({"lignes": []}, "au moins une ligne"),
-    ({"arrhes_pourcent": 120}, "0 à 100 %"),
     ({"travaux_debut": (AUJOURD_HUI - timedelta(days=1)).isoformat()}, "passé"),
     ({"travaux_fin": (DEBUT - timedelta(days=1)).isoformat()}, "après le premier"),
 ])
@@ -265,9 +273,9 @@ def test_probleme_signale_puis_traite_par_l_administrateur(paul, dupont, envoye,
 
 @pytest.fixture
 def accepte_carte(paul_carte, dupont, faux_stripe, client, base: Session):  # noqa: F811
-    """Mme Dupont accepte le devis par carte et paie 357 € d'arrhes."""
+    """Un devis d'avant le 11/12/2026 (30 % d'arrhes) : Mme Dupont l'accepte par carte et paie 357 € d'arrhes."""
     demande = demander(dupont, paul_carte).json()
-    devis_id = envoyer(paul_carte, demande["id"]).json()["demande"]["devis"]["id"]
+    devis_id = devis_d_avant(base, envoyer(paul_carte, demande["id"]).json()["demande"]["devis"]["id"])
     reponse = dupont.client.post(f"/api/moi/devis/{devis_id}/accepter", json={"mode_paiement": "carte"}).json()
     paul_carte.avant_paiement = reponse
     faux_stripe.envoyer(client, faux_stripe.payer())
@@ -318,7 +326,7 @@ def test_prestataire_annule_les_arrhes_sont_rendues(accepte_carte, paul_carte, d
 
 
 def test_arrhes_payees_trop_tard_remboursees(paul_carte, dupont, faux_stripe, client, base: Session) -> None:  # noqa: F811
-    devis_id = envoyer(paul_carte, demander(dupont, paul_carte).json()["id"]).json()["demande"]["devis"]["id"]
+    devis_id = devis_d_avant(base, envoyer(paul_carte, demander(dupont, paul_carte).json()["id"]).json()["demande"]["devis"]["id"])
     dupont.client.post(f"/api/moi/devis/{devis_id}/accepter", json={"mode_paiement": "carte"})
     dupont.client.post(f"/api/moi/devis/{devis_id}/refuser", json={})
     faux_stripe.envoyer(client, faux_stripe.payer())
@@ -328,7 +336,7 @@ def test_arrhes_payees_trop_tard_remboursees(paul_carte, dupont, faux_stripe, cl
 
 
 def test_page_d_arrhes_fermee_on_peut_recommencer(paul_carte, dupont, base: Session) -> None:  # noqa: F811
-    devis_id = envoyer(paul_carte, demander(dupont, paul_carte).json()["id"]).json()["demande"]["devis"]["id"]
+    devis_id = devis_d_avant(base, envoyer(paul_carte, demander(dupont, paul_carte).json()["id"]).json()["demande"]["devis"]["id"])
     dupont.client.post(f"/api/moi/devis/{devis_id}/accepter", json={"mode_paiement": "carte"})
     deux_fois = dupont.client.post(f"/api/moi/devis/{devis_id}/accepter", json={"mode_paiement": "carte"})
     traiter(base, datetime.now(UTC) + timedelta(minutes=31))
@@ -380,3 +388,20 @@ def test_numero_unique_par_prestataire(paul, dupont, envoye, base: Session) -> N
 
     assert service.numero(devis).startswith("D-")
     assert len([d for d in autres if service.demande_de(base, d).prestataire_id == service.demande_de(base, devis).prestataire_id]) == 1
+
+
+def test_nouveau_devis_par_carte_sans_arrhes(paul_carte, dupont, faux_stripe, client, base: Session) -> None:  # noqa: F811
+    """Choix B de Raphael (11/12/2026) : plus d'arrhes. Mme Dupont accepte par carte : accepté tout de suite, rien à
+    payer ; elle paie les 1 190 € à la fin des travaux."""
+    devis_id = envoyer(paul_carte, demander(dupont, paul_carte).json()["id"], arrhes_pourcent=30).json()["demande"]["devis"]["id"]
+    accepte = dupont.client.post(f"/api/moi/devis/{devis_id}/accepter", json={"mode_paiement": "carte"}).json()
+    au_debut_des_travaux(base, devis_id)
+    paul_carte.client.post(f"/api/moi/prestataire/devis/{devis_id}/termine")
+    page_solde = dupont.client.post(f"/api/moi/devis/{devis_id}/payer-solde").json()
+    faux_stripe.envoyer(client, faux_stripe.payer())
+    traiter(base)
+
+    assert accepte["paiement_adresse"] is None and etat(base, devis_id).statut in ("accepte", "paye")
+    assert etat(base, devis_id).arrhes_pourcent == 0 and paiements.du_devis(base, devis_id, "arrhes") is None
+    assert page_solde["paiement_adresse"].startswith("https://checkout.stripe.com/")
+    assert paiements.du_devis(base, devis_id, "solde").montant_centimes == 119000
