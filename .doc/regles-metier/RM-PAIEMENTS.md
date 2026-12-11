@@ -390,7 +390,7 @@ Sources ajoutées le 30/11/2026 : https://stripe.com/fr/pricing · https://strip
 - Exemple 2 : Karim n'a rien encaissé en novembre → pas de facture.
 - **Contradiction signalée (À DÉCIDER)** : N13.1 (30/11/2026) disait « la part de rafals est prélevée automatiquement » sur chaque paiement. Facturer une fois par mois veut dire que, sur un paiement par carte, rafals **ne prend plus rien au moment du paiement** (ou prend une avance ?). Deux possibilités : (a) aucune commission au paiement, tout est facturé le mois suivant ; (b) prélèvement automatique au paiement par carte + facture mensuelle récapitulative (ce que fait le code aujourd'hui), et facture à payer seulement pour les paiements hors Stripe.
 
-- **TRANCHÉ par Raphael le 03/12/2026 : « Tout en fin de mois »** (possibilité (a)). Rien n'est pris au moment du paiement par carte : le prestataire reçoit le prix entier ; la commission (carte + hors carte) est facturée en une fois le 1er du mois suivant. Ex. (taux fictif 5 %) : Paul paie 100 € par carte à Léa le 10/12, Léa reçoit 50 € en espèces le 15/12 → Léa reçoit 100 € sur son compte, puis le 01/01 une facture de 7,50 € à payer. **REMPLACE** le prélèvement à chaque paiement (`application_fee_amount`, code actuel). Risque signalé : une facture impayée ; que faire dans ce cas : À DÉCIDER (avec le mode de règlement, prélèvement ou facture). Conséquence pour Stripe (N14.6) : une formule où rafals paie les frais de carte lui coûterait sans rien encaisser au paiement.
+- **REMPLACÉ le 11/12/2026 (commission prise à chaque paiement, voir § « Lot 19.5 »)** — TRANCHÉ par Raphael le 03/12/2026 : « Tout en fin de mois » (possibilité (a)). Rien n'est pris au moment du paiement par carte : le prestataire reçoit le prix entier ; la commission (carte + hors carte) est facturée en une fois le 1er du mois suivant. Ex. (taux fictif 5 %) : Paul paie 100 € par carte à Léa le 10/12, Léa reçoit 50 € en espèces le 15/12 → Léa reçoit 100 € sur son compte, puis le 01/01 une facture de 7,50 € à payer. **REMPLACE** le prélèvement à chaque paiement (`application_fee_amount`, code actuel). Risque signalé : une facture impayée ; que faire dans ce cas : À DÉCIDER (avec le mode de règlement, prélèvement ou facture). Conséquence pour Stripe (N14.6) : une formule où rafals paie les frais de carte lui coûterait sans rien encaisser au paiement.
 
 ### N14.3 Paiements hors Stripe (espèces, chèque, virement) — DÉCIDÉ sur le principe
 - Le prestataire **fournit un justificatif** pour déclarer le paiement ; il sert à calculer la commission mensuelle.
@@ -480,7 +480,17 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
 - **« Vous recevrez … » sous les prix** (Raphael : « oui ») : en prémium seulement. Ex. 105,00 € → « Vous recevrez 99,75 € (5 % pour rafals) » ; 105,26 € → 100,00 €. Même arrondi que le serveur.
 - **Tableau comparatif** dans « Paramètres › Ma formule » (Raphael : « je veux que y'ai les comparatifs […] entre les forfais et tout ») : une ligne par fonction, colonnes Gratuit / Prémium avec ✓, — ou un texte (0 € / 0 € d'abonnement, 0 % / 5 % de commission, « Bientôt »), colonne de sa formule surlignée. Liste dans `frontend/src/outils/formules.ts`.
 
-## Lot 19.5 — Commission facturée une fois par mois (CONSTRUIT le 09/12/2026, À VÉRIFIER par Raphael)
+## Lot 19.5 — Commission prise à chaque paiement, facture une fois par mois (CORRIGÉ le 11/12/2026, À VÉRIFIER par Raphael)
+
+**Décision de Raphael du 11/12/2026, mot pour mot** : « que je touche la commission à chaque transaction. Donc à chaque fois que quelqu'un paye, je touche l'argent. Mais c'est la facture qui se fait par mois, pas la commission. Et […] la facture, du coup, elle liste tout ce que j'ai gagné pendant le mois. […] Ça le prélève automatiquement à chaque transaction. Du coup, ben, elle est forcément payée. » Elle **remplace** « Tout en fin de mois » (N14.2, 03/12/2026) et la version du 09/12/2026 gardée plus bas.
+- **À chaque paiement par carte** (prémium), Stripe verse tout de suite sa part à rafals (`application_fee_amount`). Ex. coupe à 50,00 € : rafals 2,50 €, Stripe 1,00 €, Léa 46,50 €.
+- **Remboursement** : rafals rend sa commission ; le paiement n'est pas sur la facture du mois.
+- **Le 1er du mois**, une facture R-… par prestataire : **une ligne par paiement** du mois passé, total, « Commission déjà prélevée à chaque paiement par carte : rien à régler. » Ex. « 05/12 — Coiffeur, sur 50,00 € : 2,50 € » ; « 12/12 — Maçon, devis D-2026-0002 (solde), sur 100,00 € : 5,00 € ». Plusieurs pages si elle est longue. Toujours rien tant que rafals n'a pas son nom, son SIRET et son adresse dans `.env` (la commission, elle, est prise quand même).
+- **Espèces, chèque, virement : aucune commission** (règle du 02/10/2026 remise par Claude) : cet argent ne passe pas par rafals, rien ne peut être pris automatiquement. Autre possibilité À DÉCIDER par Raphael : la retenir sur le paiement par carte suivant.
+- **Taux** : toujours 5 % ; Raphael veut le baisser (« on va plutôt diminuer à 2 ou 3, on verra ») : **À DÉCIDER**. À changer : `COMMISSION_POURCENT` (serveur et `outils/prix.ts`) et les textes « 5 % » des écrans.
+- Une facture de commission ne peut plus être impayée : les questions « comment la régler » et « que faire si elle est impayée » ne se posent plus.
+
+### Version du 09/12/2026 — REMPLACÉE le 11/12/2026
 
 Met en œuvre N14.2 (« Tout en fin de mois ») et N14.3, avec le taux de N15 (0 % en gratuit, 5 % en prémium).
 

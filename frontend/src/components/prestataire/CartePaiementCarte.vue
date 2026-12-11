@@ -101,7 +101,7 @@ async function allerChezStripe() {
       </p>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
         <dt class="text-texte-doux">Exemple</dt>
-        <dd v-if="premium">Coupe à 50 € : Stripe 1,00 € de frais, vous recevez <b>49,00 €</b> ; le 1er du mois, rafals vous facture 2,50 € (5 %).</dd>
+        <dd v-if="premium">Coupe à 50 € : rafals garde 2,50 € (5 %), Stripe 1,00 € de frais, vous recevez <b>46,50 €</b>.</dd>
         <dd v-else>Coupe à 50 € : rafals ne garde rien (rafals gratuit), Stripe 1,00 € de frais, vous recevez <b>49,00 €</b>.</dd>
         <dt class="text-texte-doux">Remboursements</dt>
         <dd>Si vous refusez, annulez ou êtes absent, le client est remboursé et les frais de Stripe restent à votre charge.</dd>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Porte-monnaie › Paiements (.doc/ihm/RM-DEVIS-IHM.md ; RM-PAIEMENTS.md, lot 5.2 ; dans « Mon agenda » jusqu'au 26/11/2026) : ce qui est bloqué chez Stripe en
-// attendant les rendez-vous, ce qui est versé ce mois-ci, puis chaque paiement par carte (commission facturée le 1er du mois, lot 19.5 ; frais de Stripe,
+// attendant les rendez-vous, ce qui est versé ce mois-ci, puis chaque paiement par carte (commission de rafals prise au paiement, frais de Stripe,
 // ce qui revient au prestataire).
 import { computed, onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
@@ -63,7 +63,7 @@ function jourDuRendezVous(iso: string): string {
                 <th class="px-1.5 py-2 font-semibold">Rendez-vous</th>
                 <th class="px-1.5 py-2 font-semibold">État</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Payé</th>
-                <th class="px-1.5 py-2 text-right font-semibold" title="Facturée le 1er du mois suivant, pas retirée du paiement">Commission</th>
+                <th class="px-1.5 py-2 text-right font-semibold">Pour rafals</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Frais Stripe</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Pour vous</th>
               </tr>

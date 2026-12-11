@@ -32,7 +32,7 @@ interface TableauDeBord {
     rendez_vous: number
     annules: number
     paiements_centimes: number
-    commission_facturee_centimes: number
+    commission_centimes: number
     avis: number
     note_moyenne: number | null
   }[]
@@ -86,7 +86,7 @@ const titreDuMois = computed(() => nomDuMois(tableau.value?.activite.mois ?? '')
           <AppChiffre titre="Nouveaux comptes" :valeur="String(tableau.activite.nouveaux_comptes)" />
           <AppChiffre titre="Rendez-vous pris" :valeur="String(tableau.activite.rendez_vous)" />
           <AppChiffre titre="Paiements par carte" :valeur="String(tableau.activite.paiements)" :detail="montant(tableau.activite.paiements_centimes)" />
-          <AppChiffre titre="Commission sur la carte" :valeur="montant(tableau.activite.commission_centimes)" detail="facturée le 1er du mois" />
+          <AppChiffre titre="Commission sur la carte" :valeur="montant(tableau.activite.commission_centimes)" detail="prise à chaque paiement" />
           <AppChiffre titre="Remboursements" :valeur="String(tableau.activite.rembourses)" />
         </div>
         <h3 class="text-[17px] font-bold">En ce moment</h3>
@@ -108,7 +108,7 @@ const titreDuMois = computed(() => nomDuMois(tableau.value?.activite.mois ?? '')
                 <th class="px-1.5 py-2 text-right font-semibold">Demandes</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Rendez-vous</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Payé par carte</th>
-                <th class="px-1.5 py-2 text-right font-semibold">Commission facturée</th>
+                <th class="px-1.5 py-2 text-right font-semibold">Commission de rafals</th>
                 <th class="px-1.5 py-2 text-right font-semibold">Avis</th>
               </tr>
             </thead>
@@ -123,7 +123,7 @@ const titreDuMois = computed(() => nomDuMois(tableau.value?.activite.mois ?? '')
                   {{ m.rendez_vous }}<br /><span class="text-[13px] text-texte-doux">{{ m.annules }} annulé{{ m.annules > 1 ? 's' : '' }}</span>
                 </td>
                 <td class="px-1.5 py-2 text-right tabular-nums">{{ montant(m.paiements_centimes) }}</td>
-                <td class="px-1.5 py-2 text-right tabular-nums">{{ montant(m.commission_facturee_centimes) }}</td>
+                <td class="px-1.5 py-2 text-right tabular-nums">{{ montant(m.commission_centimes) }}</td>
                 <td class="px-1.5 py-2 text-right tabular-nums">
                   {{ m.avis }}<br /><span v-if="m.note_moyenne !== null" class="text-[13px] text-texte-doux">{{ noteLisible(m.note_moyenne) }} ★</span>
                 </td>
@@ -132,8 +132,8 @@ const titreDuMois = computed(() => nomDuMois(tableau.value?.activite.mois ?? '')
           </table>
         </div>
         <p class="text-[13.5px] text-texte-doux">
-          Le plus récent en haut, mois en cours compris. « Commission facturée » : les factures de commission faites le 1er
-          de ce mois-là (elles portent sur le mois d'avant).
+          Le plus récent en haut, mois en cours compris. « Commission de rafals » : ce que rafals a touché sur les
+          paiements par carte du mois.
         </p>
       </AppSection>
     </template>

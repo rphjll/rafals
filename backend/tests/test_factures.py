@@ -206,10 +206,28 @@ def test_commissions_du_mois_passe_une_seule_facture(paye, lea_carte, base: Sess
     commission = next(f for f in du_prestataire(lea_carte) if f["sorte"] == "commission")
     assert commission["numero"].startswith(f"R-{ANNEE}-") and commission["ttc_centimes"] == 250
     assert commission["objet"].startswith("Commissions d") and commission["vendeur"] == "ZZTEST rafals"
+    # Une ligne par paiement, et rien à régler : rafals a déjà touché sa commission (Raphael, 11/12/2026)
+    lignes = factures.lignes_de(base, base.get_one(factures.Facture, commission["id"]))
+    pdf = lea_carte.client.get(f"/api/factures/{commission['id']}/pdf").content.decode("cp1252", errors="replace")
+    assert len(lignes) == 1 and "Coiffeur" in lignes[0].libelle and lignes[0].libelle.endswith("sur 50,00 €")
+    assert "rien à régler" in pdf and "À régler" not in pdf
 
 
-def test_commission_aussi_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, base: Session, monkeypatch) -> None:  # noqa: F811
-    """Lot 19.5 : un devis de 1 190,00 € payé par chèque → 5 % = 59,50 € sur la facture du 1er du mois."""
+def test_longue_facture_de_commission_sur_plusieurs_pages() -> None:
+    """60 paiements dans le mois : tout est imprimé, rien ne sort de la feuille."""
+    from app.services import pdf_facture
+
+    page = pdf_facture.Page()
+    for n in range(60):
+        page.garder_la_place(14)
+        page.ligne(f"Paiement {n}")
+    pdf = pdf_facture.assembler(page, "essai")
+
+    assert b"/Kids [3 0 R 8 0 R] /Count 2" in pdf and b"Paiement 59" in pdf and page.y >= pdf_facture.MARGE
+
+
+def test_pas_de_commission_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, base: Session, monkeypatch) -> None:  # noqa: F811
+    """Un devis de 1 190,00 € payé par chèque : l'argent ne passe pas par rafals, donc ni commission ni facture R-…."""
     dupont.client.post(f"/api/moi/devis/{envoye}/accepter", json={"mode_paiement": "direct"})
     paul.client.post(f"/api/moi/prestataire/devis/{envoye}/paye", json={"moyen": "cheque"})
     base.execute(text("UPDATE facture SET emise_le = date_trunc('month', now()) - interval '10 days' WHERE devis_id = :id"),
@@ -221,10 +239,7 @@ def test_commission_aussi_sur_ce_qui_est_paye_en_direct(paul, dupont, envoye, ba
     factures.facturer_les_commissions(base, datetime.now(UTC))
     base.commit()
 
-    commission = next(f for f in du_prestataire(paul) if f["sorte"] == "commission")
-    lignes = factures.lignes_de(base, base.get_one(factures.Facture, commission["id"]))
-    assert commission["ttc_centimes"] == 5950 and [ligne.libelle for ligne in lignes] == [
-        "Commission de 5 % sur 1 paiement réglé en direct (espèces, chèque, virement)"]
+    assert [f["sorte"] for f in du_prestataire(paul)] == ["vente"]
 
 
 def test_mois_passe_en_janvier() -> None:

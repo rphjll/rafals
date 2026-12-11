@@ -138,7 +138,7 @@ async function resterEnPremium() {
     >
       <form class="flex flex-col gap-4" @submit.prevent="valider">
         <p v-if="fenetre === 'premium'" class="doux">
-          Tout s'ouvre tout de suite. Chaque mois, rafals vous envoie une facture de commission sur ce que vous avez encaissé.
+          Tout s'ouvre tout de suite. rafals prend 5 % sur chaque paiement par carte, automatiquement ; chaque mois, une facture vous en donne la liste.
           Vous pourrez revenir au gratuit quand vous voulez.
         </p>
         <p v-else class="doux">

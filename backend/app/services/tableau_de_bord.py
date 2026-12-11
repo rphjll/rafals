@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 from app import reglages
 from app.modeles.avis import Avis
 from app.modeles.demandes import Demande
-from app.modeles.factures import Facture, LigneFacture
 from app.modeles.comptes import Compte
 from app.modeles.fichiers import AccordParental
 from app.modeles.metiers import PropositionMetier
@@ -101,7 +100,7 @@ class Mois:
     rendez_vous: int  # rendez-vous pris (tous, même annulés ensuite)
     annules: int  # rendez-vous annulés (par le client ou le prestataire)
     paiements_centimes: int  # payé par carte, gardé
-    commission_facturee_centimes: int  # factures de commission R-… émises ce mois-là (lot 19.5)
+    commission_centimes: int  # prise par rafals sur ces paiements (remboursés exclus)
     avis: int
     note_moyenne: float | None  # moyenne des avis du mois (même calcul que partout)
 
@@ -125,9 +124,6 @@ def douze_mois(db: Session, maintenant: datetime) -> list[Mois]:
 
         somme_avis, nombre_avis = db.execute(select(func.coalesce(func.sum(Avis.note), 0), func.count()).where(
             Avis.cree_le >= de, Avis.cree_le < a, Avis.retire_le.is_(None), Avis.cache_le.is_(None))).one()
-        commission = db.scalar(select(func.coalesce(func.sum(LigneFacture.prix_unitaire_centimes), 0))
-                               .join(Facture, Facture.id == LigneFacture.facture_id)
-                               .where(Facture.sorte == "commission", Facture.emise_le >= de, Facture.emise_le < a)) or 0
         lignes.append(Mois(
             mois=f"{de:%Y-%m}",
             nouveaux_comptes=compter(Compte, Compte.cree_le >= de, Compte.cree_le < a),
@@ -138,7 +134,8 @@ def douze_mois(db: Session, maintenant: datetime) -> list[Mois]:
                             RendezVous.statut_change_le >= de, RendezVous.statut_change_le < a),
             paiements_centimes=db.scalar(select(func.coalesce(func.sum(Paiement.montant_centimes), 0)).where(
                 Paiement.statut.in_(PAYES), Paiement.paye_le >= de, Paiement.paye_le < a)) or 0,
-            commission_facturee_centimes=int(commission),
+            commission_centimes=db.scalar(select(func.coalesce(func.sum(Paiement.commission_centimes), 0)).where(
+                Paiement.statut.in_(PAYES), Paiement.paye_le >= de, Paiement.paye_le < a)) or 0,
             avis=int(nombre_avis), note_moyenne=service_avis.moyenne(int(somme_avis), int(nombre_avis)),
         ))
     return lignes

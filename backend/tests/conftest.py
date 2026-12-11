@@ -348,7 +348,7 @@ class FauxStripe:
         prestataire (moins la commission de rafals et les frais). Renvoie le message que Stripe envoie à rafals."""
         session = self.sessions[session_id or list(self.sessions)[-1]]
         montant = int(session["line_items"][0]["price_data"]["unit_amount"])
-        commission = int(session["payment_intent_data"].get("application_fee_amount", 0))  # 0 depuis le lot 19.5
+        commission = int(session["payment_intent_data"].get("application_fee_amount", 0))  # absente en gratuit
         pi = self._id("pi")
         self.intents[pi] = {"id": pi, "compte": session["compte"], "montant": montant, "commission": commission,
                             "frais": self.frais(montant)}

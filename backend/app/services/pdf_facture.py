@@ -24,6 +24,7 @@ class Page:
 
     y: float = HAUTEUR - MARGE
     contenu: list[bytes] = field(default_factory=list)
+    finies: list[list[bytes]] = field(default_factory=list)  # les pages d'avant, si le document est long
 
     def ecrire(self, texte: str, *, x: float = MARGE, taille: int = 10, police: str = "normal", droite: float | None = None) -> None:
         """`droite` : le texte finit à cette position (chiffres en Courier, alignés à droite)."""
@@ -38,6 +39,12 @@ class Page:
     def descendre(self, points: float = 14) -> None:
         self.y -= points
 
+    def garder_la_place(self, points: float) -> None:
+        """Passe à une nouvelle page s'il ne reste pas `points` au-dessus de la marge du bas."""
+        if self.y - points < MARGE:
+            self.finies.append(self.contenu)
+            self.contenu, self.y = [], HAUTEUR - MARGE
+
     def ligne(self, texte: str, **reglages) -> None:
         self.ecrire(texte, **reglages)
         self.descendre()
@@ -48,18 +55,28 @@ def _nombre(valeur: float) -> bytes:
     return (b"%.2f" % valeur).rstrip(b"0").rstrip(b".")
 
 
+def _objet_page(largeur: float, hauteur: float, contenu: int) -> bytes:
+    return (b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Contents %d 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>"
+            % (_nombre(largeur), _nombre(hauteur), contenu))
+
+
+def _objet_contenu(flux: bytes) -> bytes:
+    return b"<< /Length %d >>\nstream\n%s\nendstream" % (len(flux), flux)
+
+
 def assembler(page: Page, titre: str, *, largeur: float = LARGEUR, hauteur: float = HAUTEUR) -> bytes:
     """Le fichier PDF : la page, ses 3 polices de base, et la table qui dit où trouver chaque morceau.
     `largeur` / `hauteur` : une autre taille que l'A4, ex. une carte de visite (services/carte_visite.py)."""
-    flux = b"0.5 w\n" + b"\n".join(page.contenu)
+    premiere, *suivantes = [b"0.5 w\n" + b"\n".join(contenu) for contenu in (*page.finies, page.contenu)]
     police = b"<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>"
     objets = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>"
-        % (_nombre(largeur), _nombre(hauteur)),
-        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(flux), flux),
+        # La 1re page est l'objet 3 ; les suivantes viennent après les polices : objets 8, 10, 12…
+        b"<< /Type /Pages /Kids [%s] /Count %d >>" % (
+            b" ".join(b"%d 0 R" % n for n in (3, *(8 + 2 * i for i in range(len(suivantes))))), 1 + len(suivantes)),
+        _objet_page(largeur, hauteur, 4), _objet_contenu(premiere),
         police % b"Helvetica", police % b"Helvetica-Bold", police % b"Courier",
+        *(objet for i, flux in enumerate(suivantes) for objet in (_objet_page(largeur, hauteur, 9 + 2 * i), _objet_contenu(flux))),
         b"<< /Title (%s) /Producer (rafals) >>" % _texte(titre),
     ]
     return fichier_pdf(objets, avec_infos=True)

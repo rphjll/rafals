@@ -126,10 +126,10 @@ def test_reserver_par_carte_puis_payer(lea_carte, dupont, base: Session, faux_st
 
     assert rdv["paiement_adresse"].startswith("https://checkout.stripe.com/")
     assert rdv["paiement"]["statut"] == "a_payer" and rdv["paiement"]["montant_centimes"] == 5000
-    assert page["compte"] == lea_carte.compte_stripe and "application_fee_amount" not in page["donnees"]["payment_intent_data"]  # rien pris au paiement (lot 19.5)
+    assert page["compte"] == lea_carte.compte_stripe and page["donnees"]["payment_intent_data"]["application_fee_amount"] == 250
     # Rien n'est annoncé avant le paiement, et Léa ne voit pas encore la réservation
     assert mails_avant_paiement == [] and rdv["id"] not in vu_par_lea_avant
-    assert p.statut == "paye" and p.commission_centimes == 250 and p.frais_stripe_centimes == 100 and paiements.net(p) == 4900
+    assert p.statut == "paye" and p.commission_centimes == 250 and p.frais_stripe_centimes == 100 and paiements.net(p) == 4650
     assert any("confirmé" in m["sujet"] for m in mails_envoyes if m["a"] == dupont.email)
     assert statut(lea_carte, rdv["id"], "prestataire") == "confirme"
 
@@ -175,7 +175,7 @@ def test_client_annule_dans_le_delai_rembourse_moins_les_frais(paye, dupont, bas
 
     assert p.statut == "rembourse" and p.rembourse_centimes == 4900  # 50,00 € - 1,00 € de frais
     assert appels(faux_stripe, "/v1/refunds")[0]["donnees"]["amount"] == 4900
-    assert appels(faux_stripe, "/v1/application_fees") == []  # rien n'avait été pris (lot 19.5)
+    assert len(appels(faux_stripe, "/v1/application_fees")) == 1  # rafals rend ses 2,50 €
     assert any("49,00 €" in m["texte"] for m in mails_envoyes if m["a"] == dupont.email)
 
 
@@ -216,8 +216,8 @@ def test_verse_48_heures_apres_la_fin(paye, lea_carte, base: Session, faux_strip
 
     assert trop_tot == "paye"
     assert paiement(base, paye).statut == "verse"
-    assert appels(faux_stripe, "/v1/payouts")[0]["donnees"]["amount"] == 4900
-    assert any("49,00 €" in m["texte"] for m in mails_envoyes if m["a"] == lea_carte.email)
+    assert appels(faux_stripe, "/v1/payouts")[0]["donnees"]["amount"] == 4650
+    assert any("46,50 €" in m["texte"] for m in mails_envoyes if m["a"] == lea_carte.email)
 
 
 def test_argent_pas_encore_disponible_chez_stripe_on_attend(lea_carte, dupont, base: Session, faux_stripe, client) -> None:
@@ -242,7 +242,7 @@ def test_frais_d_un_remboursement_retenus_sur_le_versement_suivant(
     passe(base, second["id"], jours=3)
     traiter(base)
 
-    assert appels(faux_stripe, "/v1/payouts")[0]["donnees"]["amount"] == 4800  # 49,00 € - 1,00 € de frais retenus
+    assert appels(faux_stripe, "/v1/payouts")[0]["donnees"]["amount"] == 4550  # 46,50 € - 1,00 € de frais retenus
 
 
 # ---------- Absences ----------
@@ -298,7 +298,7 @@ def test_mes_paiements_cote_client_et_cote_prestataire(paye, lea_carte, dupont) 
     du_prestataire = lea_carte.client.get("/api/moi/prestataire/paiements").json()
 
     assert [(p["rendez_vous_id"], p["montant_centimes"], p["net_centimes"]) for p in du_client] == [(paye, 5000, None)]
-    assert [(p["commission_centimes"], p["frais_stripe_centimes"], p["net_centimes"]) for p in du_prestataire] == [(250, 100, 4900)]
+    assert [(p["commission_centimes"], p["frais_stripe_centimes"], p["net_centimes"]) for p in du_prestataire] == [(250, 100, 4650)]
     assert du_client[0]["rembourse_si_annule_centimes"] == 4900 and du_client[0]["avec"] == "Karim Benali"
     assert du_prestataire[0]["versement_prevu_le"] is not None
 

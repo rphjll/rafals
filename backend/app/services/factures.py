@@ -314,10 +314,10 @@ def _mois_passe(maintenant: datetime) -> tuple[date, date]:
 
 def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int]:
     """Lancé une fois par jour : la commission du mois passé, une facture R-… par prestataire (faite une seule fois).
-    Lot 19.5 (RM-PAIEMENTS N14.2, « Tout en fin de mois ») : rien n'est pris au moment du paiement par carte ; tout est
-    facturé le 1er du mois suivant, sur la carte ET sur ce qui est payé en direct (espèces, chèque, virement, déclaré par
-    [Payé…]). Ex. le 01/01 : Léa (prémium) a eu 100 € par carte et 50 € en espèces en décembre → 5,00 € + 2,50 € = 7,50 €.
-    En gratuit, rien (taux 0). Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
+    Lot 19.5, corrigé par Raphael le 11/12/2026 : rafals a déjà touché sa commission à chaque paiement par carte ; la
+    facture ne fait que lister, une ligne par paiement, ce qui a été pris dans le mois. Rien à régler.
+    Ex. le 01/01 : « 05/12 — Coiffeur, sur 50,00 € » 2,50 € ; « 12/12 — Coiffeur, sur 100,00 € » 5,00 € ; total 7,50 €.
+    En gratuit, ou payé en espèces : rien. Tant que rafals n'a pas son nom et son SIRET dans le fichier .env, rien n'est facturé."""
     compte = {"factures": 0}
     if not rafals_peut_facturer():
         return compte
@@ -328,34 +328,20 @@ def facturer_les_commissions(db: Session, maintenant: datetime) -> dict[str, int
     objet = f"Commissions {'d' + chr(39) if mois[0] in 'ao' else 'de '}{mois} {debut.year}"  # « d'octobre », « de mars »
     from app.services import paiements  # (import ici : paiements appelle ce module)
 
-    # Par carte : la commission figée au paiement ; un paiement remboursé ne compte pas
-    carte: dict[int, list[int]] = {}
+    # La commission figée au paiement ; un paiement remboursé ne compte pas (rafals a rendu sa commission)
+    par_prestataire: dict[int, list[Ligne]] = {}
     for paiement in db.scalars(select(Paiement).where(Paiement.statut.in_(("paye", "verse")), Paiement.paye_le >= de,
-                                                      Paiement.paye_le < a)):
-        carte.setdefault(paiements.sujet(db, paiement).prestataire.id, []).append(paiement.commission_centimes)
-    # En direct : taux selon la formule du jour où le paiement a été noté. Rendez-vous : [Payé…] noté sur le
-    # rendez-vous (sa facture date de la confirmation, lot 19.6) ; devis : sa facture de vente réglée en direct.
-    direct: dict[int, list[int]] = {}
-    for rdv in db.scalars(select(RendezVous).where(RendezVous.paye_direct_le >= de, RendezVous.paye_direct_le < a)):
-        prestataire = db.get_one(Prestataire, rdv.prestataire_id)
-        direct.setdefault(prestataire.id, []).append(paiements.commission(rdv.prix_centimes or 0, prestataire, rdv.paye_direct_le))
-    for vente in db.scalars(select(Facture).where(Facture.sorte == "vente", Facture.devis_id.is_not(None),
-                                                  Facture.paiement_id.is_(None),
-                                                  Facture.moyen_paiement.in_(reglages.FACTURE_MOYENS_DIRECTS),
-                                                  Facture.emise_le >= de, Facture.emise_le < a)):
-        prestataire = db.get_one(Prestataire, vente.prestataire_id)
-        direct.setdefault(prestataire.id, []).append(paiements.commission(totaux(db, vente).ttc, prestataire, vente.emise_le))
-    for prestataire_id in sorted(set(carte) | set(direct)):
-        lignes = []
-        for montants, comment in ((carte.get(prestataire_id, []), "par carte"),
-                                  (direct.get(prestataire_id, []), "réglé{s} en direct (espèces, chèque, virement)")):
-            if sum(montants) > 0:
-                s = "s" if len(montants) > 1 else ""
-                lignes.append(Ligne(f"Commission de {reglages.COMMISSION_POURCENT} % sur {len(montants)} paiement{s} "
-                                    + comment.format(s=s), 100, sum(montants)))
+                                                      Paiement.paye_le < a, Paiement.commission_centimes > 0)
+                              .order_by(Paiement.paye_le, Paiement.id)):
+        s = paiements.sujet(db, paiement)
+        quoi = f"{s.titre}, {s.quand}" if s.devis is not None else s.titre  # « Maçon, devis D-2026-0002 (solde) »
+        par_prestataire.setdefault(s.prestataire.id, []).append(Ligne(
+            f"{paiement.paye_le.astimezone(PARIS):%d/%m} — {quoi}, sur {paiements.euros(paiement.montant_centimes)}",
+            100, paiement.commission_centimes))
+    for prestataire_id, lignes in sorted(par_prestataire.items()):
         deja = db.scalar(select(Facture.id).where(Facture.prestataire_id == prestataire_id, Facture.sorte == "commission",
                                                   Facture.objet == objet))
-        if deja is not None or not lignes:
+        if deja is not None:
             continue
         _creer(db, db.get_one(Prestataire, prestataire_id), sorte="commission", objet=objet, maintenant=maintenant,
                lignes=lignes)
@@ -482,7 +468,7 @@ def recu(db: Session, compte: Compte, rdv_id: int) -> bytes:
 
 
 def pdf(db: Session, facture: Facture) -> bytes:
-    """La facture en PDF (une page A4), fabriquée à partir des rubriques figées : en-tête, vendeur, acheteur, lignes,
+    """La facture en PDF (A4, plusieurs pages si elle est longue), fabriquée à partir des rubriques figées : en-tête, vendeur, acheteur, lignes,
     totaux, mention de TVA, paiement, et la phrase du mandat de facturation."""
     from app.services import paiements, pdf_facture
 
@@ -523,6 +509,7 @@ def pdf(db: Session, facture: Facture) -> bytes:
     page.descendre(4)
     for ligne in lignes_de(db, facture):
         morceaux = pdf_facture.couper(ligne.libelle, 46)
+        page.garder_la_place(14 * len(morceaux))  # ex. une facture de commission de 60 paiements
         page.ecrire(morceaux[0])
         page.ecrire(_nombre(ligne.quantite_centiemes), droite=colonnes["quantite"])
         page.ecrire(euros(abs(ligne.prix_unitaire_centimes)) if ligne.prix_unitaire_centimes >= 0
@@ -534,6 +521,7 @@ def pdf(db: Session, facture: Facture) -> bytes:
         page.descendre()
         for suite in morceaux[1:]:
             page.ligne(suite)
+    page.garder_la_place(150)  # totaux, mentions et paiement restent ensemble
     page.trait()
     page.descendre(6)
 
@@ -556,7 +544,7 @@ def pdf(db: Session, facture: Facture) -> bytes:
     if facture.mention_tva:
         page.ligne(facture.mention_tva)
     if facture.sorte == "commission":
-        page.ligne(f"À régler à rafals : {somme(t.ttc)}.")  # lot 19.5 : plus rien n'est prélevé au paiement
+        page.ligne("Commission déjà prélevée à chaque paiement par carte : rien à régler.")
     elif facture.moyen_paiement:
         verbe = "Remboursé" if facture.sorte == "avoir" else "Payé"
         page.ligne(f"{verbe} par {MOYENS[facture.moyen_paiement]} le {facture.emise_le.astimezone(PARIS):%d/%m/%Y}.")

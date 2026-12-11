@@ -3,7 +3,8 @@ Règles : RM-PAIEMENTS.md (validé par Raphael le 02/10/2026), RM-DEVIS.md.
 
 Le chemin de l'argent : le client paie en réservant → l'argent est bloqué sur le compte Stripe du prestataire →
 48 h après la fin du rendez-vous, rafals le fait partir vers sa banque (« versé »). Un remboursement prend l'argent
-encore bloqué : rafals n'avance jamais d'argent. La commission de rafals est facturée une fois par mois (lot 19.5).
+encore bloqué : rafals n'avance jamais d'argent. La commission de rafals est prise
+automatiquement sur chaque paiement par carte (prémium) ; rien sur les espèces ; une facture par mois la récapitule.
 
 Une seule tâche de fond (toutes les 5 minutes) regarde chaque paiement en cours et fait ce que l'état du rendez-vous
 demande : rembourser (refusé, expiré, annulé, absence), verser, ou abandonner un paiement jamais terminé. Ainsi,
@@ -67,9 +68,9 @@ def du_devis(db: Session, devis_id: int, sorte: str) -> Paiement | None:
 
 
 def net(paiement: Paiement) -> int:
-    """Ce que reçoit le prestataire : le prix, moins les frais de Stripe. La commission de rafals n'est plus retirée
-    ici : elle est facturée le 1er du mois suivant (lot 19.5). Ex. 50,00 € - 1,00 € de frais = 49,00 €."""
-    return paiement.montant_centimes - (paiement.frais_stripe_centimes or 0)
+    """Ce que reçoit le prestataire : le prix, moins la commission de rafals (prise par Stripe au moment du paiement),
+    moins les frais de Stripe. Ex. prémium : 50,00 € - 2,50 € - 1,00 € = 46,50 €."""
+    return paiement.montant_centimes - paiement.commission_centimes - (paiement.frais_stripe_centimes or 0)
 
 
 def numero_devis(devis: Devis) -> str:
@@ -192,7 +193,7 @@ def actualiser(db: Session, prestataire: Prestataire) -> Prestataire:
 
 def commencer(db: Session, rdv: RendezVous, client: Compte, maintenant: datetime) -> str:
     """Après la réservation : le paiement « à payer » et l'adresse de la page de paiement de Stripe.
-    Ex. coupe à 50 € → Stripe prend 50 € sur la carte de Paul ; la commission de rafals sera sur la facture du mois."""
+    Ex. coupe à 50 € → Stripe prend 50 € sur la carte de Paul, dont 2,50 € pour rafals."""
     prestataire = db.get_one(Prestataire, rdv.prestataire_id)
     if not prestataire.stripe_compte or rdv.prix_centimes is None:
         raise ErreurRegle("Ce mode de paiement n'est pas accepté pour ce rendez-vous.")
@@ -232,7 +233,7 @@ def commencer_devis(db: Session, devis: Devis, sorte: str, montant: int, client:
 
 def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestataire, libelle: str, retour: str,
                       maintenant: datetime) -> str:
-    """La page de paiement de Stripe, sur le compte du prestataire."""
+    """La page de paiement de Stripe, sur le compte du prestataire, avec la commission de rafals."""
     page = f"{config.ADRESSE_SITE}{retour}"
     # Stripe garde sa page ouverte au moins 30 minutes : une minute de plus que notre délai (un paiement arrivé
     # après l'annulation est remboursé en entier, voir marquer_paye). La clé change si la page est reprise.
@@ -242,8 +243,10 @@ def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestatai
         "line_items": [{"quantity": 1, "price_data": {
             "currency": "eur", "unit_amount": paiement.montant_centimes, "product_data": {"name": libelle},
         }}],
-        # Rien n'est pris pour rafals au paiement : la commission est facturée le 1er du mois (lot 19.5, RM-PAIEMENTS N14.2)
-        "payment_intent_data": {"metadata": {"paiement_id": paiement.id}},
+        # rafals touche sa commission à chaque paiement (Raphael, 11/12/2026, RM-PAIEMENTS « Lot 19.5 »).
+        # En gratuit, rien : la rubrique n'est pas envoyée du tout (N15)
+        "payment_intent_data": ({"application_fee_amount": paiement.commission_centimes} if paiement.commission_centimes else {})
+                               | {"metadata": {"paiement_id": paiement.id}},
         "metadata": {"paiement_id": paiement.id},
         "success_url": f"{page}fait", "cancel_url": f"{page}annule",
     }, compte=prestataire.stripe_compte, cle_unique=f"page-paiement-{paiement.id}-{int(maintenant.timestamp())}"))
@@ -345,13 +348,19 @@ def recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> st
 
 
 def _rembourser(db: Session, paiement: Paiement, s: Sujet, montant: int, raison: str, maintenant: datetime) -> None:
-    """Rend `montant` au client, pris sur l'argent encore bloqué chez le prestataire ; un paiement remboursé sort de la facture du mois.
+    """Rend `montant` au client, pris sur l'argent encore bloqué chez le prestataire ; rafals rend toujours
+    sa commission, et un paiement remboursé n'est pas sur la facture du mois.
     Les frais de Stripe restent à la charge du prestataire (Stripe les reprend sur ses prochains paiements) quand il
     en est la cause ; quand c'est le client qui annule, `montant` les a déjà retirés."""
     pi = paiement.stripe_paiement or ""
     rembourse = stripe_api.appeler("POST", "/v1/refunds", {"payment_intent": pi, "amount": montant,
                                                           "metadata": {"paiement_id": paiement.id}},
                                    compte=s.prestataire.stripe_compte, cle_unique=f"remboursement-{paiement.id}")
+    if paiement.commission_centimes:
+        commission_rafals = _frais(s.prestataire, pi)[1]
+        if commission_rafals:
+            stripe_api.appeler("POST", f"/v1/application_fees/{commission_rafals}/refunds", {},
+                               cle_unique=f"commission-rendue-{paiement.id}")
     paiement.statut, paiement.rembourse_le, paiement.rembourse_centimes = "rembourse", maintenant, montant
     paiement.stripe_remboursement = rembourse.get("id")
     journal.noter(db, auteur_id=None, action="rembourser_paiement", table_cible="paiement", ligne_id=paiement.id,

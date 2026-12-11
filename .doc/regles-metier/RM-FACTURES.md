@@ -40,7 +40,7 @@ Réponse de Raphael, mot pour mot : « j'ai pas compris juste quand il pay un tr
 - **[Payé] sur un rendez-vous** : pour un prestataire avec SIRET vérifié, à partir de l'heure du rendez-vous, une seule fois ; il choisit espèces, chèque ou virement. Sans SIRET : pas de facture ; depuis le 10/12/2026 le bouton existe aussi, il note le paiement et rend le « Reçu de paiement » disponible.
 - **Facture de solde d'un devis** : les lignes du devis, puis une ligne négative « Arrhes déjà payées (30 % du devis D-2026-0002) ».
 - **Commission de rafals** : vérifiée toutes les heures, la facture du mois passé est créée une seule fois par prestataire (R-2026-0001…), sur les paiements par carte du mois qui n'ont pas été remboursés. **Tant que le nom, le SIRET et l'adresse de rafals ne sont pas dans le fichier `.env`, aucune facture de commission n'est créée** (les commissions restent comptées).
-  - Exemple : Léa a 12 paiements par carte en octobre, dont 1 remboursé → « Commission de 5 % sur 11 paiements par carte ».
+  - Exemple : Léa a 12 paiements par carte en octobre, dont 1 remboursé → 11 lignes, une par paiement (« 05/10 — Coiffeur, sur 50,00 € », 2,50 €), depuis le 11/12/2026.
 - ⚠️ À confirmer par un comptable avant la mise en ligne (seulement pour les prestataires qui facturent la TVA) : (1) la TVA d'un rendez-vous est calculée à 20 % à partir du prix payé (50,00 € = 41,67 € HT + 8,33 € de TVA), car les annonces n'ont pas de taux ; (2) la facture d'arrhes répartit la TVA comme le devis.
 
 ## Décisions de Raphael du 03/12/2026 (documentation seulement, rien de construit)
@@ -57,7 +57,7 @@ Réponse de Raphael, mot pour mot : « j'ai pas compris juste quand il pay un tr
 - **À VÉRIFIER** : type exact de document pour un particulier ; moment légal d'émission d'une facture (une facture peut-elle être émise avant la prestation et avant le paiement ? que devient-elle si le rendez-vous est annulé : avoir ?) ; numérotation ; e-reporting.
 
 ### Commission de rafals — mise à jour
-- Facture mensuelle de commission **gardée**, mais elle couvrira aussi les paiements **hors Stripe** déclarés avec justificatif ; taux et mode de règlement À DÉCIDER (`RM-PAIEMENTS.md` § N14.2-N14.3). Aujourd'hui elle ne couvre que la carte (DÉJÀ DÉVELOPPÉ, inactive tant que l'identité de rafals est vide).
+- **REMPLACÉ le 11/12/2026** : commission prise à chaque paiement par carte, la facture du mois les liste, rien sur les espèces (`RM-PAIEMENTS.md` § « Lot 19.5 »). Avant : facture mensuelle de commission **gardée**, mais elle couvrira aussi les paiements **hors Stripe** déclarés avec justificatif ; taux et mode de règlement À DÉCIDER (`RM-PAIEMENTS.md` § N14.2-N14.3). Aujourd'hui elle ne couvre que la carte (DÉJÀ DÉVELOPPÉ, inactive tant que l'identité de rafals est vide).
 - Contestation perdue : rafals rend sa part (avoir sur la facture de commission, proposition de Claude).
 
 ### Entreprises à plusieurs agences — PRÉVU
@@ -82,7 +82,7 @@ Met en œuvre « Document créé à la confirmation » (03/12/2026). Seulement p
 - **Jamais « payé » avant le paiement** : vérifié par les tests (le PDF d'une facture non payée contient « À régler » et pas « Payé »).
 - **Annulation après la facture** (client ou prestataire, ou par rafals) : un **avoir** du même montant (« Avoir sur la facture F-2026-0012 (rendez-vous annulé) »). Par carte, l'avoir vient du remboursement, comme avant.
 - **Chiffre d'affaires, URSSAF, barre de TVA, « Mes clients », tableau de « Mon entreprise »** : une facture compte **le jour où l'argent est arrivé** (`demarches.encaisse_le`), pas le jour de la facture. Ex. facture du 02/12 payée en espèces le 12/12 → compte le 12/12 ; jamais payée puis annulée → ni elle ni son avoir ne comptent. (L'URSSAF d'un micro-entrepreneur compte les encaissements.)
-- **Commission de rafals (lot 19.5)** : un rendez-vous réglé en direct compte le jour du [Payé…].
+- **Commission de rafals** : aucune sur un rendez-vous réglé en direct (11/12/2026, `RM-PAIEMENTS.md` § « Lot 19.5 »).
 - Écrans : sur chaque rendez-vous confirmé, côté prestataire (« Mon agenda › Rendez-vous », à venir et passés) et côté client (« Mes rendez-vous »), un bouton **[Facture (PDF)]** s'il y a une facture, sinon **[Reçu de paiement (PDF)]** une fois payé (`outils/factures.ts` `documentDuRendezVous`).
 - Exemple 1 : Léa (SIRET) accepte la coupe de Paul à 30 € en espèces le 02/12 → F-2026-0012 « À régler : 30,00 € » ; le 12/12 elle clique [Payé…] → même facture, « Réglé par espèces le 12/12/2026 ».
 - Exemple 2 : Emma (sans SIRET) et Paul : promenade de chien à 15 € → pas de facture ; tant que rien n'est payé, aucun document ; Paul paie 15 € en espèces, Emma appuie sur [Payé…] → [Reçu de paiement (PDF)] : « REÇU DE PAIEMENT », « Montant payé : 15,00 € », « Paiement : réglé par espèces le 12/12/2026 », « Ce document n'est pas une facture : il prouve que le client a payé ce rendez-vous à un particulier, qui n'a pas de SIRET. Il n'y a donc pas de TVA. »
