@@ -29,7 +29,7 @@ Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que 
 Bandeau blanc (`surface`) collé en haut de toutes les pages, bordure fine en bas, hauteur 60 px. Contenu centré sur 1080 px au maximum, marges de 16 px sur les côtés.
 
 **Ordre des éléments, de gauche à droite :**
-1. Logo « rafals. » (police des titres, vert `primaire`, point orange `accent`) → lien vers l'accueil `/`.
+1. Logo « La tuile » (depuis le 13/12/2026 : composant `components/ui/AppLogo.vue`, 36 px de haut ; avant : le mot « rafals. » écrit en vert) → lien vers l'accueil `/`.
 2. Menu principal, collé à droite, 4 entrées (5 une fois connecté) :
    1. « Accueil » → `/`, où le client publie une demande (ajoutée le 05/10/2026 ; demande de Raphael : « crée un nouvel onglet acceuille et de laisser trouver un prestataire »)
    2. « Trouver un prestataire » → `/trouver`, où se fait la recherche
@@ -96,7 +96,7 @@ Sous 768 px, les entrées principales quittent le menu ☰ et vont dans une barr
 - Ce n'est pas une page : un clic referme la liste et ouvre la fenêtre par-dessus la page où l'on est (la page part avec le message).
 
 ## Aspect de la grande maquette (10/11/2026, lot 14.1)
-- En-tête de 64 px, fond blanc un peu transparent avec flou (on devine la page qui défile dessous), logo « rafals. » en 28 px.
+- En-tête de 64 px, fond blanc un peu transparent avec flou (on devine la page qui défile dessous), logo « La tuile » de 36 px de haut (avant le 13/12/2026 : « rafals. » en 28 px).
 - Chaque entrée a son petit dessin devant (les mêmes que la barre du bas : `picto` de `useMenu`) ; texte gris, entrée de la page affichée en vert sur vert clair.
 - Entre 768 et 1024 px de large, les entrées prennent leur mot court (« Trouver », « Activité ») pour tenir sur une ligne avec les dessins.
 

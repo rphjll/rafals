@@ -85,7 +85,7 @@ Toutes les couleurs sont écrites à un seul endroit : `frontend/src/style.css`.
 
 ## Polices (gratuites, installées dans rafals)
 Installées avec l'application (paquets `@fontsource-variable`), jamais chargées depuis Google : charger une police chez Google envoie l'adresse du visiteur à Google sans son accord (RGPD).
-- **Logo « rafals. »** : Bricolage Grotesque (classe `font-marque`), inchangé.
+- **Logo « La tuile »** (choisi par Raphael le 13/12/2026, n° 38 de `.doc/ihm/maquette-logos.html`, https://claude.ai/artifact/5tSsqyST5A1HWMJNSRH5Pu) : le « r » dans un carré vert aux coins ronds, puis « afals » en vert et le point orange. Toujours le composant `AppLogo` (lettres Bricolage Grotesque en tracés), jamais le mot tapé à la main. Clair : carré `primaire`, r blanc ; sombre : carré vert clair, r foncé. Icônes de l'application (`frontend/public/icone-*.png`) : le même « r » et le point orange sur fond vert.
 - **Titres et texte** (depuis le 07/10/2026) : **Nunito**, graisse 500 pour le texte, 700 à 900 pour les titres (ex. « Bonjour Julie ! » en 900). Les deux fichiers de la police sont rangés dans `frontend/src/assets/polices/` (avec sa licence libre OFL) et déclarés en haut de `style.css` : le paquet n'a pas pu être installé par npm le 07/10/2026 (erreur de certificat dans le conteneur).
 - Avant le 07/10/2026, et encore sur « Mon agenda » : titres en Bricolage Grotesque, texte en Figtree.
 - Chiffres alignés (`tabular-nums`) pour les prix, les notes et les heures.

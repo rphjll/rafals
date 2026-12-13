@@ -1,7 +1,7 @@
 // Petit programme de l'application installée (un « service worker », RM-APPLICATION.md).
 // 1) Quand une page ne peut pas être chargée faute de réseau, montrer « Pas de connexion ». 2) Afficher les notifications.
 // Rien d'autre n'est gardé sur l'appareil : ni messages, ni adresses, ni pages du site.
-const CACHE = 'rafals-hors-ligne-1'
+const CACHE = 'rafals-hors-ligne-2'
 const PAGE = '/hors-ligne.html'
 
 self.addEventListener('install', (evenement) => {

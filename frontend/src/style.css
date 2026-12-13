@@ -305,8 +305,7 @@ svg.i{display:inline-block;width:22px;height:22px;flex:none;fill:none;stroke:cur
 /* En-tête */
 .entete{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--bord)}
 .entete-in{max-width:1100px;margin:0 auto;height:64px;display:flex;align-items:center;gap:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.logo{font-family:var(--police-titre);font-weight:800;font-size:28px;letter-spacing:-1px;color:var(--primaire);text-decoration:none;flex:none}
-.logo b{color:var(--accent)}
+.logo{display:block;flex:none;text-decoration:none}
 .nav{display:flex;gap:4px;flex:1}
 .nav a{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;text-decoration:none;font-weight:600;color:var(--texte-doux);position:relative;transition:background .15s,color .15s}
 .nav a:hover{background:var(--surface2);color:var(--texte)}

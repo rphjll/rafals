@@ -12,11 +12,11 @@ Dans la liste du compte (sous le prénom), juste au-dessus de [Se déconnecter] 
 - Pas connecté : pas de bouton (il est dans le menu du compte).
 
 ## L'application installée
-- Icône : carré vert aux coins ronds, « r » blanc et point orange du logo. Nom : « rafals ».
+- Icône : carré vert aux coins ronds, « r » blanc et point orange du logo « La tuile » (redessinée le 13/12/2026 avec le même « r » que l'en-tête). Nom : « rafals ».
 - Elle ouvre l'accueil en plein écran, sans barre d'adresse ; la barre du téléphone est verte.
 
 ## Sans réseau
-Quand une page ne peut pas être chargée, la page « Pas de connexion » s'affiche : logo « rafals. », titre « Pas de connexion : rafals a besoin d'Internet. », « Vérifiez le Wi-Fi ou les données mobiles de votre appareil, puis réessayez. », bouton [Réessayer] (recharge la page). Rien d'autre n'est gardé sur l'appareil.
+Quand une page ne peut pas être chargée, la page « Pas de connexion » s'affiche : logo « La tuile », titre « Pas de connexion : rafals a besoin d'Internet. », « Vérifiez le Wi-Fi ou les données mobiles de votre appareil, puis réessayez. », bouton [Réessayer] (recharge la page). Rien d'autre n'est gardé sur l'appareil.
 
 ## Pas encore fait
 - ~~Les notifications sur l'appareil~~ : faites le 15/10/2026 (bouton dans « Paramètres › Notifications » (avant : « Alertes ») et « Mon profil », `RM-ALERTES-IHM.md` § « Sur ce téléphone »). La déconnexion coupe celles de l'appareil. Elles ne partent vraiment qu'une fois la bibliothèque `pywebpush` installée dans le serveur.

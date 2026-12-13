@@ -15,6 +15,7 @@ import { useRetour } from '../composables/useRetour'
 import AppBouton from './ui/AppBouton.vue'
 import AppFenetre from './ui/AppFenetre.vue'
 import AppIcone from './ui/AppIcone.vue'
+import AppLogo from './ui/AppLogo.vue'
 import AvatarCompte from './compte/AvatarCompte.vue'
 import FenetreRetour from './retours/FenetreRetour.vue'
 import PastilleAppareils from './compte/PastilleAppareils.vue'
@@ -64,7 +65,7 @@ async function deconnexion() {
 <template>
   <header class="entete">
     <div class="entete-in">
-      <RouterLink to="/" class="logo" aria-label="Accueil rafals">rafals<b>.</b></RouterLink>
+      <RouterLink to="/" class="logo" aria-label="Accueil rafals"><AppLogo /></RouterLink>
       <nav class="nav" aria-label="Menu principal">
         <RouterLink v-for="lien in liens" :key="lien.vers" :to="lien.vers" :class="{ actif: lien.actif }" :aria-current="lien.actif ? 'page' : undefined">
           <AppIcone :nom="lien.icone" />{{ lien.texte }}
