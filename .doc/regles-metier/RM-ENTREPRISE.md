@@ -16,7 +16,7 @@ Il faut **les deux** : un SIRET vérifié (`prestataire.siret_statut = 'verifie'
 | Léa, cliente | — | — | « réservé aux prestataires » |
 
 - Serveur : toutes les adresses `/api/moi/entreprise/…` passent par `routes/entreprise_acces.py` (`prestataire_entreprise`) ; refus en 403 avec un message qui dit quoi faire.
-- Écran : `pages/MonEntreprisePage.vue` montre la carte qui convient ; la tuile de « Mon activité » porte le cadenas prémium.
+- Écran : `pages/MonEntreprisePage.vue` montre la carte qui convient ; la tuile de « Mon activité » n'apparaît qu'avec un SIRET vérifié ET le prémium (Raphael, 13/12/2026 ; avant : une tuile avec un cadenas). Sinon, « Porte-monnaie » et « Mes clients » sont là à sa place.
 - Un prestataire qui revient au gratuit (le 1er du mois suivant) ou dont le SIRET est refusé perd l'accès, **sans** que ses données soient effacées ; il les retrouve s'il remplit à nouveau les deux conditions (choix de Claude).
 
 ## E3. Fermeture du compte
@@ -27,4 +27,4 @@ Quand c'est un **client** qui ferme son compte, les notes qu'un prestataire a pr
 
 ## E2. Pas de doublon
 
-Devis, factures et paiements restent dans le « Porte-monnaie » (`/devis`), les rendez-vous dans « Mon agenda ». Le tableau de bord y renvoie. L'assistant IA reste le lot 19.14 (repoussé par Raphael le 08/12/2026).
+Devis, factures et paiements sont dans « Documents » pour qui entre ici (le Porte-monnaie disparaît, 10/12/2026), et dans le « Porte-monnaie » (`/devis`) pour les autres ; les rendez-vous dans « Mon agenda ». Le tableau de bord y renvoie. L'assistant IA reste le lot 19.14 (repoussé par Raphael le 08/12/2026).

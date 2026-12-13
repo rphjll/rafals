@@ -47,7 +47,7 @@ export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   { cle: 'clients', groupe: 'gerer', texte: 'Mes clients', detail: 'Les personnes pour qui j’ai déjà travaillé', icone: 'clients', pour: 'prestataire', vers: '/mes-clients', premium: true },
   { cle: 'avis-client', groupe: 'gerer', texte: 'Mes avis', detail: 'À donner après un rendez-vous passé', icone: 'etoile', pour: 'client', vers: '/mon-agenda' },
 
-  { cle: 'avis-prestataire', groupe: 'connaitre', texte: 'Mes avis', detail: 'Ce que mes clients disent de moi', icone: 'etoile', pour: 'prestataire', vers: (id) => `/prestataires/${id}` },
+  { cle: 'avis-prestataire', groupe: 'connaitre', texte: 'Mes avis', detail: 'Ce que mes clients disent de moi', icone: 'etoile', pour: 'prestataire', vers: (id) => `/prestataires/${id}#avis` },
   { cle: 'carte-visite', groupe: 'connaitre', texte: 'Ma carte de visite', detail: 'À imprimer, avec un carré à scanner', icone: 'carte', pour: 'prestataire', vers: '/ma-carte-de-visite', premium: true },
   { cle: 'site', groupe: 'connaitre', texte: 'Mon site', detail: 'Une page à mon nom, visible sur Google', icone: 'site', pour: 'prestataire', premium: true },
 
@@ -55,7 +55,9 @@ export const FONCTIONS_ACTIVITE: FonctionActivite[] = [
   { cle: 'auto-entreprise', groupe: 'demarches', texte: 'Mon auto-entreprise', detail: 'La créer et suivre mon dossier', icone: 'bouclier', pour: 'prestataire', vers: '/creer-mon-auto-entreprise' },
 ]
 
-/** Déjà dans « Mon entreprise » : cachées à qui l'ouvre (SIRET vérifié + prémium, Raphael le 10/12/2026 : « enlève moi
+/** SIRET vérifié ET prémium : « Mon entreprise » est là, et ce qu'elle contient déjà disparaît. Il manque l'un des deux :
+ * pas de « Mon entreprise » du tout, et le Porte-monnaie est là (Raphael, 13/12/2026 ; avant : une tuile avec un cadenas).
+ * Déjà dans « Mon entreprise » : cachées à qui l'ouvre (SIRET vérifié + prémium, Raphael le 10/12/2026 : « enlève moi
  * les doubles onglet »). Ex. Karim (SIRET, prémium) ne voit plus « Porte-monnaie » ni « Mes clients » ; Emma (sans SIRET)
  * et Léa (SIRET, gratuit) les gardent. */
 const DANS_MON_ENTREPRISE = ['porte-monnaie', 'clients']
@@ -64,7 +66,7 @@ const DANS_MON_ENTREPRISE = ['porte-monnaie', 'clients']
 export function fonctionsPour(prestataireId: number | null, sansAvisRecus = false, aMonEntreprise = false): FonctionActivite[] {
   return FONCTIONS_ACTIVITE.filter((f) => f.pour === 'tous' || (f.pour === 'prestataire') === (prestataireId !== null))
     .filter((f) => !(f.cle === 'mes-avis-recus' && prestataireId !== null && sansAvisRecus))
-    .filter((f) => !(aMonEntreprise && DANS_MON_ENTREPRISE.includes(f.cle)))
+    .filter((f) => (aMonEntreprise ? !DANS_MON_ENTREPRISE.includes(f.cle) : f.cle !== 'entreprise'))
 }
 
 /** L'adresse ouverte par une fonction, ou null si elle n'est pas encore construite */
@@ -121,24 +123,28 @@ export interface ChiffreAffiche {
 
 const accorde = (nombre: number, singulier: string, pluriel: string) => (nombre > 1 ? pluriel : singulier)
 
-/** Les chiffres dans l'ordre de l'écran ; « montant » écrit une somme (« 640,00 € »), « mois » est le mois en cours (« octobre ») */
-export function chiffresAffiches(activite: ActiviteChiffree, montant: (centimes: number) => string, mois: string): ChiffreAffiche[] {
+const sansZero = (liste: ChiffreAffiche[], nombres: number[]) => liste.filter((_, i) => nombres[i] > 0)
+
+/** Les chiffres dans l'ordre de l'écran (sur l'accueil : sans ceux à zéro, « cacherZeros ») ; « montant » écrit une somme (« 640,00 € »), « mois » est le mois en cours (« octobre ») */
+export function chiffresAffiches(activite: ActiviteChiffree, montant: (centimes: number) => string, mois: string, cacherZeros = false): ChiffreAffiche[] {
   const p = activite.prestataire
   if (p) {
-    return [
+    const liste = [
       { valeur: String(p.demandes_pres), texte: accorde(p.demandes_pres, 'demande près de chez vous', 'demandes près de chez vous'), vers: '/demandes' },
       { valeur: String(p.rendez_vous_semaine), texte: 'rendez-vous d’ici dimanche', vers: '/mon-agenda?onglet=rendez-vous' },
       { valeur: String(p.devis_en_attente), texte: 'devis en attente de réponse', vers: '/devis' },
       { valeur: montant(p.encaisse_mois_centimes), texte: `encaissés en ${mois}`, vers: '/devis' },
     ]
+    return cacherZeros ? sansZero(liste, [p.demandes_pres, p.rendez_vous_semaine, p.devis_en_attente, p.encaisse_mois_centimes]) : liste
   }
   const c = activite.client
   if (!c) return []
-  return [
+  const liste = [
     { valeur: String(c.demandes_en_ligne), texte: accorde(c.demandes_en_ligne, 'demande en ligne', 'demandes en ligne'), vers: '/demandes?onglet=miennes' },
     { valeur: String(c.conversations_a_lire), texte: accorde(c.conversations_a_lire, 'conversation à lire', 'conversations à lire'), vers: '/messages' },
     { valeur: String(c.rendez_vous_a_venir), texte: 'rendez-vous à venir', vers: '/mon-agenda' },
   ]
+  return cacherZeros ? sansZero(liste, [c.demandes_en_ligne, c.conversations_a_lire, c.rendez_vous_a_venir]) : liste
 }
 
 // ---------- Mes clients (RM-MON-ACTIVITE.md § « Mes clients », lot 10.2) ----------

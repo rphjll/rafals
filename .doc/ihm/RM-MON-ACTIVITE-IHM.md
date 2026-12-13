@@ -1,5 +1,12 @@
 # Mon activité — Interface
 
+> **Changé le 13/12/2026** (Raphael : « tu me remete comme avant […] faut que ca soit les meme regles qu'avant ») 🔎 à vérifier par Raphael. La page est revenue comme avant l'audit du 12/12/2026, avec une règle plus stricte :
+> - **SIRET vérifié ET prémium** (auto-entreprise, entreprise ou société) : la tuile « Mon entreprise » est là ; « Porte-monnaie » et « Mes clients » n'y sont pas. Ex. Karim.
+> - **Il manque l'un des deux** : pas de « Mon entreprise » du tout (avant : une tuile avec un cadenas) ; « Porte-monnaie » et « Mes clients » sont là. Ex. prémium sans SIRET, ou SIRET vérifié en gratuit.
+> - Jamais « Mon entreprise » et « Porte-monnaie » ensemble (`outils/activite.ts`, `fonctionsPour`).
+> - Les chiffres du haut et les tuiles « Bientôt » (Être mis en avant, Mon site) sont revenus.
+> - Gardé de l'audit : un visiteur est mené à « Se connecter », puis revient ici ; « Mes avis » ouvre directement les avis ; `/mes-clients` mène à « Mon entreprise › Clients » quand elle est ouverte.
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : « Mes clients » : 4 lignes grises pendant le chargement, et les 3 points (« Lecture… ») quand une ligne s'ouvre ; fiche d'un client : les 3 points au milieu ; « Mes avis reçus » : 3 cartes grises.
 
 ## rafals gratuit (08/12/2026 ; RM-PAIEMENTS § N15)
