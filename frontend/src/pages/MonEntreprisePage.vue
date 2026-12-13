@@ -27,7 +27,7 @@ import { VERS_AJOUTER_SIRET } from '../outils/prestataires'
 const route = useRoute()
 const routeur = useRouter()
 const { compte, chargementFait } = useCompte()
-const { profilFormule, premium, chargerFormule } = useFormule()
+const { profilFormule, premium, premiumFerme, chargerFormule } = useFormule()
 const charger = () => chargerFormule(compte.value?.prestataire_id ?? null)
 onMounted(charger)
 watch(compte, charger)
@@ -69,6 +69,9 @@ function aller(cible: string) {
     intro="Cet espace s'ouvre quand votre SIRET est vérifié. Ajoutez-le dans votre profil : la vérification se fait toute seule."
   >
     <AppBouton pleine-largeur @click="routeur.push(VERS_AJOUTER_SIRET)">Ajouter mon SIRET</AppBouton>
+  </AppCarte>
+  <AppCarte v-else-if="manque === 'premium' && premiumFerme" titre="Mon entreprise" intro="Cet espace ouvre bientôt.">
+    <AppBouton pleine-largeur @click="routeur.push('/mon-activite')">Revenir à Mon activité</AppBouton>
   </AppCarte>
   <AppCarte
     v-else-if="manque === 'premium'"

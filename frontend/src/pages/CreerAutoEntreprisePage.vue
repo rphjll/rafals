@@ -131,7 +131,8 @@ async function effacer() {
     <template v-if="etape === 0 && (!dossier || dossier.statut === 'brouillon' || fini) && chargementFait">
       <!-- rafals gratuit (08/12/2026) : faire la démarche avec rafals est prémium ; le guide et « J'ai déjà un SIRET » restent -->
       <template v-if="situation?.premium_requis">
-        <AppAlerte etat="attente">
+        <AppAlerte v-if="!situation.premium_ouvert" etat="neutre">{{ situation.raison }}</AppAlerte>
+        <AppAlerte v-else etat="attente">
           <AppIcone nom="cadenas" class="i-t" /><span class="flex-1">{{ situation.raison }}</span>
           <RouterLink v-if="situation.a_un_profil" :to="ADRESSE_FORMULE" class="btn btn-2 btn-petit">Ma formule</RouterLink>
         </AppAlerte>

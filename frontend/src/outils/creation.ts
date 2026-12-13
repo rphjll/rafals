@@ -75,6 +75,8 @@ export interface Situation {
   a_un_profil: boolean
   /** Vrai si la raison est rafals gratuit (RM-PAIEMENTS N15) : le guide et « J'ai déjà un SIRET » restent ouverts */
   premium_requis: boolean
+  /** Faux : prémium pas encore ouvert, la page ne parle pas de prémium (RM-PAIEMENTS N19) */
+  premium_ouvert: boolean
   dossier: DossierCreation | null
 }
 

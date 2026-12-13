@@ -559,6 +559,20 @@ Demande de Raphael, mot pour mot : « quand il y a un compte gratuit, il ne faut
 - **Anciens paiements faits en prémium** : la vue « Commission de rafals » et la colonne « Pour rafals » restent s'il y a eu une commission ; sinon elles n'apparaissent pas.
 - Ex. 1 : Emma, gratuit, coupe à 50 € par carte → « rafals ne garde rien, Stripe 1,00 € de frais, vous recevez 49,00 € ». Ex. 2 : Karim, prémium → « rafals garde 2,50 € (5 %)… 46,50 € ».
 
+## N19. Prémium fermé : aucun cadenas prémium — CONSTRUIT le 13/12/2026, 🔎 à vérifier par Raphael
+
+Demande de Raphael, mot pour mot : « quand c false je ne doit pas voir les onglets avec le cadenas et par contre dans ma formule garde comme c'est avec le bientot sur premium ».
+
+- **Prémium fermé** (`PREMIUM_OUVERT=false`) : ce qui est réservé au prémium est caché, au lieu d'avoir un cadenas.
+  - **Mon activité** : les tuiles prémium disparaissent (Être mis en avant, Mes clients, Ma carte de visite, Mon site, Déclarer à l'URSSAF ou Mes encaissements). Un groupe vide disparaît aussi.
+  - **Mon agenda › Réglages** : la ligne « Quand un client réserve » disparaît ; les réservations sont « Sur demande ». Le choix déjà enregistré n'est pas touché : il revient à l'ouverture du prémium.
+  - **Mon auto-entreprise** : « … arrive bientôt », sans cadenas ; le guide et « J'ai déjà un SIRET » restent.
+  - **Mon entreprise** (par son adresse seulement) : « Cet espace ouvre bientôt. »
+  - **Ma formule** : inchangée, colonne Prémium « Bientôt ».
+- **Prémium ouvert, compte gratuit** : les cadenas reviennent (N15).
+- Les autres cadenas (diplôme, SIRET, accord des parents) n'ont rien à voir avec le prémium et restent.
+- Ex. 1 : Karim, fermé → « Mon agenda », « Porte-monnaie », « Mes avis ». Ex. 2 : Karim, ouvert et gratuit → les mêmes, plus 5 tuiles avec 🔒.
+
 ## Simulation du 13/12/2026 : paiements par carte (🔎 à vérifier par Raphael)
 
 Demande mot pour mot : « tu vas simuler un payement par carte enfin meme plusieurs pour voir si il peut y avoir un probleme par exemple une facture non automatique qui ne s'envoie pas ». Faux Stripe, base de test (`tests/test_paiements_simulation.py`, 12 tests).

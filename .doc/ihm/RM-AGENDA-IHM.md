@@ -21,6 +21,8 @@ Raphael, mot pour mot : « dans l'agenda le truc des réglages genre avant y'ava
 
 ## Réglages : « ⚡ Réservation immédiate » en prémium (08/12/2026 ; RM-PAIEMENTS § N15)
 
+> **13/12/2026** : prémium fermé (`PREMIUM_OUVERT=false`), la ligne « Quand un client réserve » est cachée (RM-PAIEMENTS § N19).
+
 🔎 À vérifier à l'écran. Chez un prestataire en gratuit, dans [Réglages], le choix « ⚡ Réservation immédiate » est grisé avec l'étiquette « 🔒 Prémium » (lien vers « Paramètres › Ma formule ») ; « Sur demande » est coché. Le serveur refuse de passer à ⚡ en gratuit, et un prestataire revenu au gratuit est traité « Sur demande ». Fichier : `components/agenda/FenetreReglages.vue`.
 
 > **Changé le 26/11/2026 (réservation directe, validée par Raphael)** : [Réglages] montre de nouveau, au-dessus du délai d'annulation, « Quand un client réserve un de vos créneaux libres » : « ⚡ Réservation immédiate » ou « Sur demande » (deux cases, la choisie encadrée de vert), avec la phrase « Les clients voient la pastille… Ils ne peuvent réserver que si vous avez un prix de l'heure et des horaires dans votre semaine type. » Rien d'autre ne change dans l'agenda.

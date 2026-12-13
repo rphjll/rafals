@@ -18,8 +18,9 @@ import { ADRESSE_FORMULE } from '../outils/prestataires'
 
 useConnexionRequise() // un visiteur est mené à « Se connecter », puis revient ici
 const { compte } = useCompte()
-// rafals gratuit : les tuiles prémium gardent leur place, avec 🔒, et mènent à « Paramètres › Ma formule » (RM-PAIEMENTS N15)
-const { profilFormule, premium, formuleConnue, aMonEntreprise, chargerFormule } = useFormule()
+// rafals gratuit : les tuiles prémium gardent leur place, avec 🔒, et mènent à « Paramètres › Ma formule » (RM-PAIEMENTS N15) ;
+// prémium fermé (PREMIUM_OUVERT=false) : elles sont cachées (N19)
+const { profilFormule, premium, premiumFerme, formuleConnue, aMonEntreprise, chargerFormule } = useFormule()
 
 const prestataireId = computed(() => compte.value?.prestataire_id ?? null)
 // « Mes avis reçus » (avis laissés sur moi comme client) : cachée chez un prestataire qui n'en a aucun (25/11/2026)
@@ -41,6 +42,7 @@ const groupes = computed(() =>
     titre: prestataireId.value === null ? (groupe.titreClient ?? groupe.titre) : groupe.titre,
     tuiles: fonctionsPour(prestataireId.value, sansAvisRecus.value, aMonEntreprise.value)
       .filter((f) => f.groupe === groupe.cle && !(societe.value && f.cle === 'auto-entreprise'))
+      .filter((f) => !(premiumFerme.value && f.premium))
       .map((f) => (societe.value && f.cle === 'urssaf' ? { ...f, ...TUILE_SOCIETE } : f))
       .map((f) => {
         const verrou = prestataireId.value !== null && !!f.premium && !premium.value

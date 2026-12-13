@@ -28,7 +28,7 @@ const props = defineProps<{ ouverte: boolean; agenda: AgendaVisible; plusieursMe
 const emit = defineEmits<{ maj: [agenda: AgendaVisible]; fermer: [] }>()
 const { afficherMessage } = useMessage()
 const { compte } = useCompte()
-const { premium, chargerFormule } = useFormule()
+const { premium, premiumFerme, chargerFormule } = useFormule()
 
 const immediat = ref(false) // « ⚡ Immédiat » (vrai) ou « Sur demande » (faux) pour les réservations directes
 const delaiAnnulation = ref<number | null>(24)
@@ -153,7 +153,8 @@ async function enregistrer() {
   envoiEnCours.value = true
   try {
     await appelerServeur('/api/moi/prestataire/rendez-vous/reglages', {
-      confirmation_automatique: immediat.value,
+      // Prémium fermé : la ligne est cachée, on n'envoie rien (le choix enregistré est gardé pour l'ouverture)
+      ...(premiumFerme.value ? {} : { confirmation_automatique: immediat.value }),
       annulation_delai_heures: delaiAnnulation.value,
     })
     const agenda = await appelerServeur<AgendaVisible>('/api/moi/agenda/reglages', {
@@ -191,7 +192,7 @@ async function enregistrer() {
       <section>
         <h3 class="titre-partie">Réservations</h3>
         <div class="carte py-1 px-[18px]">
-          <div class="ligne-reglage">
+          <div v-if="!premiumFerme" class="ligne-reglage">
             <span class="ico-rond"><AppIcone nom="ok" /></span>
             <div class="txt">
               <b>Quand un client réserve

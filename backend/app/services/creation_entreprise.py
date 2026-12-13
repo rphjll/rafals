@@ -132,6 +132,11 @@ def _ouvert(db: Session, compte: Compte) -> DossierCreation | None:
     return db.scalar(select(DossierCreation).where(DossierCreation.compte_id == compte.id, DossierCreation.statut.in_(OUVERTS)))
 
 
+# Prémium pas encore ouvert (RM-PAIEMENTS N19) : on ne parle pas de prémium, on montre le guide.
+MESSAGE_BIENTOT = ("Créer son auto-entreprise avec rafals arrive bientôt. En attendant, le guide vous montre comment la créer "
+                   "vous-même, gratuitement.")
+
+
 def empechement(db: Session, compte: Compte) -> str | None:
     """Pourquoi ce compte ne peut pas commencer de dossier (demande de Raphael : ne pas recréer une entreprise)."""
     profil = profil_de(db, compte)
@@ -145,6 +150,8 @@ def besoin_premium(db: Session, compte: Compte) -> str | None:
     RM-PAIEMENTS N15). Le guide « Je préfère le faire moi-même » et « J'ai déjà un SIRET » restent ouverts à tous."""
     from app.services import formules  # ici : formules charge prestataires, qui peut charger ce fichier
 
+    if not formules.premium_ouvert():
+        return MESSAGE_BIENTOT
     profil = profil_de(db, compte)
     if profil is None:
         return ("Créer son auto-entreprise avec rafals fait partie de rafals prémium : proposez d'abord vos services, "

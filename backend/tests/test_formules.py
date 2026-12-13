@@ -133,3 +133,11 @@ def test_recu_apres_commission_comme_le_serveur() -> None:
     karim, moment = Prestataire(formule="premium"), datetime(2027, 1, 15, 12, tzinfo=UTC)
     assert 10500 - paiements.commission(10500, karim, moment) == 9975
     assert 10526 - paiements.commission(10526, karim, moment) == 10000  # 105,26 € → 100,00 € pile
+
+
+def test_premium_ferme_auto_entreprise_sans_parler_de_premium(fabrique_prestataire, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """Raphael, 13/12/2026 : prémium fermé, aucun cadenas prémium (RM-PAIEMENTS N19) ; le guide reste proposé."""
+    monkeypatch.setattr(config, "PREMIUM_OUVERT", False)
+    situation = fabrique_prestataire().client.get("/api/moi/creation-entreprise").json()
+    assert (situation["peut_commencer"], situation["premium_requis"], situation["premium_ouvert"]) == (False, True, False)
+    assert "arrive bientôt" in situation["raison"] and "prémium" not in situation["raison"]

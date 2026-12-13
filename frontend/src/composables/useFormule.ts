@@ -34,6 +34,8 @@ export function useFormule() {
   return {
     profilFormule: profil,
     premium: computed(() => profil.value?.premium ?? false),
+    /** Prémium pas encore ouvert (PREMIUM_OUVERT=false) : aucun 🔒 Prémium nulle part, sauf « Ma formule » (RM-PAIEMENTS N19) */
+    premiumFerme: computed(() => profil.value !== null && !profil.value.premium_ouvert),
     /** La réponse du serveur est arrivée : avant, « premium » vaut false par défaut, il ne faut donc rien verrouiller (11/12/2026) */
     formuleConnue: computed(() => profil.value !== null),
     /** SIRET vérifié ET prémium : « Mon entreprise » s'ouvre, le Porte-monnaie et « Mes clients » disparaissent (10/12/2026) */

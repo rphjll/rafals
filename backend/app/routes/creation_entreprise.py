@@ -14,7 +14,7 @@ from app.modeles.prestataires import Commune
 from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import CommuneVisible, commune_visible, mon_profil_ou_404
 from app.services import creation_entreprise as service
-from app.services import guichet
+from app.services import formules, guichet
 from app.services import prestataires as service_prestataires
 
 routeur = APIRouter(prefix="/api")
@@ -85,6 +85,7 @@ class MaSituation(BaseModel):
     raison: str | None  # « Vous avez déjà une entreprise (SIRET …) : il n'y a rien à créer. »
     a_un_profil: bool
     premium_requis: bool  # la raison vient de rafals gratuit (RM-PAIEMENTS N15) : guide et « J'ai déjà un SIRET » restent
+    premium_ouvert: bool  # faux : pas encore ouvert, la page ne parle pas de prémium (N19)
     dossier: DossierVisible | None
 
 
@@ -192,6 +193,7 @@ def _situation(db: Base, compte: Compte) -> MaSituation:
     dossier = service.dernier(db, compte)
     return MaSituation(peut_commencer=raison is None, raison=raison, a_un_profil=service.profil_de(db, compte) is not None,
                        premium_requis=raison is not None and raison == service.besoin_premium(db, compte),
+                       premium_ouvert=formules.premium_ouvert(),
                        dossier=visible(db, dossier) if dossier else None)
 
 
