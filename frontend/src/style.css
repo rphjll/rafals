@@ -830,6 +830,13 @@ a.tuile:hover{border-color:var(--primaire);transform:translateY(-2px);box-shadow
 .jcase b{font-size:15px}
 .jcase .h,.nrdv{font-size:11px;font-weight:700;background:var(--surface);color:var(--texte);border-radius:6px;padding:1px 5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nrdv{background:var(--fonce);color:var(--sur-fonce)}
+/* La pastille du prestataire est un bouton posé en bas de la case ; la zone à toucher (::after) est plus grande que le dessin */
+.jboite{position:relative;display:grid;min-width:0}
+.jcase.avec-rdv{padding-bottom:28px}
+.nrdv-btn{position:absolute;left:6px;bottom:7px;border:0;font-family:inherit;line-height:17px;cursor:pointer;overflow:visible}
+.nrdv-btn::after{content:'';position:absolute;inset:-6px -8px}
+.nrdv-btn:hover{box-shadow:0 0 0 2px var(--primaire)}
+.nrdv-btn.passe{opacity:.6}
 .jcase.passe{opacity:.4;cursor:default}
 .jcase.auj{box-shadow:0 0 0 3px var(--accent)}
 .jcase.client{background:var(--surface)}
@@ -880,7 +887,10 @@ body.bloque{overflow:hidden}
   .ligne-rdv{align-items:flex-start}
   .ligne-rdv .fin{max-width:100%;width:100%;justify-content:flex-start}
   .jcase .h{display:none}
-  .nrdv{font-size:12px;min-width:20px;text-align:center;border-radius:999px;padding:0 5px}
+  .nrdv{font-size:13px;min-width:22px;line-height:22px;text-align:center;border-radius:999px;padding:0 6px}
+  .jcase.avec-rdv{min-height:60px;padding-bottom:28px}
+  .nrdv-btn{left:50%;bottom:4px;transform:translateX(-50%)}
+  .nrdv-btn::after{inset:-4px -12px -5px}
   .sem-tete,.grille-j{gap:3px}
   .mois-nav .btn{padding:0 10px}
   .sem-jour{grid-template-columns:1fr;gap:6px}

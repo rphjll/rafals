@@ -1,5 +1,7 @@
 # Rendez-vous — Interface
 
+> **Changé le 13/12/2026** 🔎 à vérifier par Raphael : en arrivant par la pastille du calendrier, l'onglet « Rendez-vous » du prestataire ne montre que ceux du jour choisi (détail : `RM-AGENDA-IHM.md`).
+
 > **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
 > - Une ligne par information : quand, avec qui (téléphone qu'on touche pour appeler), où, prix. Badges avec une majuscule.
 > - « Contestez avant le … » disparaît une fois la date passée.

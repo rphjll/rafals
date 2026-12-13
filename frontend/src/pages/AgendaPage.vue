@@ -34,6 +34,16 @@ const { compte, chargementFait } = useCompte()
 const route = useRoute()
 const routeur = useRouter()
 const ongletActif = ref('calendrier')
+// Pastille d'un jour touchée dans le calendrier : l'onglet « Rendez-vous » ne montre que ceux-là (13/12/2026)
+const choixDuJour = ref<{ jour: string; ids: number[] } | null>(null)
+function voirRendezVous(jour: string, ids: number[]) {
+  choixDuJour.value = { jour, ids }
+  ongletActif.value = 'rendez-vous'
+  window.scrollTo({ top: 0 })
+}
+watch(ongletActif, (onglet) => {
+  if (onglet !== 'rendez-vous') choixDuJour.value = null
+})
 const agenda = ref<AgendaVisible | null>(null)
 const profil = ref<ProfilPrestataire | null>(null)
 const rendezVous = ref<RendezVousVisible[]>([])
@@ -200,12 +210,15 @@ watch(compte, charger)
               @maj="apresChangement"
               @apercu="(a) => (agenda = a)"
               @maj-profil="apresProfil"
+              @voir-rendez-vous="voirRendezVous"
             />
           </template>
           <OngletRendezVous
             v-else-if="ongletActif === 'rendez-vous'"
             :rendez-vous="rendezVous"
             :siret-verifie="profil.siret_statut === 'verifie'"
+            :choix="choixDuJour"
+            @tous="choixDuJour = null"
             @maj="charger"
           />
           <!-- Semaine type : les horaires de chaque jour, puis [Changer les horaires] (grande maquette) -->

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Mon agenda › Rendez-vous (.doc/ihm/RM-RENDEZ-VOUS-IHM.md) : rendez-vous à venir, puis passés.
+// « choix » : seulement ceux d'un jour, quand on arrive par la pastille du calendrier (13/12/2026).
 import { aParis, jourLisible } from '../../outils/agenda'
 import { computed, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
@@ -15,12 +16,14 @@ import AppBouton from '../ui/AppBouton.vue'
 import AppChamp from '../ui/AppChamp.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 
-const props = defineProps<{ rendezVous: RendezVousVisible[]; siretVerifie: boolean }>()
-const emit = defineEmits<{ maj: [] }>()
+const props = defineProps<{ rendezVous: RendezVousVisible[]; siretVerifie: boolean; choix?: { jour: string; ids: number[] } | null }>()
+const emit = defineEmits<{ maj: []; tous: [] }>()
 const { afficherMessage } = useMessage()
 
-const confirmes = computed(() => props.rendezVous.filter((r) => r.statut === 'confirme' && aVenir(r)).sort((a, b) => a.debut.localeCompare(b.debut)))
-const passes = computed(() => props.rendezVous.filter((r) => !aVenir(r)))
+const montres = computed(() => (props.choix ? props.rendezVous.filter((r) => props.choix?.ids.includes(r.id)) : props.rendezVous))
+// Une demande en attente compte dans la pastille du jour : elle se montre aussi quand on arrive par là
+const confirmes = computed(() => montres.value.filter((r) => (r.statut === 'confirme' || props.choix) && aVenir(r)).sort((a, b) => a.debut.localeCompare(b.debut)))
+const passes = computed(() => montres.value.filter((r) => !aVenir(r)))
 const PASSES_PAR_PAGE = 10
 const passesMontres = ref(PASSES_PAR_PAGE)
 
@@ -90,20 +93,25 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
 </script>
 
 <template>
-  <div v-if="!confirmes.length" class="carte vide">Aucun rendez-vous à venir.</div>
-  <div v-else class="liste">
+  <div v-if="choix" class="flex flex-wrap items-center justify-between gap-3">
+    <h2>Rendez-vous du {{ jourLisible(choix.jour) }}</h2>
+    <AppBouton variante="secondaire" petit @click="emit('tous')">Voir tous mes rendez-vous</AppBouton>
+  </div>
+  <div v-if="!confirmes.length && !choix" class="carte vide">Aucun rendez-vous à venir.</div>
+  <div v-else-if="confirmes.length" class="liste">
     <template v-for="(r, n) in confirmes" :key="r.id">
-      <p v-if="n === 0 || aParis(r.debut).jour !== aParis(confirmes[n - 1]!.debut).jour" class="jour">{{ jourLisible(aParis(r.debut).jour) }}</p>
+      <p v-if="!choix && (n === 0 || aParis(r.debut).jour !== aParis(confirmes[n - 1]!.debut).jour)" class="jour">{{ jourLisible(aParis(r.debut).jour) }}</p>
       <LigneRendezVous :rdv="r" libelle-autre="Client">
         <template #actions>
           <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" petit @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
-          <AppBouton variante="danger" petit @click="ouvrir(r, 'annuler')">Annuler…</AppBouton>
+          <RouterLink v-if="r.statut === 'en_attente'" class="btn btn-1 btn-petit" to="/messages">Répondre dans Messages</RouterLink>
+          <AppBouton v-else variante="danger" petit @click="ouvrir(r, 'annuler')">Annuler…</AppBouton>
         </template>
       </LigneRendezVous>
     </template>
   </div>
 
-  <details v-if="passes.length" class="carte p-[18px]" :open="passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.supprime && !r.avis.reponses.length) || encaissable(r))">
+  <details v-if="passes.length" class="carte p-[18px]" :open="!!choix || passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.supprime && !r.avis.reponses.length) || encaissable(r))">
     <summary class="min-h-[28px] cursor-pointer font-bold">Passés et annulés ({{ passes.length }})</summary>
     <div class="liste mt-3">
       <LigneRendezVous v-for="r in passes.slice(0, passesMontres)" :key="r.id" :rdv="r" libelle-autre="Client">

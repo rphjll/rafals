@@ -43,7 +43,13 @@ const props = defineProps<{
   plusieursMetiers: boolean
 }>()
 // apercu : le changement montré tout de suite, avant la réponse du serveur ; maj : ce que le serveur a enregistré
-const emit = defineEmits<{ maj: [agenda: AgendaVisible]; apercu: [agenda: AgendaVisible]; majProfil: [profil: ProfilPrestataire] }>()
+// voirRendezVous : toucher la pastille d'un jour montre ses rendez-vous dans l'onglet « Rendez-vous » (Raphael, 13/12/2026)
+const emit = defineEmits<{
+  maj: [agenda: AgendaVisible]
+  apercu: [agenda: AgendaVisible]
+  majProfil: [profil: ProfilPrestataire]
+  voirRendezVous: [jour: string, ids: number[]]
+}>()
 const { afficherMessage } = useMessage()
 
 /** Motif posé par le serveur sur les morceaux d'« horaires d'un jour » (services/agenda.py, MOTIF_HORAIRES_DU_JOUR) */
@@ -274,7 +280,7 @@ const reglagesOuverts = ref(false)
       </h2>
       <button type="button" class="btn btn-2 btn-petit" aria-label="Mois suivant" @click="mois = decaler(mois, 1)">{{ nomMois(decaler(mois, 1)) }} ›</button>
     </div>
-    <p class="doux petit">Choisissez un jour pour changer ses horaires.</p>
+    <p class="doux petit">Touchez un jour pour changer ses horaires, ou sa pastille pour voir ses rendez-vous.</p>
 
     <div class="mois-liste" :class="{ 'lg:grid-cols-2': nbMois === 2, deuxMois: nbMois === 2 }">
       <div v-for="(grille, rang) in grilles.slice(0, nbMois)" :key="grille.mois" class="mois" :class="rang === 1 ? 'max-lg:hidden!' : ''">
@@ -282,12 +288,12 @@ const reglagesOuverts = ref(false)
         <div class="sem-tete"><span v-for="nom in JOURS" :key="nom">{{ nom.slice(0, 3) }}</span></div>
         <div class="grille-j select-none">
           <span v-for="n in grille.vides" :key="`vide-${n}`" />
+          <!-- Deux boutons par case : le jour (ses horaires) et, posée dessus, la pastille (ses rendez-vous) -->
+          <div v-for="j in grille.jours" :key="j.jour" class="jboite">
           <button
-            v-for="j in grille.jours"
-            :key="j.jour"
             type="button"
             class="jcase"
-            :class="{ passe: j.jour < aujourdhui, auj: j.jour === aujourdhui, ouvert: j.ouvertes.length }"
+            :class="{ passe: j.jour < aujourdhui, auj: j.jour === aujourdhui, ouvert: j.ouvertes.length, 'avec-rdv': j.rendezVous.length }"
             :disabled="j.jour < aujourdhui"
             :data-jour="j.jour"
             :aria-label="`${jourLisible(j.jour)} : ${etat(j)}${j.rendezVous.length ? `, ${j.rendezVous.length} rendez-vous` : ''}`"
@@ -296,9 +302,19 @@ const reglagesOuverts = ref(false)
             <span class="bandes"><i v-for="(o, n) in j.ouvertes" :key="n" :style="bande(o)" /></span>
             <b>{{ j.numero }}</b>
             <small v-if="j.ouvertes.length && nbMois === 1" class="h">{{ heuresCourtes(j.ouvertes) }}</small>
-            <span v-if="j.rendezVous.length" class="nrdv">{{ j.rendezVous.length }}<span class="max-md:hidden"> rdv</span></span>
             <span v-if="j.dernier" class="nrdv" style="background: var(--erreur); color: #fff">fin {{ metier.nom }}</span>
           </button>
+          <button
+            v-if="j.rendezVous.length"
+            type="button"
+            class="nrdv nrdv-btn"
+            :class="{ passe: j.jour < aujourdhui }"
+            :aria-label="`Voir ${j.rendezVous.length > 1 ? `les ${j.rendezVous.length} rendez-vous` : 'le rendez-vous'} du ${jourLisible(j.jour)}`"
+            @click="emit('voirRendezVous', j.jour, j.rendezVous.map((r) => r.id))"
+          >
+            {{ j.rendezVous.length }}<span class="max-md:hidden">&nbsp;rdv</span>
+          </button>
+          </div>
         </div>
       </div>
     </div>

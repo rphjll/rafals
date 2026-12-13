@@ -1,5 +1,10 @@
 # Mon agenda — Interface
 
+> **Changé le 13/12/2026 : pastille des rendez-vous** (Raphael, mot pour mot : « j'aimerai qu'elle y soit mais juste un petit 1 ou 2 ou 3 […] si on clic dessus ca nous montre ce ou ces rdv dans rdv ») 🔎 à vérifier par Raphael :
+> - Téléphone : rond foncé de 22 px sous le numéro du jour, avec le nombre seul (« 1 », « 2 »). Ordinateur : « 1 rdv », comme avant.
+> - Toucher la pastille ouvre l'onglet « Rendez-vous » avec seulement ceux de ce jour : titre « Rendez-vous du jeudi 17 décembre » et bouton [Voir tous mes rendez-vous]. Marche aussi pour un jour passé (pastille plus pâle).
+> - Toucher le reste de la case ouvre toujours « Horaires du … ». Une demande en attente compte dans la pastille : sa ligne a [Répondre dans Messages].
+
 > **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
 > - « Semaine type » n'est plus qu'un onglet (le bouton du même nom est retiré du calendrier).
 > - Téléphone : case verte = ouvert, grise = fermé, rond = nombre de rendez-vous ; légende courte. Ordinateur : mêmes cases qu'avant.
