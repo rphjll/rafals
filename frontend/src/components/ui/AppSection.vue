@@ -25,7 +25,7 @@ const resume = computed(() => liste?.resumes.value[ligne.value.cle] ?? '')
         </span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
-      <span v-if="!ouverte && $slots.action" class="pr-4"><slot name="action" /></span>
+      <span v-if="!ouverte && $slots.action" class="hidden pr-4 sm:block"><slot name="action" /></span>
     </div>
     <div v-show="ouverte" class="dep-corps">
       <div v-if="$slots.action" class="btns"><slot name="action" /></div>

@@ -123,7 +123,7 @@ def nombre_ouvertes(db: Session, client: Compte) -> int:
 def _verifier_droit(db: Session, client: Compte, maintenant: datetime) -> None:
     suspensions.exiger_libre(db, client.id)  # lot 19.13
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
-        raise ErreurRegle("Vérifiez votre adresse mail (et, avant 18 ans, l'accord de vos parents) pour publier une demande.", 403)
+        raise ErreurRegle("Vérifiez votre adresse e-mail (et, avant 18 ans, l'accord de vos parents) pour publier une demande.", 403)
 
 
 def verifier_place(db: Session, client: Compte) -> None:
@@ -271,7 +271,7 @@ def visible_ou_404(db: Session, compte: Compte, demande_id: int, maintenant: dat
 
 
 def traiter(db: Session, maintenant: datetime) -> tuple[int, int]:
-    """(demandes expirées, rappels envoyés). 3 jours avant la fin : un mail « prolongez-la si vous cherchez encore ».
+    """(demandes expirées, rappels envoyés). 3 jours avant la fin : un e-mail « prolongez-la si vous cherchez encore ».
     Pas de rappel pour une demande qui dure moins de 3 jours (ex. publiée jeudi pour samedi)."""
     expirees = db.scalars(select(Demande).where(Demande.statut == "ouverte", Demande.expire_le <= maintenant)).all()
     for demande in expirees:

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app import reglages
 from app.services.recherche import Resultat, _cle_avis
 from tests.test_prestataires import AUJOURD_HUI, carte_activee, metiers, siret_verifie  # noqa: F401 (fixture)
-from tests.test_prestataires import JPG, devenir, id_commune, id_metier
+from tests.test_prestataires import JPG, devenir, id_commune, id_metier, ouvrir_horaires
 
 
 @pytest.fixture
@@ -31,6 +31,7 @@ def fabrique(fabrique_compte, metiers, villes):  # noqa: F811
         reponse = devenir(compte, compte.profil)
         assert reponse.status_code == 201, reponse.text
         compte.prestataire_id = reponse.json()["id"]
+        ouvrir_horaires(compte, [compte.profil["metier_principal_id"], *compte.profil["metiers_secondaires"]])
         crees[compte.prestataire_id] = nom
         return compte
 

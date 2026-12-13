@@ -1,5 +1,8 @@
 # Catalogue des composants — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Page réservée à la fabrication de rafals : elle n'existe plus une fois le site en ligne.
+
 > Fichiers : `frontend/src/pages/CataloguePage.vue` et les composants de `frontend/src/components/ui/`. Construit au lot 0.4 (28/09/2026).
 > Page de vérification : on y voit tous les composants communs d'un coup, sur les 4 formats d'écran. Elle sera retirée (ou réservée aux administrateurs) avant la mise en ligne.
 
@@ -12,7 +15,7 @@
    - [Annuler] (danger) → message rouge « Annulation refusée : exemple de message d'erreur ».
    - [🔒 Payer par carte] (verrouillé) → bulle au-dessus du bouton : « Karim n'a pas encore de SIRET : il ne peut être payé qu'en espèces, le jour du rendez-vous. Réservez, puis payez-le sur place. » Un 2e clic ou un clic ailleurs la ferme.
 3. Carte « Champs » (2 colonnes sur ordinateur, 1 sur téléphone) :
-   - « Adresse mail * » prérempli `julie.martin@example.com`, aide « Exemple de donnée d'essai : @example.com ».
+   - « Adresse e-mail * » prérempli `julie.martin@example.com`, aide « Exemple de donnée d'essai : @example.com ».
    - « Mot de passe * » prérempli `soleil` → erreur rouge « Au moins 10 caractères (ex. MaisonBleue44). » tant qu'il fait moins de 10 caractères.
 4. Carte « Badges » : « SIRET vérifié » (OK), « Sans SIRET » (en attente), « Rendez-vous annulé » (erreur), « Espèces seulement » (neutre).
 5. Carte « Fenêtre et message » : [Ouvrir la fenêtre de confirmation] → fenêtre « Confirmer le rendez-vous ? » avec [Confirmer] à gauche et [Annuler] (danger) à droite. Confirmer → fenêtre fermée + message vert « Rendez-vous confirmé · mardi 14/10 à 10 h 00 » pendant 3 secondes. Échap ou clic sur le fond sombre → fenêtre fermée.

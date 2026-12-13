@@ -3,6 +3,7 @@
 // Comme « Vérifier mon adresse » : elle confirme toute seule à l'ouverture. Ex. → « votre adresse est maintenant julie@orange.fr ».
 // Avec ?secours=1 (lot 19.9) : confirme l'adresse de secours. Ex. → « julie.m@gmail.com est votre adresse de secours ».
 import { onMounted, ref } from 'vue'
+import { versConnexion } from '../composables/useConnexionRequise'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import AppAlerte from '../components/ui/AppAlerte.vue'
@@ -34,7 +35,7 @@ onMounted(async () => {
   <AppCarte v-if="etat === 'en-cours'" titre="Confirmation de l'adresse…" />
   <AppCarte v-else-if="etat === 'ok'" :titre="secours ? 'Adresse de secours ajoutée' : 'Adresse changée'">
     <AppAlerte etat="ok">{{ message }}</AppAlerte>
-    <AppBouton pleine-largeur @click="routeur.push(compte ? '/parametres' : '/connexion')">
+    <AppBouton pleine-largeur @click="routeur.push(compte ? '/parametres' : versConnexion('/parametres'))">
       {{ compte ? 'Retour aux paramètres' : 'Se connecter' }}
     </AppBouton>
   </AppCarte>

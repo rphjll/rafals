@@ -25,24 +25,24 @@ const date = (iso: string) => jourCourt(aParis(iso).jour)
   <AppSection v-if="paiements.length || props.dansOnglet" titre="Mes paiements par carte">
     <p v-if="!paiements.length" class="text-texte-doux">Aucun paiement par carte pour l'instant.</p>
     <div v-else class="overflow-x-auto">
-      <table class="w-full min-w-[480px] border-collapse text-[14px]">
+      <table class="tableau">
         <thead>
-          <tr class="border-b border-bord text-left text-[13px] text-texte-doux">
-            <th class="px-1.5 py-2 font-semibold">Rendez-vous</th>
-            <th class="px-1.5 py-2 font-semibold">Payé le</th>
-            <th class="px-1.5 py-2 text-right font-semibold">Montant</th>
-            <th class="px-1.5 py-2 font-semibold">Remboursement</th>
+          <tr>
+            <th>Rendez-vous</th>
+            <th>Payé le</th>
+            <th class="droite">Montant</th>
+            <th>Remboursement</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in paiements" :key="p.id" class="border-b border-bord">
-            <td class="px-1.5 py-2">
+          <tr v-for="p in paiements" :key="p.id">
+            <td>
               {{ p.titre }} · {{ p.avec }}<br />
               <span class="text-[13px] text-texte-doux">{{ date(p.debut) }}</span>
             </td>
-            <td class="px-1.5 py-2">{{ p.paye_le ? date(p.paye_le) : '—' }}</td>
-            <td class="px-1.5 py-2 text-right tabular-nums">{{ montant(p.montant_centimes) }}</td>
-            <td class="px-1.5 py-2">
+            <td data-nom="Payé le">{{ p.paye_le ? date(p.paye_le) : '—' }}</td>
+            <td class="droite" data-nom="Montant">{{ montant(p.montant_centimes) }}</td>
+            <td data-nom="Remboursement" :class="{ 'vide-tel': !p.rembourse_le }">
               <AppBadge v-if="p.rembourse_le" etat="ok">{{ montant(p.rembourse_centimes ?? 0) }} le {{ date(p.rembourse_le).slice(0, 5) }}</AppBadge>
               <template v-else>—</template>
             </td>

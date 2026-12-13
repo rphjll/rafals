@@ -74,7 +74,7 @@ def email_essai() -> str:
 
 def jeton_du_mail(mail: dict[str, str]) -> str:
     trouve = re.search(r"jeton=([\w-]+)", mail["texte"])
-    assert trouve, f"Aucun lien dans le mail : {mail['texte']}"
+    assert trouve, f"Aucun lien dans l’e-mail : {mail['texte']}"
     return trouve.group(1)
 
 
@@ -215,6 +215,18 @@ def tout_en_premium(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPa
     from app.services import creation_entreprise
 
     monkeypatch.setattr(creation_entreprise, "besoin_premium", lambda _db, _compte: None)
+
+
+@pytest.fixture(autouse=True)
+def reglages_d_avant(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Réglages conseillés par métier (08/12/2026, services/reglages_metier.py) : les tests écrits avant comptent sur les
+    réglages d'avant (toutes les 15 min, au plus tôt 2 h, au plus tard 2 mois, annulation 24 h) ; partout, un nouveau
+    prestataire les garde donc, sauf dans les tests marqués `reglages_metier` (tests/test_reglages_metier.py)."""
+    if "reglages_metier" in request.keywords:
+        return
+    from app.services import reglages_metier
+
+    monkeypatch.setattr(reglages_metier, "conseil_pour_codes", lambda _metier, _categorie: reglages_metier.PAR_DEFAUT)
 
 
 class FaussesNotifications:

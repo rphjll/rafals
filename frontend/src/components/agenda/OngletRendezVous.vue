@@ -5,7 +5,6 @@ import { computed, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { type MoyenDirect, documentDuRendezVous, messagePaye } from '../../outils/factures'
-import { VERROU_SIRET } from '../../outils/prestataires'
 import { type RendezVousVisible, absenceSignalable, aVenir, contestable, encaissable, plage } from '../../outils/rendez_vous'
 import FenetrePayeDirect from '../FenetrePayeDirect.vue'
 import FenetreTexte, { type DemandeTexte } from '../FenetreTexte.vue'
@@ -22,6 +21,8 @@ const { afficherMessage } = useMessage()
 
 const confirmes = computed(() => props.rendezVous.filter((r) => r.statut === 'confirme' && aVenir(r)).sort((a, b) => a.debut.localeCompare(b.debut)))
 const passes = computed(() => props.rendezVous.filter((r) => !aVenir(r)))
+const PASSES_PAR_PAGE = 10
+const passesMontres = ref(PASSES_PAR_PAGE)
 
 // [Payé…] (lot 5.6) : rendez-vous payé en espèces → avec SIRET, rafals crée la facture ; sans SIRET, le reçu (10/12/2026)
 const aEncaisser = ref<RendezVousVisible | null>(null)
@@ -105,18 +106,18 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
   <details v-if="passes.length" class="carte p-[18px]" :open="passes.some((r) => absenceSignalable(r, 'prestataire') || contestable(r.absence, 'prestataire') || (r.avis && !r.avis.supprime && !r.avis.reponses.length) || encaissable(r))">
     <summary class="min-h-[28px] cursor-pointer font-bold">Passés et annulés ({{ passes.length }})</summary>
     <div class="liste mt-3">
-      <LigneRendezVous v-for="r in passes" :key="r.id" :rdv="r" libelle-autre="Client">
+      <LigneRendezVous v-for="r in passes.slice(0, passesMontres)" :key="r.id" :rdv="r" libelle-autre="Client">
         <template #actions>
           <div v-if="r.avis" class="w-full rounded-rafals bg-fond p-3">
             <AvisAffiche :avis="r.avis" :titre="`Avis de ${r.avis.auteur}`" />
           </div>
-          <AppBouton v-if="encaissable(r)" @click="aEncaisser = r">Payé…</AppBouton>
-          <AppBouton v-else-if="encaissable(r)" variante="verrouille" :raison-verrou="VERROU_SIRET.facture">Payé…</AppBouton>
-          <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
-          <AppBouton v-if="absenceSignalable(r, 'prestataire')" variante="danger" @click="clientAbsent(r)">Client absent</AppBouton>
+          <AppBouton v-if="encaissable(r)" petit @click="aEncaisser = r">Payé…</AppBouton>
+          <AppBouton v-if="documentDuRendezVous(r)" variante="secondaire" petit @click="documentDuRendezVous(r)!.ouvrir()">{{ documentDuRendezVous(r)!.texte }}</AppBouton>
+          <AppBouton v-if="absenceSignalable(r, 'prestataire')" variante="danger" petit @click="clientAbsent(r)">Client absent</AppBouton>
           <AppBouton
             v-if="contestable(r.absence, 'prestataire')"
             variante="secondaire"
+            petit
             @click="aContester = contester(`/api/moi/prestataire/rendez-vous/${r.id}/contester`)"
           >
             Je suis venu…
@@ -124,6 +125,7 @@ const moinsDe24h = computed(() => !!cible.value && new Date(cible.value.rdv.debu
         </template>
       </LigneRendezVous>
     </div>
+    <button v-if="passes.length > passesMontres" type="button" class="btn btn-2 mt-3" @click="passesMontres += PASSES_PAR_PAGE">Voir plus ({{ passes.length - passesMontres }})</button>
   </details>
 
   <AppFenetre

@@ -12,7 +12,7 @@ from app import reglages
 from tests.conftest import MOT_DE_PASSE_TEST
 from tests.test_demandes import AUJOURD_HUI, pelouse, publier, sur_l_accueil
 from tests.test_devis import demander, envoyer
-from tests.test_prestataires import devenir, id_commune, id_metier, siret_verifie
+from tests.test_prestataires import devenir, id_commune, id_metier, ouvrir_horaires, siret_verifie
 
 PARIS = reglages.FUSEAU_AFFICHAGE
 
@@ -217,6 +217,7 @@ def test_a8_un_siret_pour_un_seul_profil(fabrique, fabrique_compte, client, repe
 def test_b1_sans_siret_pas_montre_sous_un_metier_qui_en_demande_un(fabrique, client, base: Session) -> None:
     """Depuis le 10/12/2026 : seul un métier à diplôme sans diplôme attesté le cache (RM-METIERS-SANS-SIRET.md)."""
     karim = fabrique("Coiffeur / Coiffeuse", metiers_secondaires=[id_metier(client, "Montage de meubles")])
+    ouvrir_horaires(karim, [id_metier(client, "Coiffeur / Coiffeuse"), id_metier(client, "Montage de meubles")])
     pessac = id_commune(client, "33600", "Pessac")
 
     def trouve(metier: str) -> bool:

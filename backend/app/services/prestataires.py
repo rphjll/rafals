@@ -13,6 +13,7 @@ from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, MetierSecondaire, PhotoPrestataire, Prestataire
 from app.services import abonnements, avis, boite_notifications, droits, fichiers, journal, suspensions
+from app.services import reglages_metier
 from app.services import rendez_vous_communs as communs
 from app.services import siret as service_siret
 from app.services.erreurs import ErreurRegle
@@ -270,7 +271,7 @@ def _verifier(db: Session, profil: Profil, compte: Compte, deja: set[int] | None
     # Même filtre que les demandes : ni téléphone, ni mail, ni mot interdit dans ce que tout le monde lit (audit du 14/11/2026)
     public = f"{nom} {presentation or ''}"
     if COORDONNEES.search(public):
-        raise ErreurRegle("Ne mettez ni téléphone ni adresse mail dans votre nom ou votre présentation : "
+        raise ErreurRegle("Ne mettez ni téléphone ni adresse e-mail dans votre nom ou votre présentation : "
                           "vos clients les reçoivent après la réservation.")
     if avis.mot_interdit_dans(db, public):
         raise ErreurRegle("Votre nom ou votre présentation contient un mot interdit : reformulez, s'il vous plaît.")
@@ -363,12 +364,13 @@ def _etat(prestataire: Prestataire, secondaires: list[int]) -> dict:
 
 
 def devenir_prestataire(db: Session, compte: Compte, profil: Profil, maintenant: datetime) -> Prestataire:
-    """« Proposer mes services ». Condition (RM-COMPTES) : adresse vérifiée ; accord des parents accepté avant 18 ans."""
+    """« Proposer mes services ». Conditions (RM-COMPTES) : adresse vérifiée ; 16 ans ou plus ; accord des parents accepté avant 18 ans."""
     if compte.email_verifie_le is None:
-        raise ErreurRegle("Vérifiez d'abord votre adresse mail (lien reçu par mail), puis revenez proposer vos services.", 403)
+        raise ErreurRegle("Vérifiez d'abord votre adresse e-mail (lien reçu par e-mail), puis revenez proposer vos services.", 403)
     suspensions.exiger_libre(db, compte.id)  # compte suspendu (lot 19.13)
+    droits.exiger_age_prestataire(compte, maintenant)  # moins de 16 ans : refusé, même avec l'accord des parents (11/12/2026)
     if not droits.peut_reserver_ou_publier(db, compte, maintenant):
-        raise ErreurRegle("Il faut d'abord que l'accord de tes parents soit accepté (voir « Mon profil »).", 403)
+        raise ErreurRegle("Il faut d'abord que l'accord de tes parents soit accepté (voir « Mon profil › Mon compte »).", 403)
     if profil_de(db, compte) is not None:
         raise ErreurRegle("Vous proposez déjà vos services : modifiez votre profil de prestataire.", 409)
 
@@ -393,6 +395,8 @@ def devenir_prestataire(db: Session, compte: Compte, profil: Profil, maintenant:
         statut_change_le=maintenant,
         cree_le=maintenant,
     )
+    # Réglages de l'agenda conseillés pour son métier principal (ex. coiffeur : toutes les 15 min, sans pause)
+    reglages_metier.appliquer(prestataire, reglages_metier.conseil_du_metier(db, p.metier_principal_id)[1])
     db.add(prestataire)
     db.flush()
     noter_forme(db, prestataire, forme, maintenant)
@@ -679,7 +683,7 @@ def coordonnees_publiques(db: Session, prestataire: Prestataire) -> tuple[str | 
 def regler_coordonnees(db: Session, prestataire: Prestataire, *, telephone: bool, email: bool, maintenant: datetime) -> None:
     """Les deux cases de « Paramètres › Mes coordonnées ». Sans numéro dans « Mes informations », pas de téléphone."""
     if telephone and not db.get_one(Compte, prestataire.compte_id).telephone:
-        raise ErreurRegle("Ajoutez d'abord votre numéro de téléphone dans « Mon profil › Mes informations ».")
+        raise ErreurRegle("Ajoutez d'abord votre numéro de téléphone dans « Mon profil › Mon compte › Mes informations ».")
     avant = {"montrer_telephone": prestataire.montrer_telephone, "montrer_email": prestataire.montrer_email}
     prestataire.montrer_telephone, prestataire.montrer_email = telephone, email
     journal.noter(db, auteur_id=prestataire.compte_id, action="regler_coordonnees_publiques", table_cible="prestataire",

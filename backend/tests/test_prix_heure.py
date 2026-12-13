@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.services.prestataires import appliquer_fins_de_metier
 from tests.test_fin_de_metier import fin, vieillir_fin
-from tests.test_prestataires import AUJOURD_HUI, fabrique_prestataire, id_commune, metiers  # noqa: F401 (fixtures)
+from tests.test_prestataires import AUJOURD_HUI, fabrique_prestataire, id_commune, metiers, ouvrir_horaires  # noqa: F401 (fixtures)
 
 
 def prix(compte, metier_id: int, centimes: int | None):
@@ -44,6 +44,7 @@ def test_prix_refuses(fabrique_prestataire, fabrique_compte, metiers) -> None:  
 
 def test_prix_sur_la_carte_et_la_page_publique(fabrique_prestataire, client, metiers) -> None:  # noqa: F811
     karim = fabrique_prestataire()
+    ouvrir_horaires(karim, [metiers["Plombier"], metiers["Électricien"]])  # sans horaires : absent de « Trouver »
     prix(karim, metiers["Plombier"], 4500)
     karim_id = karim.client.get("/api/moi/prestataire").json()["id"]
     pessac = id_commune(client, "33600", "Pessac")

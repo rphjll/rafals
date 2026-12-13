@@ -1,5 +1,9 @@
 # Messages — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Les messages tout prêts s'affichent en entier sur téléphone. Visiteur : la page mène à « Se connecter », puis revient ici.
+> - Carte de réservation : icône agenda à la place de 📅.
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : pendant le chargement de la liste des conversations, 5 lignes grises qui brillent (avant : rien).
 
 > **Changé le 08/12/2026 (lot 19.2)** — Raphael, mot pour mot : « non je ne veux plus de messagerie a text libre et le mini onglet notif que tu m'a mis je veux que ca soit un sous onglet de la messagerie ».
@@ -115,3 +119,23 @@ Sous le nom, en haut du fil : « 4,8 ★ · 6 avis » et le lien « Voir les avi
 
 ## Case du client avant d'accepter un non-pro (10/12/2026)
 Dans « Confirmer le rendez-vous », si le prestataire n'a pas de SIRET vérifié : la case « J'ai compris que Emma Leroy n'est pas un professionnel : pas de facture, pas de garantie, pas d'assurance professionnelle. Je le choisis en connaissance de cause, et rafals n'est pas responsable de la prestation. », au-dessus du choix du paiement. Tant qu'elle n'est pas cochée, le bouton [Accepter 15,00 € · …] est grisé avec 🔒 « Cochez d'abord la case. ». Le métier de la proposition s'affiche avec sa parenthèse : « Plombier (petits dépannages) » (`messagerie/CarteProposition.vue`, règle `RM-METIERS-SANS-SIRET.md`).
+
+## Profil de l'autre personne en haut d'une conversation (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Demande de Raphael : « quand on clique sur le profil en haut, eh bien, ça nous emmène sur sa page de profil ».
+- La photo (initiales), le nom et la ligne dessous forment un seul lien, avec une petite flèche › après le nom et « Voir le profil » (précédé de la note s'il y a des avis : « ★ 4,8 · 12 avis · Voir le profil »). Au survol, le lien pâlit un peu.
+- Un client ouvre la page publique du prestataire (`/prestataires/12`) ; un prestataire ouvre la page publique du client (`/clients/34/avis` : « Marie D. », membre depuis, note et avis). L'ancien lien « Voir les avis » est remplacé par ce lien.
+
+## Réservations dans la conversation (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Carte « 📅 Réservation de Marion · Ménage » (prestataire) ou « 📅 Votre réservation · Ménage » (client), même mise en page qu'une proposition : badge (en attente, confirmé, refusé, sans réponse, annulé…), « mardi 01/12/2026 à 14 h 00 · 2 h · chez le client », prix en pastille, « Paiement : espèces, le jour même » ou « carte, déjà payé », motif d'un refus.
+- En attente, prestataire : [Accepter] et [Refuser…] (fenêtre « Refuser cette réservation ? », motif facultatif, ex. « Je suis déjà pris ce jour-là. ») et « Répondez avant le lundi 30/11 à 18 h 00. » ; client : « En attente de la réponse de Karim, au plus tard le … ».
+- Les lignes « Réservation demandée / confirmée / acceptée / refusée / expirée » ne sont pas répétées dans le fil (la carte les montre) ; elles servent d'aperçu dans la liste.
+- Client, sous [Envoyer un message] : **[📅 Réserver Karim…]** (couleur accent) si Karim est réservable ; ouvre la fenêtre « Réserver Karim ». Après l'envoi : fenêtre fermée, message « Réservation confirmée. » ou « Demande envoyée : Karim doit l'accepter. », la carte apparaît.
+
+## Proposition du client et contre-proposition (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Client, sous [Envoyer un message] : toujours un bouton. Prestataire non réservable → **[📅 Proposer un rendez-vous…]** ; réservable → [📅 Réserver Karim…] puis le lien secondaire « Proposer un autre jour ou un autre prix… ».
+- Fenêtre « Proposer un rendez-vous à Karim » : phrase « Choisissez le jour, l'heure et votre prix. Karim accepte, refuse ou vous propose un autre prix. », puis « Pour quel métier ? » (s'il en a plusieurs), Jour, Heure de début, Durée, « Votre prix (€) » (pré-rempli si Karim a un prix de l'heure, sinon vide, ex. 60), Où ?, Paiement, [Annuler] [Envoyer la proposition]. Après l'envoi : « Demande envoyée : Karim doit l'accepter. » et la carte apparaît dans le fil.
+- Carte en attente, côté prestataire : [Accepter], [Refuser…] et le lien **[Proposer un autre prix…]** (ouvre « Faire une proposition » ; à l'envoi, la demande du client passe à « refusée » avec « Je vous propose un autre prix : voir ma proposition. »).
+
+## Mon heure en gras, celle de l'autre dessous (lot 18.5, 11/12/2026)
+- Sur les cartes de proposition et de réservation, le jour et l'heure restent en gras, à **mon** heure. Juste dessous, pas en gras, seulement si elle est différente : l'heure de la personne en face, ex. « 18 h 00 pour Karim B. (heure de La Réunion) », ou « vendredi 18/12 à 1 h 00 pour … » si ce n'est pas le même jour.
+- La conversation reçoit `fuseau_autre` du serveur ; composant `components/ui/AppHeureAutre.vue`.

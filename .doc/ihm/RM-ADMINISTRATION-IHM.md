@@ -1,5 +1,10 @@
 # Administration — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - **5 parties au lieu de 17 onglets** : « À traiter » (Tableau de bord, Accords des parents, Comptes suspendus, Signalements, Absences contestées, Problèmes de devis, Métiers proposés), « Comptes » (Tous les comptes, Prestataires), « Activité » (Réservations, Communications, Promotions, Retours), « Argent » (Paiements), « Réglages » (Métiers, Mots interdits, Journal).
+> - Le compteur orange d'une partie = la somme de ses onglets. « Comptes à vérifier » s'appelle « Comptes suspendus ».
+> - Les anciennes adresses marchent toujours (ex. `?onglet=signalements`).
+
 > **Changé le 09/10/2026** (lot 9.3, retrait des annonces) : dans le tableau de bord, le chiffre « Annonces en ligne » devient « **Demandes ouvertes** ».
 
 > Fichiers : `frontend/src/pages/AdministrationPage.vue` (onglets, par le composant commun `AppOnglets` depuis le lot 3.4, et accès) et un fichier par onglet dans `frontend/src/components/admin/`. Construit au lot 1.4, onglets des métiers au lot 2.2 (28/09/2026). Règles : `RM-COMPTES.md`. Maquette : `maquette-lot-1.4-compte-administration.html`.
@@ -21,7 +26,7 @@ Chaque ligne : « **Prénom Nom** · 16 ans · envoyé le 28/09/2026 à 18 h 40 
 
 ## Onglet « Comptes »
 Tableau (défile sur le côté sur téléphone), trié par nom puis prénom.
-**Colonnes, dans cet ordre :** Nom (« Dupont Marie ») · Adresse mail · Adresse (badge « vérifiée » / « non vérifiée ») · Rôle (badge « administrateur ») · bouton.
+**Colonnes, dans cet ordre :** Nom (« Dupont Marie ») · Adresse e-mail · Adresse (badge « vérifiée » / « non vérifiée ») · Rôle (badge « administrateur ») · bouton.
 **Bouton :** [Nommer administrateur] (secondaire) ou [Retirer le rôle] (danger) → fenêtre de confirmation (« Nommer Marie Dupont administrateur ? » / « Retirer le rôle d'administrateur à Tom Durand ? »), [Nommer]/[Retirer] à gauche, [Annuler] à droite. Refus du serveur affiché dans la fenêtre, ex. « Il doit toujours rester au moins un administrateur. » Si l'on retire son propre rôle, le menu perd l'entrée « Administration ».
 **Compte fermé (lot 2.7) :** il reste dans la liste sous le nom « fermé Compte », adresse `compte-ferme-12@rafals.invalid`, badge gris « fermé » dans la colonne Rôle, **aucun bouton** (le serveur refuse aussi : « Ce compte est fermé : il ne peut pas devenir administrateur. »).
 
@@ -43,7 +48,7 @@ Erreurs du serveur affichées dans la fenêtre (ex. « Choisissez le dossier où
 
 ## Onglet « Prestataires » (lot 2.5)
 Tableau (défile sur le côté sur téléphone), du plus récent au plus ancien. Vide : « Aucun prestataire pour l'instant. »
-**Colonnes :** Prestataire (nom affiché) · Métier (principal) · Ville · SIRET (badge : « SIRET vérifié », « À vérifier », « SIRET refusé », « Sans SIRET ») · État (badge : actif, en pause, bloqué, arrêté) · Compte (adresse mail) · boutons.
+**Colonnes :** Prestataire (nom affiché) · Métier (principal) · Ville · SIRET (badge : « SIRET vérifié », « À vérifier », « SIRET refusé », « Sans SIRET ») · État (badge : actif, en pause, bloqué, arrêté) · Compte (adresse e-mail) · boutons.
 **Boutons :**
 - [Valider le SIRET] (secondaire), seulement si le SIRET est « à vérifier » ou « refusé » → « SIRET de « … » validé à la main. » (à faire après avoir vu un justificatif) ;
 - [Bloquer…] (danger) → fenêtre « Bloquer « … » ? » : « Il disparaît des recherches et ne peut plus rien changer. Vous seul pourrez le débloquer. » ; [Bloquer] / [Annuler] → « « … » est bloqué. » ;
@@ -87,3 +92,8 @@ Fichiers : `frontend/src/components/admin/OngletTableauDeBord.vue`, `OngletTousL
 
 ## Tableau de bord : « Les 12 derniers mois » (09/12/2026)
 Carte sous « Décembre 2026 » : tableau défilant de côté sur téléphone. Colonnes : Mois (« Décembre 2026 ») · Nouveaux comptes (« 14 », dessous « dont 3 prestataires ») · Demandes · Rendez-vous (« 22 », dessous « 2 annulés ») · Payé par carte (« 812,00 € ») · Commission de rafals (« 40,60 € ») · Avis (« 6 », dessous « 4,7 ★ »). Phrase dessous : « Le plus récent en haut, mois en cours compris. « Commission de rafals » : ce que rafals a touché sur les paiements par carte du mois. » Règles : `RM-ADMINISTRATION.md` § « Statistiques détaillées ».
+
+## Onglet « Promotions » (lot 18.4, 11/12/2026)
+- Une carte par réduction en cours : titre « Karim Benali · Électricien », lignes Réduction (« −50 % · jusqu'au 31/12 », ou « commence le … »), Prix de l'heure, Utilisée (« 3 réservations sur 20 »).
+- Boutons [Voir sa page] et [Arrêter…] : fenêtre « Arrêter la réduction de … » avec un motif obligatoire, bouton rouge [Arrêter la réduction]. Le prestataire reçoit le motif.
+- Composant : `components/admin/OngletPromotions.vue`.

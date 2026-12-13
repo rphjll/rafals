@@ -1,9 +1,9 @@
 // Sommes d'argent : écriture et lecture, à un seul endroit.
 
-/** 5000 → « 50 € » ; 4550 → « 45,50 € » */
+/** 5000 → « 50 € » ; 4550 → « 45,50 € » (espace insécable : le « € » ne passe jamais seul à la ligne) */
 export function euros(centimes: number): string {
   const valeur = centimes / 100
-  return `${Number.isInteger(valeur) ? valeur : valeur.toFixed(2).replace('.', ',')} €`
+  return `${Number.isInteger(valeur) ? valeur : valeur.toFixed(2).replace('.', ',')}\u00a0€`
 }
 
 /** « 45,50 » ou « 45.5 » → 4550 ; texte vide ou illisible → null */

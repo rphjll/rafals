@@ -1,5 +1,10 @@
 # Mon agenda — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - « Semaine type » n'est plus qu'un onglet (le bouton du même nom est retiré du calendrier).
+> - Téléphone : case verte = ouvert, grise = fermé, rond = nombre de rendez-vous ; légende courte. Ordinateur : mêmes cases qu'avant.
+> - Heures écrites « 9 h » et « 9 h 30 » (plus de « 9 h 00 »). [Réglages] : icônes au trait à la place des emojis.
+
 ## [Réglages] refaits, les 5 réglages cachés reviennent (08/12/2026 ; l'emporte sur les sections plus bas)
 
 Raphael, mot pour mot : « dans l'agenda le truc des réglages genre avant y'avait par exemple temps entre rdv et tout mais pk y'a plus tout ça ? », puis « A remet les 5 mais faut que ça soit facilement accessible bien présenté très compréhensible […] un peu comme les paramètres ». 🔎 À vérifier à l'écran.

@@ -5,17 +5,19 @@
 // et 2 onglets : « Chez un imprimeur » (une carte) et « Chez moi » (la planche A4 de 10 cartes), chacun avec son bouton.
 // Verrouillé sans SIRET vérifié ou si le profil n'est pas actif (raison donnée par le serveur).
 import EnteteActivite from '../components/EnteteActivite.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import ApercuCarteVisite from '../components/prestataire/ApercuCarteVisite.vue'
 import GardePrestataire from '../components/prestataire/GardePrestataire.vue'
+import { formaterTelephone } from '../outils/telephone'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCase from '../components/ui/AppCase.vue'
 import AppChamp from '../components/ui/AppChamp.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
 import AppSection from '../components/ui/AppSection.vue'
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { useCompte } from '../composables/useCompte'
 import { useMessage } from '../composables/useMessage'
 
@@ -43,7 +45,7 @@ interface Apercu {
 
 const PHRASE_MAX = 40
 const CHEMIN = '/api/moi/prestataire/carte-de-visite'
-const SANS_TELEPHONE = "Ajoutez d'abord votre téléphone dans Mon profil › Mon compte › Mes informations."
+const SANS_TELEPHONE = "Ajoutez d'abord votre téléphone dans « Mon profil › Mon compte › Mes informations »."
 
 const routeur = useRouter()
 const { compte } = useCompte()
@@ -64,14 +66,19 @@ function prendre(a: Apercu) {
   couleur.value = a.couleur
   phrase.value = a.phrase ?? ''
 }
-onMounted(async () => {
-  if (!compte.value?.prestataire_id) return
-  try {
-    prendre(await appelerServeur<Apercu>(CHEMIN))
-  } catch (e) {
-    erreur.value = messageErreur(e)
-  }
-})
+// Dès que le compte est connu (12/12/2026) : avant, recharger la page la laissait vide
+watch(
+  () => compte.value?.prestataire_id,
+  async (id) => {
+    if (!id) return
+    try {
+      prendre(await appelerServeur<Apercu>(CHEMIN))
+    } catch (e) {
+      erreur.value = messageErreur(e)
+    }
+  },
+  { immediate: true },
+)
 
 const teinte = computed(() => apercu.value?.couleurs.find((c) => c.code === couleur.value)?.teinte ?? '')
 const telephoneMontre = computed(() => (avecTelephone.value ? (apercu.value?.telephone ?? null) : null))
@@ -99,14 +106,13 @@ function telecharger(forme: 'planche' | 'carte') {
 
 <template>
   <GardePrestataire titre="Ma carte de visite">
-    <EnteteActivite titre="Ma carte de visite" texte="Choisissez une couleur et une petite phrase. Le carré renvoie vers votre page." />
+    <EnteteActivite titre="Ma carte de visite" texte="Le carré à scanner mène à votre page rafals, avec vos avis et vos photos." />
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
+
+    <AppSquelette v-else-if="!apercu" forme="bloc" :nombre="1" hauteur="320px" etiquette="Chargement de votre carte" />
 
     <template v-if="apercu">
       <AppSection>
-        <p class="text-texte-doux">
-          Donnez-la à vos clients : en scannant le carré, ils arrivent sur votre page rafals, avec vos avis et vos photos.
-        </p>
         <AppAlerte v-if="apercu.raison" etat="attente">{{ apercu.raison }}</AppAlerte>
         <AppOnglets v-model="onglet" :onglets="ONGLETS" />
 
@@ -188,10 +194,10 @@ function telecharger(forme: 'planche' | 'carte') {
           texte="Mettre mon téléphone sur la carte"
           :raison-verrou="apercu.telephone ? undefined : SANS_TELEPHONE"
         />
-        <p v-if="apercu.telephone" class="-mt-2 text-[13px] text-texte-doux">Le numéro de votre compte : {{ apercu.telephone }}.</p>
+        <p v-if="apercu.telephone" class="-mt-2 text-[13px] text-texte-doux">Le numéro de votre compte : {{ formaterTelephone(apercu.telephone) }}.</p>
         <div>
           <AppBouton variante="secondaire" :occupe="envoi" @click="enregistrer">
-            {{ modifie ? 'Enregistrer ma carte' : 'Carte enregistrée ✓' }}
+            {{ modifie ? 'Enregistrer ma carte' : 'Carte enregistrée' }}
           </AppBouton>
         </div>
       </AppSection>

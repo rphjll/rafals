@@ -1,5 +1,8 @@
 # Mes démarches — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Téléphone : une fiche par mois (« Encaissé (HT) », « Factures ») au lieu d'un tableau coupé.
+
 > Fichiers : `frontend/src/pages/DemarchesPage.vue`. Construit au lot 6.2 (03/10/2026, pendant l'absence de Raphael : maquette `maquette-lot-6.2-services.html` **à valider**). Règles : `RM-DEMARCHES.md`.
 
 ## Page « Mes démarches » (`/demarches`, menu « Mes démarches », seulement pour un prestataire)

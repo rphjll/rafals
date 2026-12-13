@@ -84,7 +84,7 @@ def test_il_faut_une_adresse_mail_verifiee(fabrique_compte, metiers, client) -> 
     refus = publier(pas_verifie, pelouse(metiers["Plombier"]))
     sans_compte = client.post("/api/demandes", data=pelouse(metiers["Plombier"]))
 
-    assert refus.status_code == 403 and "Vérifiez votre adresse mail" in refus.json()["detail"]
+    assert refus.status_code == 403 and "Vérifiez votre adresse e-mail" in refus.json()["detail"]
     assert sans_compte.status_code == 401
 
 

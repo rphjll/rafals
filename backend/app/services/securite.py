@@ -21,7 +21,7 @@ def mot_de_passe_correct(mot_de_passe: str, hache: str) -> bool:
 
 
 def nouveau_jeton() -> tuple[str, str]:
-    """Renvoie (jeton en clair, jeton brouillé). Le clair part au navigateur ou dans le mail ;
+    """Renvoie (jeton en clair, jeton brouillé). Le clair part au navigateur ou dans l’e-mail ;
     seule la version brouillée est gardée dans la base."""
     clair = secrets.token_urlsafe(32)
     return clair, hacher_jeton(clair)

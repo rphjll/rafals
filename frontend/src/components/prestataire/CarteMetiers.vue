@@ -79,7 +79,7 @@ async function enregistrerPrix(effacer = false) {
     <div class="liste">
       <div class="ligne ligne-rdv">
         <div class="txt">
-          <b>{{ profil.metier_principal.nom }} <span class="puce p-ok" style="display: inline-flex; margin-left: 6px">principal</span></b>
+          <b>{{ profil.metier_principal.nom }} <span class="puce p-ok" style="display: inline-flex; margin-left: 6px">Principal</span></b>
           <span class="whitespace-normal!">
             {{ texteDuPrix(profil.metier_principal) }}
             <template v-if="profil.metier_principal.fin_le">
@@ -110,7 +110,7 @@ async function enregistrerPrix(effacer = false) {
 
       <div v-for="metier in profil.metiers_arretes" :key="metier.id" class="ligne ligne-rdv">
         <div class="txt">
-          <b>{{ metier.nom }} <span class="puce p-neutre" style="display: inline-flex; margin-left: 6px">arrêté depuis le {{ formaterDate(metier.fin_le ?? '') }}</span></b>
+          <b>{{ metier.nom }} <span class="puce p-neutre" style="display: inline-flex; margin-left: 6px">Arrêté depuis le {{ formaterDate(metier.fin_le ?? '') }}</span></b>
           <span>Vous n'apparaissez plus dans les recherches de ce métier.</span>
         </div>
         <span class="fin"><button type="button" class="btn btn-1 btn-petit" @click="reprendre(metier)">Reprendre ce métier</button></span>

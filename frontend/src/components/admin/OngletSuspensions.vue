@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Administration › Comptes à vérifier (lot 19.13, .doc/ihm/RM-ADMINISTRATION-IHM.md ; RM-IA.md § 2.1) : les comptes
+// Administration › À traiter › Comptes suspendus (lot 19.13, .doc/ihm/RM-ADMINISTRATION-IHM.md ; RM-IA.md § 2.1) : les comptes
 // suspendus par l'IA de modération, avec les textes refusés, puis la décision : lever ou confirmer.
 // Ex. Marc Durand · depuis le 8 déc. 21:04 · Menace · « Je sais où tu habites » → [Lever] [Confirmer la suspension].
 import { onMounted, ref } from 'vue'

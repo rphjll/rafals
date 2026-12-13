@@ -456,6 +456,7 @@ Paiement par carte (Stripe), arrhes, versement après la prestation, réclamatio
 
 ### N15.5 Questions ouvertes
 1. Date de sortie du prémium : **pas encore connue** (Raphael, 08/12/2026 : « date de sortie jsp »). 2. Taux de commission (déjà N14.7).
+3. ~~Paiement par carte dès la sortie du site, ou seulement avec la mise à jour du prémium ?~~ **TRANCHÉ par Raphael le 11/12/2026 (« oui » à « carte dès la sortie »)** : la carte est ouverte dès la sortie, dans le gratuit (0 %). Conséquence : la sortie attend la micro-entreprise de rafals (SIRET), l'accord de Stripe et l'essai complet avec les clés de test (lot 17.3). Sortie en gratuit seul (`PREMIUM_OUVERT=false` en ligne) ; le prémium arrive dans une mise à jour, après « Être mis en avant » et « Mon site ».
 
 ### N15.6 Revenir en gratuit — DÉCIDÉ (Raphael, 08/12/2026 : « oui il pourras revenir »)
 - Un prestataire prémium peut revenir en gratuit ; comme tout changement de formule, cela compte **le 1er du mois suivant** (N15.4).

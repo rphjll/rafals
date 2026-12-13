@@ -173,3 +173,31 @@ Client : gratuit jusqu'au délai du prestataire (2 à 48 h) ; prestataire : à t
   - Ex. Mme Hoarau, en vacances à Paris, a un ménage à Saint-Denis de La Réunion : « **Heure du lieu de la prestation : 9 h 00** — Votre heure locale : 6 h 00 » (La Réunion a 3 h d'avance sur Paris en hiver).
 - Aujourd'hui tout est à l'heure de Paris (`reglages.FUSEAU_AFFICHAGE`, problème P2 de l'audit). Les rappels « la veille à 18 h », « à 8 h » devront suivre l'heure du lieu.
 - **À ÉTUDIER** : où ranger le fuseau (commune, compte) → changement de la base, MLD à valider. Fuseaux concernés : Réunion, Mayotte, Guadeloupe, Martinique, Guyane, Saint-Pierre-et-Miquelon, et, si couvertes, Polynésie, Nouvelle-Calédonie, Wallis-et-Futuna.
+
+## Réservation directe : quand le bouton [Réserver] existe, et la réservation dans « Messages » (11/12/2026) — CONSTRUIT, À VÉRIFIER
+**Quand [📅 Réserver] apparaît** (rappel de la règle du 26/11/2026, question de Raphael du 11/12/2026 : « des fois il y a un bouton réservé et des fois il n'y en a pas ») : pour un métier, il faut **un prix de l'heure** ET **au moins une plage d'horaires** dans la semaine type de l'agenda de ce métier (et un profil actif, un métier montré). Sinon le client peut seulement poser une question.
+- Ex. Karim, électricien, 55 €/h, ouvert du lundi au vendredi → [Réserver]. Julien, chauffagiste, sans prix de l'heure → pas de [Réserver].
+- Compté sur la base le 11/12/2026 : 23 prestataires actifs réservables, 7 sans horaires, 3 sans prix de l'heure.
+
+**La réservation dans « Messages »** (demande de Raphael du 11/12/2026, mot pour mot : « quand je réserve quelqu'un […] j'aimerais que ça apparaisse dans une page message […] et pareil quand je suis client, il faut que je puisse proposer dans le message aussi à un prestataire […] Et si c'est en immédiat, ben, ça doit être immédiat ») :
+- Une réservation directe **crée la conversation** client / prestataire si elle n'existe pas (même sans message avant), et y écrit une ligne de rafals : « Réservation demandée : Ménage, mardi 01/12 à 14 h. Réponse avant le lundi 30/11 à 18 h. » (Sur demande) ou « Réservation confirmée : … » (⚡ Immédiat). Puis « Réservation acceptée / refusée (« motif ») / expirée sans réponse : … ». Ces lignes donnent l'aperçu de la liste des conversations et comptent comme non lues ; pas de mail en plus (les mails de la réservation partent déjà).
+- Dans le fil, chaque réservation est une **carte** (métier, jour, heure, durée, lieu, prix, paiement, état). Le prestataire y a [Accepter] et [Refuser…] (motif facultatif) tant qu'elle attend ; le client y lit « En attente de la réponse de Karim, au plus tard le … ».
+- Le client a un bouton **[📅 Réserver Karim…]** dans la conversation, seulement si Karim est réservable : la même fenêtre que sur sa page. ⚡ Immédiat → confirmé tout de suite ; Sur demande → Karim doit accepter.
+- Payé par carte : la ligne et la carte n'apparaissent qu'une fois le paiement fait (avant, le prestataire ne voit pas la réservation).
+- Une proposition acceptée a déjà sa carte : rien de plus n'est écrit.
+- Code : `services/rendez_vous.py` (`ecrire_dans_la_conversation`), `services/reservations.py` (`de_la_conversation`), `routes/reservations.py` (`GET /api/conversations/{id}/reservations`, `conversation_id` dans la réponse de [Réserver]).
+
+## Proposition du client dans « Messages » (décision de Raphael du 11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Raphael : « S'il n'a pas rempli le prix, c'est le client qui met un prix et ensuite il négocie. » et « le client peut de toute façon faire une proposition ».
+- Dans toute conversation, le client a toujours un bouton : **[📅 Proposer un rendez-vous…]** (prestataire non réservable : sans prix de l'heure, sans horaires ou réservation directe fermée) ; sinon [📅 Réserver Karim…] et, en dessous, le lien « Proposer un autre jour ou un autre prix… ».
+- Le client choisit : métier (parmi ceux que le prestataire montre), jour, heure, durée (1 h à 4 h), **son prix** (pré-rempli avec prix de l'heure × durée s'il existe), lieu, paiement. Ex. Marion propose à Karim « Électricien, vendredi 12/12 à 15 h, 1 h, 40 € ».
+- Règles : l'heure est au moins **1 h** après maintenant ; prix de 1 € à 50 000 € ; refusé si le prestataire a déjà un rendez-vous (en attente ou confirmé) qui chevauche. Les horaires de l'agenda ne bornent pas l'heure choisie : le prestataire décide en acceptant.
+- C'est **toujours à accepter**, même si le prestataire est en « ⚡ Immédiat » : le prix ou l'heure viennent du client. Même délai de réponse et même expiration qu'une réservation « Sur demande ».
+- **Négocier** : sur la carte en attente, le prestataire a [Accepter], [Refuser…] et **[Proposer un autre prix…]**. Ce dernier ouvre sa fenêtre de proposition habituelle ; une fois envoyée, la demande du client est refusée avec le motif « Je vous propose un autre prix : voir ma proposition. » Le client accepte ou refuse la nouvelle proposition comme d'habitude, ou en refait une.
+- Code : `services/reservations.py` (`reserver`, paramètre `prix_propose_centimes`), `reglages.PROPOSITION_CLIENT_DELAI_MIN`, `components/rendez-vous/FenetreProposerRendezVous.vue`, `components/messagerie/CarteReservation.vue`. Tests : `tests/test_proposition_client.py`.
+
+## Heures locales en outre-mer — CONSTRUIT (lot 18.5, 11/12/2026)
+- Raphael : « il faudrait qu'il y ait […] son heure, et l'heure de l'autre. Mais en gras […] la sienne et l'autre pas en gras ».
+- Un prestataire travaille **à l'heure de sa ville** : ses horaires, fermetures et créneaux sont lus dans son fuseau (`services/fuseaux.py` : départements 971 à 988 → fuseau ; partout ailleurs, Paris). Une heure envoyée sans fuseau est lue à l'heure du prestataire.
+- Chaque compte voit les dates **à son heure** : ville de son profil de prestataire, sinon de son adresse, sinon Paris (`/api/moi` → `fuseau`). Sous mon heure (en gras), l'heure de l'autre personne, pas en gras, quand elle diffère.
+- Exemple 1 : Karim, électricien à Saint-Denis de La Réunion, ouvert 8 h-20 h : son premier créneau est 8 h heure de La Réunion, que Marion, à Pessac, voit « 5 h 00 » en gras (hiver), avec dessous « 8 h 00 pour Karim B. (heure de La Réunion) ». Exemple 2 : deux personnes à Paris et Bordeaux : une seule heure, rien dessous.

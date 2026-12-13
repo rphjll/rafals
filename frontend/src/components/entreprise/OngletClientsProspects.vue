@@ -15,6 +15,7 @@ import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppIcone from '../ui/AppIcone.vue'
 import AppInitiales from '../ui/AppInitiales.vue'
+import AppSquelette from '../ui/AppSquelette.vue'
 import ClientsEvolution from './ClientsEvolution.vue'
 import ProspectFenetre from './ProspectFenetre.vue'
 import ProspectHistorique from './ProspectHistorique.vue'
@@ -115,10 +116,10 @@ function detail(personne: Personne): string {
 
 <template>
   <section class="section">
-    <div class="section-titre entete">
+    <div class="section-titre tete-clients">
       <div>
         <h2>Clients et prospects</h2>
-        <p class="doux petit">Vos clients rafals et les personnes que vous voulez démarcher, au même endroit, avec ce que vous vous êtes dit.</p>
+        <p class="doux petit">Vos clients rafals et les personnes que vous voulez démarcher.</p>
       </div>
       <AppBouton v-if="!erreur" @click="ajouter"><AppIcone nom="plus" />Ajouter un prospect</AppBouton>
     </div>
@@ -126,7 +127,7 @@ function detail(personne: Personne): string {
     <ClientsEvolution />
 
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-    <p v-else-if="personnes === null" class="doux">Lecture…</p>
+    <AppSquelette v-else-if="personnes === null" forme="ligne" :nombre="4" etiquette="Chargement de vos clients" />
 
     <div v-else-if="!personnes.length" class="carte vide">
       <h3>Pas encore de client ni de prospect</h3>
@@ -192,16 +193,19 @@ function detail(personne: Personne): string {
 </template>
 
 <style scoped>
-.entete {
+.tete-clients > div {
+  min-width: 0;
+}
+.tete-clients {
   flex-wrap: wrap;
   align-items: flex-start;
 }
-.entete h2 {
+.tete-clients h2 {
   font-family: var(--police-titre);
   font-size: 22px;
   font-weight: 800;
 }
-.entete :deep(.i) {
+.tete-clients :deep(.i) {
   width: 18px;
   height: 18px;
 }
@@ -247,8 +251,12 @@ function detail(personne: Personne): string {
   .dep-tete {
     flex-wrap: wrap;
   }
-  .fin .puce {
-    font-size: 12px;
+  .dep-tete .txt {
+    flex: 1 1 calc(100% - 70px);
+  }
+  .fin {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>

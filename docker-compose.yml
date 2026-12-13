@@ -30,6 +30,9 @@ services:
     build: ./frontend
     ports:
       - "5174:5173"
+    environment:
+      # 16 lectures de fichiers en parallele au lieu de 4 : une page ne fait plus la queue derriere la surveillance des fichiers
+      UV_THREADPOOL_SIZE: "16"
     volumes:
       - ./frontend:/app
       - /app/node_modules

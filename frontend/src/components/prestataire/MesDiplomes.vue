@@ -13,6 +13,7 @@ import AppCase from '../ui/AppCase.vue'
 import AppChampFichier from '../ui/AppChampFichier.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppSection from '../ui/AppSection.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 const { afficherMessage } = useMessage()
 const diplomes = ref<MesDiplomes | null>(null)
@@ -80,8 +81,8 @@ async function retirer(metier: MetierADiplome) {
     <ul class="flex flex-col gap-2">
       <li v-for="m in diplomes.metiers" :key="m.metier_id" class="flex flex-wrap items-center gap-3">
         <span class="grow font-semibold">
-          <template v-if="m.diplome_id">✓ {{ m.nom }}</template>
-          <template v-else>🔒 {{ m.nom }}</template>
+          <template v-if="m.diplome_id"><AppIcone nom="ok" class="i-t text-ok" /> {{ m.nom }}</template>
+          <template v-else><AppIcone nom="cadenas" class="i-t" /> {{ m.nom }}</template>
         </span>
         <AppBouton v-if="m.diplome_id" petit variante="secondaire" @click="retirer(m)">Retirer</AppBouton>
         <AppBouton v-else-if="m.bloque" petit variante="verrouille"

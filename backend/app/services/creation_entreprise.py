@@ -24,6 +24,7 @@ from app.services import fichiers, guichet, journal, mails, pdf_pieces, stockage
 from app.services import siret as service_siret
 from app.services.communes import controler_adresse
 from app.services.erreurs import ErreurRegle
+from app.services.heures import texte_heure
 from app.services.prestataires import aujourd_hui, profil_de
 
 OUVERTS = ("brouillon", "envoye", "en_examen", "a_corriger")
@@ -253,7 +254,7 @@ def enregistrer_vous(db: Session, compte: Compte, v: Vous, maintenant: datetime)
     mail = (v.mail or "").strip().lower()
     telephone = "".join(c for c in v.telephone or "" if c.isdigit() or c == "+")
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", mail):
-        raise ErreurRegle("Écrivez une adresse mail correcte (ex. karim.benali@example.com).")
+        raise ErreurRegle("Écrivez une adresse e-mail correcte (ex. karim.benali@example.com).")
     if len(telephone) < 10:
         raise ErreurRegle("Écrivez un numéro de téléphone correct (ex. 06 12 34 56 78).")
     dossier.civilite, dossier.nom_naissance, dossier.nom_usage, dossier.prenoms = v.civilite, nom.upper(), _propre(v.nom_usage, 100), prenoms
@@ -447,7 +448,7 @@ def texte_pouvoir(db: Session, dossier: DossierCreation, maintenant: datetime) -
     quand = maintenant.astimezone(reglages.FUSEAU_AFFICHAGE)
     return (f"{soussigne} {_identite(db, dossier)}, donne pouvoir à rafals pour effectuer en mon nom la déclaration de création "
             "de mon entreprise individuelle auprès du guichet des formalités des entreprises, et pour répondre aux demandes de "
-            f"correction de ce dossier. Fait sur rafals le {quand:%d/%m/%Y} à {quand.hour} h {quand:%M}. "
+            f"correction de ce dossier. Fait sur rafals le {quand:%d/%m/%Y} à {texte_heure(quand.hour, quand.minute)}. "
             "Ce pouvoir vaut pour ce dossier seulement.")
 
 

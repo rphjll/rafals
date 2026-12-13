@@ -25,6 +25,20 @@ _texte_moment, _journal, _changer, _prevenir = communs.texte_moment, communs.not
 # ---------- Annoncer un nouveau rendez-vous ----------
 
 
+def ecrire_dans_la_conversation(db: Session, rdv: RendezVous, auteur_id: int, texte: str, maintenant: datetime) -> None:
+    """Réservation directe ([Réserver], sans proposition) : une ligne de rafals dans la conversation du client et du
+    prestataire, créée si besoin (demande de Raphael du 11/12/2026 : la réservation « doit apparaître dans Messages »).
+    Ex. « Réservation demandée : Ménage, mardi 01/12 à 14 h. Réponse avant le lundi 30/11 à 18 h. »
+    Une proposition acceptée a déjà sa carte dans la conversation : rien n'est écrit."""
+    if rdv.proposition_id is not None:
+        return
+    from app.services import messagerie  # (import ici : la messagerie ne doit pas dépendre de ce module)
+
+    conversation = messagerie.creer(db, rdv.client_id, db.get_one(Prestataire, rdv.prestataire_id), maintenant)
+    messagerie.informer(db, conversation, auteur_id, texte, maintenant)
+
+
+
 def annoncer_reservation(db: Session, rdv: RendezVous, maintenant: datetime) -> None:
     """Les mails d'un nouveau rendez-vous : confirmé (proposition acceptée, ou réservation « ⚡ Immédiat »), ou
     demande à accepter (réservation « Sur demande », 24 h pour répondre ; services/reservations.py)."""
@@ -36,11 +50,13 @@ def annoncer_reservation(db: Session, rdv: RendezVous, maintenant: datetime) -> 
                   client=f"Votre demande « {rdv.titre} », {quand}, est envoyée à {nom}. Il a jusqu'au {avant} pour "
                          "l'accepter ; l'horaire vous est gardé.",
                   prestataire=f"Nouvelle réservation à accepter : « {rdv.titre} », {quand}. Répondez avant le {avant} "
-                              "(« Mon activité » ou « Mon agenda › Rendez-vous »), sinon elle sera annulée.")
+                              "(« Messages », « Mon activité » ou « Mon agenda › Rendez-vous »), sinon elle sera annulée.")
+        ecrire_dans_la_conversation(db, rdv, rdv.client_id, f"Réservation demandée : {rdv.titre}, {quand}. Réponse avant le {avant}.", maintenant)
         return
     _prevenir(db, rdv, sujet=f"rafals : rendez-vous confirmé, {quand}",
               client=f"Votre rendez-vous « {rdv.titre} » est confirmé : {quand}.",
               prestataire=f"Nouveau rendez-vous « {rdv.titre} » : {quand}.")
+    ecrire_dans_la_conversation(db, rdv, rdv.client_id, f"Réservation confirmée : {rdv.titre}, {quand}.", maintenant)
 
 
 # ---------- Le prestataire répond ----------
@@ -175,6 +191,8 @@ def traiter(db: Session, maintenant: datetime) -> dict[str, int]:
             _prevenir(db, rdv, sujet="rafals : demande sans réponse",
                       client=f"{nom} n'a pas répondu à votre demande « {rdv.titre} », {_texte_moment(rdv.debut)}. "
                              "Elle est annulée : choisissez un autre horaire ou un autre prestataire.")
+            ecrire_dans_la_conversation(db, rdv, db.get_one(Prestataire, rdv.prestataire_id).compte_id,
+                                        f"Réservation expirée sans réponse : {rdv.titre}, {_texte_moment(rdv.debut)}.", maintenant)
             compte["expirees"] += 1
         elif rdv.reponse_avant and rdv.rappel_envoye_le is None and maintenant >= rdv.reponse_avant - reglages.DEMANDE_RAPPEL_AVANT_FIN:
             rdv.rappel_envoye_le = maintenant

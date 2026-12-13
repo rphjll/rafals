@@ -14,7 +14,9 @@ import AppSection from '../components/ui/AppSection.vue'
 import { useEcrireAuClient } from '../composables/useEcrireAuClient'
 import { MOIS } from '../outils/agenda'
 import type { FicheClient } from '../outils/activite'
+import AppIcone from '../components/ui/AppIcone.vue'
 import AppInitiales from '../components/ui/AppInitiales.vue'
+import { formaterTelephone, lienTelephone } from '../outils/telephone'
 import { monFuseau } from '../outils/dates'
 
 const route = useRoute()
@@ -48,9 +50,7 @@ const depuis = computed(() => {
 
 <template>
   <GardePrestataire titre="Profil d'un client" large>
-    <p class="text-[13.5px] text-texte-doux">
-      <RouterLink to="/mes-clients" class="hover:text-primaire">‹ Mes clients</RouterLink>
-    </p>
+    <RouterLink to="/mes-clients" class="retour"><AppIcone nom="retour" />Mes clients</RouterLink>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
 
     <template v-if="fiche">
@@ -75,7 +75,7 @@ const depuis = computed(() => {
             Écrire à {{ prenom }}
           </AppBouton>
           <AppAlerte v-if="erreurEcrire">{{ erreurEcrire.texte }}</AppAlerte>
-          <p v-if="fiche.telephone" class="text-[17px] font-bold tabular-nums">Tél. {{ fiche.telephone }}</p>
+          <p v-if="fiche.telephone" class="text-[17px] font-bold tabular-nums"><a :href="lienTelephone(fiche.telephone)" style="color: inherit">{{ formaterTelephone(fiche.telephone) }}</a></p>
           <p class="text-[13.5px] text-sur-fonce-doux">
             Son nom complet, son téléphone et son adresse restent visibles 3 mois après votre dernier rendez-vous.
           </p>

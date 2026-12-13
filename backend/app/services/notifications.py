@@ -1,6 +1,6 @@
 """Notifications sur le téléphone ou l'ordinateur (lot 8.7 ; RM-ALERTES.md, RM-APPLICATION.md § « Notifications sur
 l'appareil »). Chaque appareil donne son accord séparément ; une notification ne contient jamais de nom complet, de
-téléphone, d'adresse ni le texte d'un message. Elle part en plus du mail, jamais à sa place.
+téléphone, d'adresse ni le texte d'un message. Elle part en plus de l’e-mail, jamais à sa place.
 Ex. 1 : Karim a activé son téléphone → une demande « Fuite sous l'évier » à Talence le fait sonner tout de suite.
 Ex. 2 : Mme Dupont n'a rien activé → rien ne part vers elle, elle garde ses mails."""
 

@@ -2,6 +2,7 @@
 import { formaterDateHeure } from './dates'
 import { montant } from './paiements'
 import type { BadgeEtat } from './prestataires'
+import type { StatutRendezVous } from './rendez_vous'
 
 export interface ConversationResumee {
   id: number
@@ -51,6 +52,14 @@ export interface ConversationVisible extends ConversationResumee {
   bloquee_par_moi: boolean
   coordonnees_masquees: boolean
   messages: MessageVisible[]
+  /** Lot 18.5 : l'heure de la personne en face, ex. { code: « Indian/Reunion », nom: « La Réunion » } */
+  fuseau_autre: Fuseau
+}
+
+/** Un fuseau horaire et son nom montré (lot 18.5) */
+export interface Fuseau {
+  code: string
+  nom: string
 }
 
 export interface PropositionVisible {
@@ -93,7 +102,7 @@ export function dureeDe(p: Pick<PropositionVisible, 'debut' | 'fin'>): string {
 }
 
 /** « 12/10/2026 à 8 h 30 · 1 h · chez vous » (vu par le client) ou « … · chez le client » (vu par le prestataire) */
-export function quandEtOu(p: PropositionVisible, cote: 'client' | 'prestataire'): string {
+export function quandEtOu(p: Pick<PropositionVisible, 'debut' | 'fin' | 'lieu'>, cote: 'client' | 'prestataire'): string {
   const chezLeClient = cote === 'client' ? 'chez vous' : 'chez le client'
   const chezLePrestataire = cote === 'client' ? 'chez le prestataire' : 'chez vous'
   return `${formaterDateHeure(p.debut)} · ${dureeDe(p)} · ${p.lieu === 'chez_client' ? chezLeClient : chezLePrestataire}`
@@ -122,7 +131,8 @@ export function badgeProposition(p: PropositionVisible): { etat: BadgeEtat; text
 
 /** Lignes de rafals déjà montrées par une carte de proposition : on ne les répète pas dans le fil */
 export function repeteUneCarte(texte: string): boolean {
-  return / propose : | accepte \d|^Prix proposé par /.test(texte)
+  // « Réservation demandée : … » (11/12/2026) : la carte de la réservation dit déjà tout ; la ligne sert à la liste
+  return / propose : | accepte \d|^Prix proposé par |^Réservation (demandée|confirmée|acceptée|refusée|expirée)/.test(texte)
 }
 
 // Prestataire sans SIRET vérifié (RM-PRESTATAIRES.md § « Limites d'un prestataire sans SIRET »)
@@ -137,4 +147,19 @@ export interface ANoter {
   jusqu_au: string
   deja_note: boolean
   quand: string
+}
+
+/** Une réservation directe ([Réserver]) montrée en carte dans la conversation (demande de Raphael du 11/12/2026) */
+export interface ReservationDuFil {
+  id: number
+  titre: string
+  debut: string
+  fin: string
+  prix_centimes: number | null
+  lieu: 'chez_client' | 'chez_moi'
+  mode_paiement: string
+  statut: StatutRendezVous
+  motif: string | null
+  reponse_avant: string | null
+  cree_le: string
 }

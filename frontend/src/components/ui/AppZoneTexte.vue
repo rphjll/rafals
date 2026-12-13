@@ -22,7 +22,7 @@ const id = useId()
     />
     <small class="flex justify-between gap-3">
       <span>{{ aide }}</span>
-      <span :class="valeur.length > maximum ? 'font-semibold text-erreur' : ''">{{ valeur.length }} / {{ maximum }}</span>
+      <span class="flex-none whitespace-nowrap" :class="valeur.length > maximum ? 'font-semibold text-erreur' : ''">{{ valeur.length }} / {{ maximum }}</span>
     </small>
   </div>
 </template>

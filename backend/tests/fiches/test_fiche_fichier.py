@@ -32,6 +32,8 @@ def test_fiche_fichier(base: Session) -> None:
 
     # 3. Fiche liée : l'accord des parents (valeurs cohérentes imposées par la base : refusé = décidé + motif)
     lien = {"compte_id": proprietaire.id, "fichier_id": fichier.id, "decide_par_id": proprietaire.id}
+    # Accord en fichier : les rubriques de l'accord signé en ligne (schema_v57) restent vides
+    lien |= dict.fromkeys(("email_parent", "jeton_hache", "jeton_expire_le", "nom_parent", "lien_parent", "signe_le"))
     ajout_accord = valeurs(AccordParental, 1, lien | {"statut": "refuse"})
     accord = AccordParental(**ajout_accord)
     base.add(accord)

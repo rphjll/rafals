@@ -1,5 +1,12 @@
 # Page publique d'un prestataire — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Pas de réservation possible : une phrase dit pourquoi, au lieu d'un bouton absent sans explication.
+> - Page introuvable : titre, phrase et boutons pour repartir.
+> - Pied de page : « Le téléphone et l'adresse exacte sont donnés après une réservation. » seulement si le téléphone n'est pas déjà montré.
+> - Les chiffres à zéro (avis, abonnés) ne sont plus mis en avant. Visiteur : un seul lien « Connectez-vous pour répondre à un avis », sous la liste.
+> - Fenêtre « Réserver » : onglets Matin / Après-midi / Soir, heures rondes et demies d'abord, [Plus d'heures] pour les autres ; prix et heure choisie toujours visibles au-dessus des boutons ; jours « libre » / « pas libre » (avant : « complet »).
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : pendant le chargement de la page, les 3 points qui sautent au milieu (avant : page vide).
 
 > **Changé le 26/11/2026 (réservation directe, maquette `maquette-reservation-directe.html` validée par Raphael)** : sous les chiffres, la pastille « ⚡ Immédiat » (jaune) ou « Sur demande » (bleue) et une phrase (« Votre rendez-vous est confirmé dès que vous réservez. » / « Karim accepte chaque réservation, en 24 h au plus. »), puis **[📅 Réserver]** en bouton principal ; [Écrire à Karim] devient blanc bordé, [Demander un devis] ne change pas. Seulement si un de ses métiers est réservable (prix de l'heure + semaine type). [Réserver] ouvre la fenêtre « Réserver Karim » (`components/rendez-vous/FenetreReserver.vue`) : pastille, métier (si plusieurs), durée (1 h à 4 h), 14 jours (les jours complets grisés, « 6 libres »), heures libres rangées Matin / Après-midi / Soir, « Chez moi / Chez Karim », adresse du client (`CarteAdresse`, ajout possible sur place), « Sur place / Par carte maintenant », total « 2 h × 55 €/h — 110 € », [Annuler] [⚡ Réserver] ou [Envoyer la demande] (verrouillé tant qu'aucune heure n'est choisie). Après : « ✓ C'est réservé… » ou « Demande envoyée à Karim. Il a jusqu'au … » et [Voir mes rendez-vous]. Par carte : la page de paiement de Stripe. Pas connecté : connexion, puis retour sur la fiche.
@@ -69,3 +76,14 @@ Sous la présentation, un bouton principal **[Écrire à Karim]** (le prénom du
 ## Métiers d'un non-pro et faux diplôme (10/12/2026)
 - Sans SIRET vérifié, chaque métier s'affiche avec sa parenthèse : « Plombier (petits dépannages) », « Coiffeur / Coiffeuse (diplômé) » ; un métier libre garde son nom seul (« Jardinier »). Même chose sur les cartes de « Trouver ».
 - Pour un client connecté, sous le pied de page : [Signaler un faux diplôme : Coiffeur / Coiffeuse (diplômé)] pour chaque métier à diplôme. Fenêtre « Signaler un faux diplôme » : « Vous pensez que Sarah Martin n'a pas le diplôme de « … » ? Après 3 clients qui le signalent, son diplôme est retiré. » [Annuler] [Signaler] → « Merci : votre signalement est enregistré. » Sans rendez-vous avec lui : « Seul un client qui a eu un rendez-vous avec ce prestataire peut signaler son diplôme. » (`prestataire/SignalerDiplome.vue`).
+
+## Client invité et Google (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Ouverte par le lien d'invitation (`?invitation=1`), à la place de [Retour] : bandeau orangé « Léa vous a envoyé sa page : réservez ou posez une question ici. » (+ « Créer un compte est gratuit. » sans compte).
+- Onglet : « Karim Benali, Électricien à Pessac | rafals » ; résumé et données pour Google : `RM-RECHERCHE.md`, « Référencement ».
+
+## Après [Réserver] (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Fenêtre « Réserver Karim », une fois la réservation faite (sans carte bancaire) : bouton principal **[Voir dans Messages]** (ouvre la conversation avec Karim, où la réservation est écrite), puis [Voir mes rendez-vous] en secondaire. Par carte : comme avant (page de paiement de Stripe).
+
+## Réductions (lot 18.4, 11/12/2026)
+- Sous la ville : une pastille verte par réduction en cours, « 🏷️ −20 % · jusqu'au 31/12 » (précédée du métier s'il en a plusieurs). Le prix de l'heure du 1er métier est barré, suivi du prix réduit.
+- Fenêtre « Réserver » : sous « 2 h × 55,00 €/h », la pastille de la réduction ; à droite, ~~110,00 €~~ **88,00 €**.

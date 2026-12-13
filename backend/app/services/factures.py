@@ -145,6 +145,9 @@ def _ligne_ttc(libelle: str, ttc: int, avec_tva: bool) -> Ligne:
 def _vente_rendez_vous(db: Session, rdv: RendezVous, moyen: str | None, maintenant: datetime, paiement_id: int | None = None) -> Facture:
     prestataire = db.get_one(Prestataire, rdv.prestataire_id)
     libelle = rdv.titre + (f" · {rdv.heures} h" if rdv.heures else "")
+    if rdv.prix_avant_reduction_centimes:  # lot 18.4 : « Coupe (réduction de 5,00 € déduite) »
+        remise = rdv.prix_avant_reduction_centimes - (rdv.prix_centimes or 0)
+        libelle += f" (réduction de {remise // 100},{remise % 100:02d} € déduite)"
     return _creer(db, prestataire, sorte="vente", objet=f"{rdv.titre}, {communs.texte_moment(rdv.debut)}",
                   lignes=[_ligne_ttc(libelle, rdv.prix_centimes or 0, prestataire.facture_tva)], maintenant=maintenant,
                   client=db.get_one(Compte, rdv.client_id), moyen=moyen, avec_tva=prestataire.facture_tva,

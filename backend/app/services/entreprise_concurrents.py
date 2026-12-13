@@ -21,13 +21,14 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modeles.clients import Adresse
 from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Commune, Prestataire
 from app.services import avis, communes
 from app.services.erreurs import ErreurRegle
 from app.services.prestataires import aujourd_hui, metiers_exerces, prix_du_metier
-from app.services.recherche import metiers_montres, page_publique_visible
+from app.services.recherche import distance_visible, metiers_montres, page_publique_visible, position_publique
 from app.services.reservations import est_immediat
 
 RAYONS_KM = (10, 20, 50)  # les 3 cases du sélecteur
@@ -132,12 +133,15 @@ def conseil(c: Comparatif, rayon_km: int) -> str:
 def _voisins(db: Session, moi: Prestataire, depart: Commune, rayon_km: int, jour) -> list[tuple[Prestataire, Commune, float, list[int]]]:
     """Les prestataires visibles (sauf lui) dont la ville est à moins du rayon, avec leurs métiers montrés."""
     trouves = []
+    # La distance écrite est celle de « Trouver » (12/12/2026) : jusqu'à son épingle, pas jusqu'au centre de sa ville
+    adresses = {a.compte_id: (a.latitude, a.longitude) for a in db.scalars(select(Adresse).where(Adresse.latitude.is_not(None)))}
     for autre in db.scalars(select(Prestataire).where(Prestataire.statut == "actif", Prestataire.id != moi.id)):
         if not page_publique_visible(autre) or db.get_one(Compte, autre.compte_id).ferme_le is not None:
             continue
         ville = db.get_one(Commune, autre.commune_id)
-        distance = communes.distance_km(depart, ville)
-        if distance <= rayon_km:
+        if communes.distance_km(depart, ville) <= rayon_km:
+            latitude, longitude, _ = position_publique(autre, adresses.get(autre.compte_id), ville)
+            distance = distance_visible(depart, latitude, longitude)
             trouves.append((autre, ville, distance, metiers_montres(db, autre, jour)))
     return trouves
 
@@ -161,7 +165,7 @@ def comparer(db: Session, moi: Prestataire, *, rayon_km: int, maintenant: dateti
         for p, ville, distance in du_metier:
             somme, nombre = notes.get(p.id, (0, 0))
             concurrents.append(Concurrent(
-                p.id, p.nom_affiche, p.photo_id is not None, ville.nom, round(distance, 1), prix_du_metier(db, p, metier_id),
+                p.id, p.nom_affiche, p.photo_id is not None, ville.nom, distance, prix_du_metier(db, p, metier_id),
                 avis.moyenne(somme, nombre), nombre, p.siret_statut == "verifie", est_immediat(p),
             ))
         tous_prix = sorted(c.prix_centimes for c in concurrents if c.prix_centimes is not None)

@@ -51,7 +51,14 @@ Chaque blocage ou suspension par l'IA déclenche :
 - Même règle pour les réponses aux avis.
 - Construit au lot 19.10 : un seul message, que l'injure vienne de la liste de mots ou de l'IA ; « Votre avis… », « Votre réponse… », et le même pour les messages et les demandes (« Votre message contient des mots injurieux… ») puisque le filtre est commun (`services/avis.py`, `verifier_texte`). Ancien message (remplacé) : « Votre avis semble injurieux : reformulez-le calmement ».
 
-### 2.3 Détection du métier — PRÉVU (lot 12)
+### 2.3 Détection du métier — CONSTRUIT aux lots 12.1 et 12.2 (11/12/2026)
+- **Comment** : IA libre et gratuite `intfloat/multilingual-e5-small` (licence MIT, environ 470 Mo, sur le processeur), dans le conteneur `moderation` (`POST /vecteurs`). Elle transforme une phrase en 384 nombres ; deux phrases de même sens donnent des nombres proches. Chaque métier actif est résumé en une phrase « nom : mots-clés » ; le serveur (`services/devine_metier.py`, `GET /api/metiers/deviner?texte=`) compare la phrase du client à chaque métier. Aucun service payant, aucun texte envoyé hors de nos serveurs.
+- **Ordre** : l'écran essaie d'abord les mots-clés (`outils/devineMetier.ts`, immédiat) ; l'IA n'est interrogée que s'ils ne trouvent rien, 0,7 s après la dernière frappe, à partir de 8 caractères.
+- **Sûr** (1er métier à au moins 0,80 et 0,025 devant le 2ᵉ) → « Métier trouvé : Plombier · [Changer] ». **Pas sûr** → « C'est peut-être : » + jusqu'à 3 boutons (score d'au moins 0,80) + [Autre métier]. **Rien d'assez proche** → « Nous n'avons pas reconnu le métier » + [Choisir le métier].
+- Exemple 1 : « mon pc est très lent et plein de virus » → trouvé : Dépannage informatique. Exemple 2 : « garder mes deux enfants le mercredi » → C'est peut-être : Assistante maternelle · Garde d'enfants / Baby-sitting · Psychomotricien.
+- **Essai du 11/12/2026** (`backend/tests/donnees/phrases_metiers.json`, 50 phrases écrites comme un client) : 15 trouvées sûres sans aucune erreur, 31 avec le bon métier parmi les boutons, 4 manquées. Le premier modèle essayé (`paraphrase-multilingual-MiniLM`) ne trouvait que 31 sur 50 au premier rang et se trompait en étant « sûr » (« les toilettes sont bouchées » → Toiletteur) : écarté. Seuils dans `reglages.py` (`DEVINE_*`).
+- **Panne** : si l'IA ne répond pas (20 s au plus), rien n'est proposé et le client choisit lui-même ; la publication n'est jamais bloquée.
+- Texte d'origine (décision) :
 - Comprendre une demande écrite naturellement et trouver le métier. Ex. « tondre ma pelouse » → Jardinage / tonte de pelouse ; « le siphon goutte » → Plombier.
 - **Si l'IA n'est pas sûre, elle ne choisit pas au hasard** : elle propose 2 ou 3 métiers, ou laisse le client choisir.
 - Une panne de l'IA ne bloque jamais la publication (règle du lot 12, gardée).

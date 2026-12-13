@@ -4,6 +4,7 @@
 // (« Métier trouvé : Plombier · [Changer] »), grâce aux mots-clés des métiers ; puis les détails, pour quand, l'adresse
 // avec son plan, où a lieu le service, le budget et jusqu'à 5 photos. Envoyé au serveur par /api/demandes.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { versConnexion } from '../../composables/useConnexionRequise'
 import { type AdresseProposee as Adresse, chercherAdresses } from '../../outils/adresses'
 import { type MetierVisible as Metier, useMetiers } from '../../composables/useMetiers'
 import { devinerMetier } from '../../outils/devineMetier'
@@ -62,13 +63,45 @@ chargerDossiers().catch(() => {})
 const choixALaMain = ref(false)
 const changerMetier = ref(false)
 const recherchePasFaite = ref(true)
+// Lot 12.2 (11/12/2026) : quand les mots ne suffisent pas, l'IA libre « du sens » (lot 12.1, sur notre serveur) devine
+// d'après le sens : « l'eau ne descend plus dans la douche » → Plombier. Pas sûre : « C'est peut-être : » + 3 boutons.
+const peutEtre = ref<Metier[]>([])
+const iaCherche = ref(false)
+let attenteIA: ReturnType<typeof setTimeout> | undefined
+const tousLesMetiers = () => dossiers.value.flatMap((d) => d.metiers)
 watch([titre, texte, dossiers], () => {
   if (choixALaMain.value) return
   const ecrit = `${titre.value} ${texte.value}`.trim()
   recherchePasFaite.value = ecrit.length < 4
   const code = devinerMetier(ecrit)
-  metier.value = (code && dossiers.value.flatMap((d) => d.metiers).find((m) => m.code === code)) || null
+  metier.value = (code && tousLesMetiers().find((m) => m.code === code)) || null
+  peutEtre.value = []
+  clearTimeout(attenteIA)
+  iaCherche.value = false
+  if (metier.value || ecrit.length < 8) return
+  iaCherche.value = true
+  attenteIA = setTimeout(() => demanderALIA(ecrit), 700) // attendre que le client ait fini sa phrase
 })
+type Devine = { trouve: { id: number } | null; propositions: { id: number }[] }
+async function demanderALIA(ecrit: string) {
+  try {
+    const reponse = await appelerServeur<Devine>(`/api/metiers/deviner?texte=${encodeURIComponent(ecrit)}`)
+    if (choixALaMain.value || ecrit !== `${titre.value} ${texte.value}`.trim()) return // le client a écrit autre chose
+    const deId = (id: number) => tousLesMetiers().find((m) => m.id === id)
+    metier.value = (reponse.trouve && deId(reponse.trouve.id)) || null
+    peutEtre.value = metier.value ? [] : reponse.propositions.map((p) => deId(p.id)).filter((m): m is Metier => !!m)
+  } catch {
+    // IA en panne : « Choisir le métier » reste là
+  } finally {
+    if (ecrit === `${titre.value} ${texte.value}`.trim()) iaCherche.value = false
+  }
+}
+function prendre(m: Metier) {
+  choixALaMain.value = true
+  metier.value = m
+  peutEtre.value = []
+}
+onBeforeUnmount(() => clearTimeout(attenteIA))
 watch(changerMetier, (ouvert) => {
   if (ouvert) choixALaMain.value = true
 })
@@ -214,6 +247,14 @@ async function publier() {
           <button type="button" class="lien" @click="changerMetier = true">Changer</button>
         </template>
         <span v-else-if="recherchePasFaite" class="doux petit">Écrivez votre besoin avec vos mots : rafals trouve tout seul le bon métier.</span>
+        <span v-else-if="iaCherche" class="doux petit">Je cherche le bon métier…</span>
+        <template v-else-if="peutEtre.length">
+          <span>C’est peut-être :</span>
+          <div class="chips">
+            <button v-for="m in peutEtre" :key="m.id" type="button" class="chip" @click="prendre(m)">{{ m.nom }}</button>
+          </div>
+          <button type="button" class="lien" @click="changerMetier = true">Autre métier</button>
+        </template>
         <template v-else>
           <span class="pas-trouve">Nous n’avons pas reconnu le métier.</span>
           <button type="button" class="lien" @click="changerMetier = true">Choisir le métier</button>
@@ -225,7 +266,7 @@ async function publier() {
       etiquette="Détails"
       obligatoire
       :maximum="1000"
-      aide="Ex. L’eau coule dans le meuble depuis hier. Au moins 20 caractères, sans téléphone ni mail."
+      aide="Ex. L’eau coule dans le meuble depuis hier. Au moins 20 caractères, sans téléphone ni e‑mail."
     />
     <AppSelection v-model="quand" etiquette="Pour quand ?" :options="OPTIONS_QUAND" obligatoire />
     <AppChamp v-if="jourPrecis" v-model="jour" etiquette="Quel jour ?" type="date" obligatoire />
@@ -275,7 +316,7 @@ async function publier() {
     <AppBouton v-if="compte" type="submit" :occupe="envoiEnCours" style="align-self: flex-start">Publier ma demande</AppBouton>
     <template v-else>
       <p class="doux petit">Il faut un compte pour publier une demande. C’est gratuit.</p>
-      <AppBouton style="align-self: flex-start" @click="routeur.push('/connexion')">Se connecter pour publier</AppBouton>
+      <AppBouton style="align-self: flex-start" @click="routeur.push(versConnexion('/demandes/nouvelle'))">Se connecter pour publier</AppBouton>
     </template>
   </form>
 </template>

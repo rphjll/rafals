@@ -2,6 +2,7 @@
 // Le fil des 5 étapes du dossier de création (.doc/ihm/RM-CREATION-AUTO-ENTREPRISE-IHM.md) : l'étape en cours en vert,
 // les étapes finies avec ✓. Un clic sur une étape y mène.
 import { NOMS_ETAPES } from '../../outils/creation'
+import AppIcone from '../ui/AppIcone.vue'
 
 defineProps<{ etape: number; faites: boolean[] }>()
 const emit = defineEmits<{ aller: [etape: number] }>()
@@ -21,7 +22,7 @@ const emit = defineEmits<{ aller: [etape: number] }>()
           class="grid h-6 w-6 place-items-center rounded-full text-[12px]"
           :class="rang + 1 === etape ? 'bg-primaire text-primaire-texte' : faites[rang] ? 'bg-ok-doux text-ok' : 'bg-neutre-doux text-neutre'"
         >
-          {{ faites[rang] && rang + 1 !== etape ? '✓' : rang + 1 }}
+          <AppIcone v-if="faites[rang] && rang + 1 !== etape" nom="ok" class="i-t" /><template v-else>{{ rang + 1 }}</template>
         </b>
         {{ nom }}
       </button>

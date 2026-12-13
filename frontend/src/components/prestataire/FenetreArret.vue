@@ -63,7 +63,7 @@ async function arreter() {
       <p v-if="jour">Dernier jour de travail : <b>{{ jourLisible(jour) }}</b>.</p>
       <p v-if="jour" class="text-[13.5px] text-texte-doux">
         À partir du {{ jourCourt(ajouterJours(jour, 1)) }}, tous les jours du calendrier « {{ metier.nom }} » sont fermés. Les rendez-vous de ce métier pris après cette date sont annulés : chaque
-        client est prévenu par mail.
+        client est prévenu par e-mail.
       </p>
       <AppSelection
         v-if="estPrincipal && profil.metiers_secondaires.length > 1"

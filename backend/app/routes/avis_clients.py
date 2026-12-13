@@ -42,7 +42,7 @@ class AvisClientDetaille(AvisClientPublic):
 
 
 class ClientPublic(BaseModel):
-    """« Marie D. » : jamais le nom complet, la ville, l'adresse, le téléphone, le mail, ses demandes ni ses rendez-vous."""
+    """« Marie D. » : jamais le nom complet, la ville, l'adresse, le téléphone, l’e-mail, ses demandes ni ses rendez-vous."""
 
     id: int
     nom: str

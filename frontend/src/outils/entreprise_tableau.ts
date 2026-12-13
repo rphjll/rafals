@@ -1,6 +1,8 @@
 // « Mon entreprise › Tableau de bord » (lot 20.1) : types de la réponse du serveur et petits textes, à un seul endroit.
 // Règles : .doc/regles-metier/RM-ENTREPRISE-TABLEAU.md ; adresse : GET /api/moi/entreprise/tableau.
 
+import { monFuseau, texteHeure } from './dates'
+
 export interface Somme {
   nombre: number
   montant_centimes: number
@@ -100,15 +102,15 @@ export function depuis(iso: string, maintenant: Date = new Date()): string {
   const jours = Math.floor(minutes / (24 * 60))
   if (jours === 1) return 'hier'
   if (jours < 7) return `il y a ${jours} jours`
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' })
+  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: monFuseau() })
 }
 
 /** « mardi 14/12 à 10 h 00 » (heure de Paris) */
 export function jourEtHeure(iso: string): string {
   const moment = new Date(iso)
-  const jour = moment.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' })
-  const [heure, minute] = moment.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).split(':')
-  return `${jour} à ${Number(heure)} h ${minute}`
+  const jour = moment.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: monFuseau() })
+  const [heure, minute] = moment.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: monFuseau() }).split(':')
+  return `${jour} à ${texteHeure(heure!, minute!)}`
 }
 
 /** Icône de chaque sorte de ligne de « Activité récente » (tracés : outils/icones.ts). */

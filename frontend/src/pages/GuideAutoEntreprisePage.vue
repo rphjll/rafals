@@ -4,12 +4,20 @@
 // L'avancement (cases « C'est fait ») est gardé sur l'appareil, pas sur rafals.
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useCompte } from '../composables/useCompte'
+import { useFormule } from '../composables/useFormule'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCase from '../components/ui/AppCase.vue'
 import AppSection from '../components/ui/AppSection.vue'
+import AppIcone from '../components/ui/AppIcone.vue'
 
 const routeur = useRouter()
+// Un SIRET déjà vérifié : le guide ne sert plus, on le dit tout de suite (12/12/2026)
+const { compte } = useCompte()
+const { profilFormule, chargerFormule } = useFormule()
+watch(() => compte.value?.prestataire_id ?? null, (id) => chargerFormule(id), { immediate: true })
+const dejaSiret = computed(() => profilFormule.value?.siret_statut === 'verifie')
 const CLE = 'rafals-guide-auto-entreprise'
 
 interface Etape {
@@ -35,7 +43,7 @@ const etapes: Etape[] = [
   },
   {
     titre: "J'attends mon SIRET",
-    texte: "L'INSEE vous l'envoie en 1 à 4 semaines. En attendant, vous pouvez déjà proposer vos services sur rafals, payés en espèces.",
+    texte: "L'INSEE vous l'envoie en 1 à 4 semaines. En attendant, vous pouvez déjà proposer vos services sur rafals, payés en espèces ou par carte.",
   },
   {
     titre: 'Je termine sur rafals',
@@ -80,7 +88,8 @@ function suivre(bouton: NonNullable<Etape['bouton']>) {
     <p class="text-texte-doux">
       rafals vous guide en 5 étapes ; la déclaration se fait sur le site officiel de l'État, gratuitement.
     </p>
-    <div><AppBouton variante="secondaire" @click="routeur.push('/creer-mon-auto-entreprise')">← Laisser rafals faire la démarche</AppBouton></div>
+    <RouterLink class="retour" to="/creer-mon-auto-entreprise"><AppIcone nom="retour" />Laisser rafals faire la démarche</RouterLink>
+    <AppAlerte v-if="dejaSiret" etat="ok"><span class="flex-1">Votre SIRET est déjà enregistré sur rafals : vous n'avez pas besoin de ce guide.</span><RouterLink class="btn btn-2 btn-petit" to="/mon-activite">Mon activité</RouterLink></AppAlerte>
     <AppAlerte v-if="nombre" etat="ok">
       {{ nombre === etapes.length ? 'Les 5 étapes sont faites : bravo !' : `${nombre} étape${nombre > 1 ? 's' : ''} sur ${etapes.length} faite${nombre > 1 ? 's' : ''}.` }}
     </AppAlerte>

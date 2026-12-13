@@ -8,7 +8,7 @@ Par le lien du mail « rafals : confirmez votre nouvelle adresse », envoyé à 
 ## États
 1. Pendant l'envoi : carte « Confirmation de votre nouvelle adresse… ».
 2. Réussi : carte « Adresse changée », bandeau vert « C'est fait : votre adresse est maintenant julie@orange.fr. », bouton [Retour aux paramètres] (connecté) ou [Se connecter] (pas connecté, ex. lien ouvert sur un autre appareil).
-3. Échec : carte « Ce lien ne marche pas », bandeau rouge avec le message du serveur (ex. « Ce lien a déjà été utilisé. Demandez-en un nouveau. », « Ce lien a expiré. Demandez-en un nouveau. », « Un compte existe déjà avec cette adresse mail. »), phrase « Refaites la demande dans « Paramètres › Mon compte ». » et [Aller aux paramètres].
+3. Échec : carte « Ce lien ne marche pas », bandeau rouge avec le message du serveur (ex. « Ce lien a déjà été utilisé. Demandez-en un nouveau. », « Ce lien a expiré. Demandez-en un nouveau. », « Un compte existe déjà avec cette adresse e-mail. »), phrase « Refaites la demande dans « Paramètres › Mon compte ». » et [Aller aux paramètres].
 
 Exemples : Julie clique le lien reçu sur julie@orange.fr dans les 24 h → « Adresse changée » ; elle reclique le même lien le lendemain → « Ce lien a déjà été utilisé. »
 

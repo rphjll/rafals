@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 
 # Rubriques limitées par la base à une liste de valeurs, pour TOUTES les fiches qui créent une telle ligne (sinon chaque
 # test qui crée un compte devrait l'imposer). Variante 1 → 1re valeur, variante 2 → 2e. Ex. compte.suspension (schema_v43).
-LISTES: dict[tuple[str, str], tuple[Any, Any]] = {("compte", "suspension"): ("verification", "confirmee")}
+LISTES: dict[tuple[str, str], tuple[Any, Any]] = {
+    ("compte", "suspension"): ("verification", "confirmee"),
+    # schema_v48 (lot 19.18) : aucune agence choisie (un numéro inventé, ex. 2, n'existe pas forcément dans la base de test)
+    ("compte", "agence_active_id"): (None, None),
+    # schema_v58 (lot 18.4) : un rendez-vous sans réduction par défaut (la réduction a son propre test de fiche)
+    ("rendez_vous", "promotion_id"): (None, None),
+    ("rendez_vous", "prix_avant_reduction_centimes"): (None, None),
+}
 
 
 def rubriques(modele: type) -> list[str]:

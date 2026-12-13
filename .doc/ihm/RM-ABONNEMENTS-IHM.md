@@ -1,5 +1,8 @@
 # Mes abonnements et bouton [S'abonner] — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - « Mes abonnés » : lien de retour avec la même flèche que les autres pages.
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : « Mes abonnements » et « Mes abonnés » montrent 4 lignes grises qui brillent pendant le chargement (avant : rien).
 
 > **Changé le 26/11/2026** : la page vide (« Vous ne suivez personne » [Trouver un prestataire]) passe par le composant commun `components/ui/AppVide.vue` ; rien ne change à l'écran.

@@ -113,14 +113,15 @@ def commencer_par_le_client(db: Session, client: Compte, prestataire_id: int, ma
     prestataire = db.get(Prestataire, prestataire_id)
     if prestataire is None:
         raise ErreurRegle("Ce prestataire n'existe pas.", 404)
+    from app.services import droits  # ici : droits charge comptes, qui charge ce fichier
+    droits.exiger_accord_avant_15_ans(db, client, maintenant)  # 11/12/2026
     existante = _conversation(db, client.id, prestataire.id)
     if existante is None and client.email_verifie_le is None:  # audit du 14/11/2026
-        raise ErreurRegle("Vérifiez d'abord votre adresse mail (lien reçu par mail) pour écrire à un prestataire.", 403)
+        raise ErreurRegle("Vérifiez d'abord votre adresse e-mail (lien reçu par e-mail) pour écrire à un prestataire.", 403)
     if existante is None:  # audit du 14/11/2026 (D3) : 16 ou 17 ans, il faut l'accord des parents, comme pour réserver
-        from app.services import droits  # ici : droits charge comptes, qui charge ce fichier
         if droits.accord_parental_necessaire(client, maintenant) and not droits.accord_parental_accepte(db, client):
             raise ErreurRegle("Avant d'écrire à un prestataire, l'accord de vos parents doit être accepté "
-                              "(ligne « Accord de tes parents » dans votre profil).", 403)
+                              "(« Mon profil › Mon compte › Accord de tes parents »).", 403)
     if existante is None and prestataire.statut != "actif":
         raise ErreurRegle("Ce prestataire n'est pas joignable en ce moment.")
     return existante or creer(db, client.id, prestataire, maintenant)
@@ -159,6 +160,8 @@ def envoyer_tout_fait(db: Session, compte: Compte, conversation: Conversation, c
     """Un message tout fait (lot 19.2 : plus de texte libre). Une question, un mot simple, ou la réponse en un clic à
     une question de l'autre. Ex. Léa répond « donner_telephone » à « Pouvez-vous me donner votre contact… ? » :
     son numéro est joint à la réponse et Mme Dupont le voit pendant 3 mois."""
+    from app.services import droits  # ici : droits charge comptes, qui charge ce fichier
+    droits.exiger_accord_avant_15_ans(db, compte, maintenant)  # moins de 15 ans sans l'accord des parents (11/12/2026)
     mon_cote = cote(db, compte, conversation)
     _verifier_ouverte(db, conversation)
     suspensions.exiger_libre(db, compte.id)
@@ -178,7 +181,7 @@ def envoyer_tout_fait(db: Session, compte: Compte, conversation: Conversation, c
         if modele.donne == "telephone":
             coordonnee = compte.telephone
             if not coordonnee:
-                raise ErreurRegle("Ajoutez d'abord votre numéro dans « Mon profil › Mes informations », ou donnez votre e-mail.")
+                raise ErreurRegle("Ajoutez d'abord votre numéro dans « Mon profil › Mon compte › Mes informations », ou donnez votre e-mail.")
         elif modele.donne == "email":
             coordonnee = compte.email
     else:
@@ -352,6 +355,8 @@ def signaler(db: Session, compte: Compte, conversation: Conversation, motif: str
     db.flush()
     journal.noter(db, auteur_id=compte.id, action="signaler", table_cible="signalement", ligne_id=signalement.id,
                   apres={"conversation_id": conversation.id}, maintenant=maintenant)
+    from app.services import signalements  # ici : signalements charge prestataires, qui charge ce fichier
+    signalements.alerter_si_seuil(db, signalement, maintenant)  # lot 18.2
     return signalement
 
 
@@ -369,8 +374,8 @@ def conversation_signalee(db: Session, conversation_id: int) -> Conversation:
 
 
 def prevenir_par_mail(db: Session, maintenant: datetime) -> int:
-    """Message pas lu au bout de 15 minutes → un mail « Karim vous a écrit sur rafals » (sans recopier le message),
-    au plus un mail par conversation et par heure. Rend le nombre de mails envoyés."""
+    """Message pas lu au bout de 15 minutes → un e-mail « Karim vous a écrit sur rafals » (sans recopier le message),
+    au plus un e-mail par conversation et par heure. Rend le nombre de mails envoyés."""
     en_attente = db.scalars(select(Message).where(
         Message.genre.in_(("texte", "tout_fait")), Message.mail_envoye_le.is_(None), Message.supprime_le.is_(None),  # supprimé : pas de mail
         Message.cree_le <= maintenant - reglages.MESSAGE_MAIL_APRES,
@@ -394,7 +399,7 @@ def prevenir_par_mail(db: Session, maintenant: datetime) -> int:
             Message.mail_envoye_le > maintenant - reglages.MESSAGE_MAIL_ECART,
         )))
         if mail_recent:
-            continue  # déjà un mail il y a moins d'une heure : on réessaiera plus tard si c'est toujours pas lu
+            continue  # déjà un e-mail il y a moins d'une heure : on réessaiera plus tard si c'est toujours pas lu
         auteur = nom_du_client(db.get_one(Compte, conversation.client_id)) if ecrit_par_le_client else prestataire.nom_affiche
         mails.envoyer_mail(destinataire.email, f"rafals : {auteur} vous a écrit",
                            f"{auteur} vous a écrit sur rafals. Pour lire son message et répondre : rubrique « Messages ».")

@@ -107,7 +107,6 @@
       ["chef-domicile", "Chef à domicile", "chef, cuisinier a domicile, repas prive, diner"],
       ["patissier-evenements", "Pâtissier pour événements", "gateau, wedding cake, gateau anniversaire, pieces montees"],
       ["decoration-evenements", "Décorateur d'événements", "decoration mariage, fleurs, ballons, deco"],
-      ["location-fete", "Location matériel de fête / Photobooth", "location, photobooth, tente, sono, vaisselle"],
       ["fleuriste-evenements", "Fleuriste pour événements", "fleurs, bouquet mariee, compositions florales"],
       ["magicien", "Magicien", "magie, spectacle, close up"]
     ]},
@@ -169,7 +168,7 @@
     "cours-cuisine", "cours-dessin", "cours-informatique", "cours-langues", "cours-musique", "courses",
     "debarras", "decoration-evenements", "depannage-informatique", "developpeur-web", "dj", "ecrivain-public",
     "fleuriste-evenements", "formateur", "garde-enfants", "grand-nettoyage", "graphiste", "horloger",
-    "jardinier", "lavage-auto", "location-fete", "magicien", "menage", "montage-meubles",
+    "jardinier", "lavage-auto", "magicien", "menage", "montage-meubles",
     "multiservices", "musicien", "nettoyage-textiles", "pet-sitter", "photographe", "promeneur-chiens",
     "redacteur", "relooking", "reparation-electromenager", "reparation-telephone", "repassage", "retouches",
     "secretariat", "soutien-scolaire", "taille-haies", "toiletteur", "traducteur", "videaste",

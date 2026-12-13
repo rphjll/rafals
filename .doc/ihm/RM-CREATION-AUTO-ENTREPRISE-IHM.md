@@ -1,5 +1,8 @@
 # Créer mon auto-entreprise — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Guide « moi-même » : sans SIRET, on peut être payé « en espèces ou par carte ». Si le SIRET est déjà vérifié, un bandeau vert le dit et mène à « Mon activité ».
+
 ## rafals prémium seulement (08/12/2026 ; RM-PAIEMENTS § N15.8)
 
 Raphael : « mon auto entreprise on peut la créer que avec […] le premium ». 🔎 À vérifier à l'écran. En gratuit (ou sans profil de prestataire), au départ : bandeau orange « 🔒 Réservé à rafals prémium… » avec [Ma formule] (seulement si on a un profil), puis [Je préfère le faire moi-même] (le guide reste ouvert) et la carte « J'ai déjà un SIRET ». Un dossier déjà envoyé se suit toujours. La tuile de « Mon activité » reste sans cadenas : elle mène à cette page. Fichiers : `pages/CreerAutoEntreprisePage.vue`, `outils/creation.ts` (`premium_requis`).

@@ -13,10 +13,12 @@ import LigneRendezVous from './LigneRendezVous.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
+import AppSquelette from '../ui/AppSquelette.vue'
 import { useCompte } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
 import { JOURS, MOIS, aParis, jourLisible, jourSemaine } from '../../outils/agenda'
 import { documentDuRendezVous } from '../../outils/factures'
+import { formaterTelephone } from '../../outils/telephone'
 import { montant } from '../../outils/paiements'
 import { type RendezVousVisible, absenceSignalable, aVenir, contestable, momentCourt, plage } from '../../outils/rendez_vous'
 
@@ -113,7 +115,7 @@ const zones = computed(() => [
 watch(cleDuMois, () => (jourChoisi.value = null))
 const dansLeDelai = (r: RendezVousVisible) => !r.annulable_jusqu_au || new Date() < new Date(r.annulable_jusqu_au)
 const raisonHorsDelai = (r: RendezVousVisible) =>
-  `Le délai d'annulation gratuite est passé : appelez ${r.autre.nom}${r.autre.telephone ? ` au ${r.autre.telephone}` : ''}.`
+  `Le délai d'annulation gratuite est passé : appelez ${r.autre.nom}${r.autre.telephone ? ` au ${formaterTelephone(r.autre.telephone)}` : ''}.`
 
 // ---------- Annuler ----------
 const aAnnuler = ref<RendezVousVisible | null>(null)
@@ -176,6 +178,7 @@ async function retirerAvis(r: RendezVousVisible) {
   <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
   <AppAlerte v-if="retourPaiement" :etat="retourPaiement.etat">{{ retourPaiement.texte }}</AppAlerte>
 
+  <AppSquelette v-if="!tous && !erreur" forme="bloc" :nombre="1" hauteur="420px" />
   <template v-if="tous">
     <!-- Le calendrier du mois de la grande maquette : jours avec un rendez-vous à venir en vert, passés en gris -->
     <div class="carte cal p-[18px]">
@@ -184,7 +187,7 @@ async function retirerAvis(r: RendezVousVisible) {
         <h2 class="first-letter:uppercase">{{ MOIS[mois.mois - 1] }} {{ mois.annee }}</h2>
         <button type="button" class="btn btn-2 btn-petit" aria-label="Mois suivant" @click="changerDeMois(1)">{{ MOIS[mois.mois % 12] }} ›</button>
       </div>
-      <p class="doux petit">Les rendez-vous que vous avez pris chez des prestataires. Cliquez sur un jour pour ne voir que lui.</p>
+      <p class="doux petit">Choisissez un jour pour ne voir que lui.</p>
       <div>
         <div class="sem-tete"><span v-for="nom in JOURS" :key="nom">{{ nom.slice(0, 3) }}</span></div>
         <div class="grille-j">
@@ -200,7 +203,7 @@ async function retirerAvis(r: RendezVousVisible) {
             @click="jourChoisi = jourChoisi === c.jour ? null : c.jour"
           >
             <b>{{ c.numero }}</b>
-            <span v-if="c.nombre" class="nrdv">{{ c.nombre }} rdv</span>
+            <span v-if="c.nombre" class="nrdv">{{ c.nombre }}<span class="max-md:hidden"> rdv</span></span>
           </button>
         </div>
       </div>
@@ -261,7 +264,6 @@ async function retirerAvis(r: RendezVousVisible) {
                     </template>
                   </AvisAffiche>
                 </div>
-                <span v-else-if="r.avis === null && !r.peut_noter && r.statut === 'confirme'" class="puce p-ok">Passé</span>
                 <AppBouton v-if="!r.avis && r.peut_noter" petit @click="aNoter = { rendezVousId: r.id, avis: null, prestataire: r.autre.nom, quoi: `${r.titre}, ${plage(r).toLowerCase()}.` }">
                   Donner mon avis
                 </AppBouton>
@@ -281,7 +283,7 @@ async function retirerAvis(r: RendezVousVisible) {
     <template v-if="aAnnuler">
       <p>
         {{ aAnnuler.titre }} avec {{ aAnnuler.autre.nom }}, {{ plage(aAnnuler).toLowerCase() }}.
-        {{ aAnnuler.autre.nom }} est prévenu par mail et l'horaire redevient libre.
+        {{ aAnnuler.autre.nom }} est prévenu par e-mail et l'horaire redevient libre.
         <template v-if="aAnnuler.annulable_jusqu_au"> Annulation gratuite jusqu'au {{ momentCourt(aAnnuler.annulable_jusqu_au) }}.</template>
       </p>
       <AppAlerte v-if="aAnnuler.paiement?.rembourse_si_annule_centimes" etat="neutre">

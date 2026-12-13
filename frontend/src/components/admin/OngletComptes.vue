@@ -86,7 +86,7 @@ async function changerRole() {
         <thead>
           <tr class="text-left text-xs tracking-wide text-texte-doux uppercase">
             <th class="border-b border-bord px-3 py-2.5">Nom</th>
-            <th class="border-b border-bord px-3 py-2.5">Adresse mail</th>
+            <th class="border-b border-bord px-3 py-2.5">Adresse e-mail</th>
             <th class="border-b border-bord px-3 py-2.5">Adresse</th>
             <th class="border-b border-bord px-3 py-2.5">Rôle</th>
             <th class="border-b border-bord px-3 py-2.5"></th>

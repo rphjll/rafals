@@ -24,3 +24,7 @@ Dans Administration › Signalements, une demande signalée par un prestataire a
 ## Écrans : changements décidés le 03/12/2026 (pas construits)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Plus de signalement d'avis ; signalement des clients : notification à l'administrateur à partir de 5 comptes différents (`RM-ADMINISTRATION.md`, 03/12/2026).
+
+## Signalé en tout et suspension (lot 18.2, 11/12/2026)
+- Chaque ligne de signalement porte un badge « Signalé en tout : N » (rouge à partir de 5 personnes différentes) et, si le compte visé n'est pas déjà suspendu, un bouton [Suspendre le compte…] qui demande un motif puis suspend.
+- La notification « Compte signalé plusieurs fois » ouvre l'administration sur l'onglet des signalements (`?onglet=signalements`).

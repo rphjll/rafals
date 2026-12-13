@@ -4,6 +4,7 @@
 // importantes, la répartition des devis et l'activité récente. Chaque chiffre renvoie à la page qui le détaille :
 // rien n'est en double. Règles : .doc/regles-metier/RM-ENTREPRISE-TABLEAU.md ; adresse : GET /api/moi/entreprise/tableau.
 import AppSquelette from '../ui/AppSquelette.vue'
+import { useCompte } from '../../composables/useCompte'
 import { computed, onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import {
@@ -25,6 +26,8 @@ import GraphiqueBarres from './GraphiqueBarres.vue'
 import GraphiqueRepartition from './GraphiqueRepartition.vue'
 import TableauCarteChiffre from './TableauCarteChiffre.vue'
 import { monFuseau } from '../../outils/dates'
+
+const { compte } = useCompte()
 
 const emit = defineEmits<{ aller: [onglet: string] }>()
 
@@ -77,7 +80,7 @@ const cartes = computed(() => {
       puce: t.rendez_vous_semaine ? { texte: `${t.rendez_vous_semaine} cette semaine`, etat: 'ok' as const } : undefined,
     },
     {
-      icone: 'etoile', teinte: 'violet', titre: 'Mes avis', vers: '/mes-avis-recus',
+      icone: 'etoile', teinte: 'violet', titre: 'Mes avis', vers: `/prestataires/${compte.value?.prestataire_id}#avis`,
       valeur: t.note_moyenne_dixiemes === null ? '—' : `${note(t.note_moyenne_dixiemes)} / 5`,
       detail: t.nombre_avis ? `Moyenne de ${pluriel(t.nombre_avis, 'avis')}` : 'Pas encore d’avis',
     },
@@ -152,7 +155,7 @@ const raccourcis = [
         <span class="tb-sur">Encaissé en {{ tableau.mois_en_cours }}</span>
         <b class="tb-grand">{{ montant(tableau.encaisse_mois_centimes) }}</b>
         <span v-if="comparaison" class="tb-evolution">
-          <span class="tb-fleche" :class="comparaison.hausse ? 'tb-hausse' : 'tb-baisse'">{{ comparaison.hausse ? '↗' : '↘' }} {{ comparaison.texte }}</span>
+          <span class="tb-fleche" :class="comparaison.hausse ? 'tb-hausse' : 'tb-baisse'">{{ comparaison.texte }}</span>
           comparé à {{ periodeAvant }}
         </span>
         <span v-else class="tb-evolution">Rien d’encaissé sur {{ periodeAvant }} : pas de comparaison</span>
@@ -181,7 +184,7 @@ const raccourcis = [
       <div class="tb-entete">
         <div>
           <h2>Évolution de mon activité</h2>
-          <p class="doux petit">{{ totalGraphique }} · survolez une barre pour le détail</p>
+          <p class="doux petit">{{ totalGraphique }}</p>
         </div>
         <AppSegment v-model="vue" etiquette="Que montrer" :options="vues" en-ligne />
       </div>
@@ -286,6 +289,7 @@ const raccourcis = [
 .tb-raccourci:hover, .tb-raccourci:focus-visible { background: rgb(255 255 255 / 0.2); }
 
 .tb-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+@media (min-width: 761px) and (max-width: 1000px) { .tb-cartes { grid-template-columns: 1fr 1fr; } }
 .tb-cartes > * { animation: tb-entre 0.5s ease-out both; }
 .tb-cartes > :nth-child(2) { animation-delay: 60ms; }
 .tb-cartes > :nth-child(3) { animation-delay: 120ms; }
@@ -316,7 +320,7 @@ const raccourcis = [
 .tb-evenement:hover, .tb-evenement:focus-visible { background: var(--surface2); }
 .tb-ico { width: 38px; height: 38px; border-radius: 12px; }
 .tb-ev-texte { flex: 1; min-width: 0; }
-.tb-ev-texte b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-ev-texte b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .tb-ev-texte span { font-size: 13px; color: var(--texte-doux); }
 .tb-montant { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ok); }
 .tb-negatif { color: var(--erreur); }

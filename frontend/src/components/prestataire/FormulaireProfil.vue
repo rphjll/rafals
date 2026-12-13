@@ -4,7 +4,7 @@
 // Refait le 11/12/2026 (Raphael : « c pas compréhensible […] c des trucs qui se suivent ca donne pas envie et c complex ») :
 // 4 étapes posées comme des questions, chacune avec ✓ une fois remplie, et à côté l'aperçu de la carte que verront les
 // clients, qui se remplit pendant qu'on tape. Distance en boutons ; SIRET rangé dans « Vous avez un SIRET ? ».
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
 import type { MetierVisible } from '../../composables/useMetiers'
@@ -29,6 +29,7 @@ import AppSegment from '../ui/AppSegment.vue'
 import AppZoneTexte from '../ui/AppZoneTexte.vue'
 import AlerteMetierSansSiret from './AlerteMetierSansSiret.vue'
 import AvatarPrestataire from './AvatarPrestataire.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 const PRESENTATION_MAX = 1000
 const DISTANCES = [5, 10, 15, 25, 50, 100]
@@ -50,7 +51,13 @@ const presentation = ref(e?.presentation ?? '')
 // Création : le SIRET peut arriver de « Créer mon auto-entreprise » (/profil?siret=91234567800017)
 const siretAnnonce = typeof route.query.siret === 'string' ? route.query.siret : null
 const siret = ref(siretLisible(e ? e.siret : siretAnnonce))
-const siretOuvert = ref(!!siret.value)
+const siretOuvert = ref(!!siret.value || route.query.modifier === 'siret')
+const zoneSiret = ref<HTMLElement | null>(null)
+onMounted(() => {
+  if (route.query.modifier !== 'siret') return
+  zoneSiret.value?.scrollIntoView({ block: 'center' })
+  zoneSiret.value?.querySelector('input')?.focus({ preventScroll: true })
+})
 const siretVerifie = computed(() => e?.siret_statut === 'verifie')
 const erreur = ref('')
 const envoiEnCours = ref(false)
@@ -140,7 +147,7 @@ async function enregistrer() {
           <p class="text-[14px] font-semibold text-primaire" :class="{ 'text-texte-doux!': !principal }">{{ apercuMetiers }}</p>
         </div>
       </div>
-      <p class="text-[14px]" :class="commune ? 'text-texte' : 'text-texte-doux'">📍 {{ apercuLieu }}</p>
+      <p class="text-[14px]" :class="commune ? 'text-texte' : 'text-texte-doux'"><AppIcone nom="lieu" class="i-t" /> {{ apercuLieu }}</p>
       <p class="text-[14px]" :class="apercuPresentation ? 'text-texte' : 'text-texte-doux italic'">
         {{ apercuPresentation || 'Votre présentation apparaîtra ici.' }}
       </p>
@@ -155,13 +162,13 @@ async function enregistrer() {
     <div class="flex flex-col gap-4 @3xl:order-1">
       <!-- 1. Le nom -->
       <section class="carte flex flex-col gap-3">
-        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[0] }">{{ etapes[0] ? '✓' : '1' }}</span>Comment vous appeler ?</h2>
+        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[0] }"><AppIcone v-if="etapes[0]" nom="ok" class="i-t" /><template v-else>1</template></span>Comment vous appeler ?</h2>
         <AppChamp v-model="nomAffiche" etiquette="Votre nom ou celui de votre entreprise" obligatoire aide="Ex. « Julie Martin » ou « Net & Clair »." />
       </section>
 
       <!-- 2. Les métiers -->
       <section class="carte flex flex-col gap-3">
-        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[1] }">{{ etapes[1] ? '✓' : '2' }}</span>Que faites-vous ?</h2>
+        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[1] }"><AppIcone v-if="etapes[1]" nom="ok" class="i-t" /><template v-else>2</template></span>Que faites-vous ?</h2>
         <AppChoixMetier v-model="principal" :avec-dossiers="false" etiquette="Votre métier" obligatoire />
         <AlerteMetierSansSiret v-if="sansSiret" :metier="principal" />
         <div v-if="principal" class="flex flex-col gap-2">
@@ -201,7 +208,7 @@ async function enregistrer() {
 
       <!-- 3. Où -->
       <section class="carte flex flex-col gap-3">
-        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[2] }">{{ etapes[2] ? '✓' : '3' }}</span>Où travaillez-vous ?</h2>
+        <h2 class="etape-titre"><span class="etape-num" :class="{ fait: etapes[2] }"><AppIcone v-if="etapes[2]" nom="ok" class="i-t" /><template v-else>3</template></span>Où travaillez-vous ?</h2>
         <AppChoixCommune v-model="commune" etiquette="Votre ville" obligatoire />
         <div class="flex flex-col gap-1.5">
           <span class="font-bold">Jusqu'à quelle distance ?</span>
@@ -209,14 +216,14 @@ async function enregistrer() {
         </div>
         <AppChoix v-model="lieu" etiquette="Où se passe le travail ?" :options="LIEUX_SERVICE" />
         <p v-if="lieu !== 'chez_client'" class="text-[13px] text-texte-doux">
-          Pensez à remplir « Mon adresse ». Votre rue n'est montrée à un client qu'après un rendez-vous.
+          Pensez à remplir « Mon adresse » dans « Mon profil › Mon compte ». Votre rue n'est montrée à un client qu'après un rendez-vous.
         </p>
       </section>
 
       <!-- 4. Présentation -->
       <section class="carte flex flex-col gap-3">
         <h2 class="etape-titre">
-          <span class="etape-num" :class="{ fait: etapes[3] }">{{ etapes[3] ? '✓' : '4' }}</span>Présentez-vous
+          <span class="etape-num" :class="{ fait: etapes[3] }"><AppIcone v-if="etapes[3]" nom="ok" class="i-t" /><template v-else>4</template></span>Présentez-vous
           <span class="text-[14px] font-normal text-texte-doux">(facultatif)</span>
         </h2>
         <AppZoneTexte
@@ -228,8 +235,8 @@ async function enregistrer() {
       </section>
 
       <!-- SIRET : vérifié → une ligne ; sinon replié -->
-      <section class="carte flex flex-col gap-3">
-        <p v-if="siretVerifie" class="m-0">✓ <b>SIRET vérifié</b> · {{ siret }}</p>
+      <section ref="zoneSiret" class="carte flex flex-col gap-3">
+        <p v-if="siretVerifie" class="m-0"><AppIcone nom="ok" class="i-t text-ok" /> <b>SIRET vérifié</b> · {{ siret }}</p>
         <template v-else>
           <button v-if="!siretOuvert" type="button" class="lien-plus" @click="siretOuvert = true">Vous avez un SIRET ? Ajoutez-le ›</button>
           <AppChamp
@@ -276,6 +283,6 @@ async function enregistrer() {
 }
 .etape-num.fait {
   background: var(--primaire);
-  color: #fff;
+  color: var(--primaire-texte);
 }
 </style>

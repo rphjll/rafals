@@ -2,7 +2,7 @@
 // Le serveur range déjà chaque tâche (« groupe ») à l'heure de Paris : l'écran ne fait que l'afficher.
 // Règles : .doc/regles-metier/RM-ENTREPRISE-TACHES.md
 import { appelerServeur } from '../api'
-import { aujourdhuiIso } from './dates'
+import { aujourdhuiIso, texteHeure } from './dates'
 
 export type Groupe = 'en_retard' | 'aujourd_hui' | 'cette_semaine' | 'plus_tard' | 'faites'
 export type Priorite = 'normale' | 'urgente'
@@ -87,12 +87,6 @@ export function lundiProchain(): string {
   return dansJours(((8 - jourSemaine) % 7) || 7)
 }
 
-/** « 9 h 30 » ; « 14 h 00 ». */
-export function texteHeure(heure: string): string {
-  const [h, m] = heure.split(':')
-  return `${Number(h)} h ${m}`
-}
-
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -108,5 +102,5 @@ export function texteEcheance(tache: Pick<Tache, 'echeance' | 'heure'>): string 
     const anneeCourante = Number(aujourdhuiIso().slice(0, 4))
     jour = `${JOURS[date.getUTCDay()]} ${j} ${MOIS[mois - 1]}${annee !== anneeCourante ? ` ${annee}` : ''}`
   }
-  return tache.heure ? `${jour} · ${texteHeure(tache.heure)}` : jour
+  return tache.heure ? `${jour} · ${texteHeure(tache.heure.slice(0, 2), tache.heure.slice(3, 5))}` : jour
 }

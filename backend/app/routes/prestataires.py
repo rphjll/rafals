@@ -15,6 +15,7 @@ from app.routes.dependances import Administrateur, Base, CompteConnecte, CompteO
 from app.services import communes as service_communes
 from app.services import formules
 from app.services import prestataires as service
+from app.services import recherche
 from app.services import stockage
 from app.services.erreurs import ErreurRegle
 
@@ -61,6 +62,9 @@ class MetierAvecPrix(BaseModel):
     prix_centimes: int | None = None
     reservable: bool = False  # [Réserver] possible pour ce métier (page publique, réservation directe du 26/11/2026)
     diplome_id: int | None = None  # diplôme attesté sur l'honneur (sans SIRET) : [Signaler un faux diplôme] (10/12/2026)
+    # Lot 18.4 : sa réduction en cours pour moi, ex. « −20 % · jusqu'au 31/12 », et le prix de l'heure réduit
+    reduction: str | None = None
+    prix_reduit_centimes: int | None = None
 
 
 class PrixHeure(BaseModel):
@@ -91,6 +95,8 @@ class ProfilVisible(BaseModel):
     premium: bool
     premium_ouvert: bool  # faux au lancement : personne ne peut encore choisir le prémium
     retour_gratuit_le: date | None  # retour au gratuit prévu (1er du mois), sinon vide
+    # Ses métiers montrés qui n'ont aucun horaire dans son agenda : absents de Trouver (11/12/2026). Ex. [Plombier].
+    metiers_sans_horaires: list[MetierCourt] = []
 
 
 class ChoixFormule(BaseModel):
@@ -163,7 +169,15 @@ def visible(db: Base, prestataire: Prestataire) -> ProfilVisible:
         premium=formules.a_le_premium(prestataire, maintenant()),
         premium_ouvert=formules.premium_ouvert(),
         retour_gratuit_le=prestataire.retour_gratuit_le,
+        metiers_sans_horaires=sans_horaires(db, prestataire, jour),
     )
+
+
+def sans_horaires(db: Base, prestataire: Prestataire, jour: date) -> list[MetierCourt]:
+    """Rappel de « Mon profil » (11/12/2026) : ses métiers montrés sans aucun horaire, donc absents de Trouver."""
+    montres = recherche.metiers_montres(db, prestataire, jour)
+    avec = set(recherche.metiers_avec_horaires(db, prestataire, montres))
+    return [MetierCourt(id=m.id, nom=m.nom) for m in (db.get_one(Metier, i) for i in montres if i not in avec)]
 
 
 def mon_profil_ou_404(db: Base, compte: Compte) -> Prestataire:

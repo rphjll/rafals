@@ -204,7 +204,7 @@ def verifier_acceptation(db: Session, prestataire: Prestataire, proposition: Pro
 
 def retirer_au_plafond(db: Session, maintenant: datetime) -> int:
     """Un particulier vient d'atteindre 2 000 € sur 12 mois : ses propositions encore en attente sont retirées, une ligne
-    le dit dans chaque conversation, et il reçoit un mail. Un rendez-vous déjà confirmé n'est jamais annulé pour ça.
+    le dit dans chaque conversation, et il reçoit un e-mail. Un rendez-vous déjà confirmé n'est jamais annulé pour ça.
     Rend le nombre de propositions retirées."""
     en_attente = db.scalars(
         select(Proposition).join(Conversation, Conversation.id == Proposition.conversation_id)

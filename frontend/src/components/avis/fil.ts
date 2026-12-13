@@ -17,4 +17,4 @@ export interface ContexteFil {
 export const CLE_FIL: InjectionKey<ContexteFil> = Symbol('fil des réponses')
 
 /** Les petits liens du fil : [Répondre] [Modifier] [Supprimer] [Afficher plus] */
-export const CLASSE_LIEN = 'self-start text-[14px] font-semibold text-primaire hover:underline'
+export const CLASSE_LIEN = 'self-start inline-flex min-h-[38px] items-center text-[14px] font-semibold text-primaire hover:underline'

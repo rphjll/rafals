@@ -12,6 +12,11 @@ import { appelerServeur, ErreurServeur, messageErreur } from '../api'
 import FenetreTexte, { type DemandeTexte } from '../components/FenetreTexte.vue'
 import FenetreAvis from '../components/avis/FenetreAvis.vue'
 import CarteProposition from '../components/messagerie/CarteProposition.vue'
+import CarteReservation from '../components/messagerie/CarteReservation.vue'
+import FenetreProposerRendezVous from '../components/rendez-vous/FenetreProposerRendezVous.vue'
+import FenetreReserver from '../components/rendez-vous/FenetreReserver.vue'
+import type { PrestatairePublic } from '../outils/recherche'
+import type { Reservee } from '../outils/reservations'
 import FenetreProposition from '../components/messagerie/FenetreProposition.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBadge from '../components/ui/AppBadge.vue'
@@ -23,21 +28,23 @@ import ListeNotifications from '../components/messagerie/ListeNotifications.vue'
 import { useCloche } from '../composables/useCloche'
 import { formaterTelephone, lienTelephone } from '../outils/telephone'
 import { useCompte } from '../composables/useCompte'
+import { useConnexionRequise } from '../composables/useConnexionRequise'
 import { useMessage } from '../composables/useMessage'
 import { useNonLus } from '../composables/useNonLus'
 import { texteNote } from '../outils/avis'
-import { formaterDate, formaterDateHeure } from '../outils/dates'
+import { formaterDate, formaterDateHeure, monFuseau } from '../outils/dates'
 import { type DemandeVisible, texteBudget, texteQuand } from '../outils/demandes'
 import AppInitiales from '../components/ui/AppInitiales.vue'
 import {
-  type ANoter, type ChoixToutFait, type ConversationResumee, type ConversationVisible, type MessageVisible, type PropositionVisible, repeteUneCarte,
+  type ANoter, type ChoixToutFait, type ConversationResumee, type ConversationVisible, type MessageVisible, type PropositionVisible,
+  type ReservationDuFil, repeteUneCarte,
 } from '../outils/messagerie'
 
 const RAFRAICHIR_MS = 15000 // le fil se relit tout seul : les nouveaux messages arrivent sans recharger la page
 
 const route = useRoute()
 const routeur = useRouter()
-const { compte, chargementFait } = useCompte()
+const { compte } = useCompte()
 const { afficherMessage } = useMessage()
 const { actualiserNonLus } = useNonLus()
 const { nonLues: notificationsNonLues } = useCloche()
@@ -52,7 +59,28 @@ const compteursOnglets = computed(() => ({ conversations: nonLues.value, notific
 const conversationId = computed(() => (route.params.id ? Number(route.params.id) : null))
 const liste = ref<ConversationResumee[] | null>(null)
 const conversation = ref<ConversationVisible | null>(null)
+// Le profil de l'autre personne (11/12/2026) : un client ouvre la page du prestataire ; un prestataire, la page
+// publique du client (« Marie D. », membre depuis, ses avis). Ex. /prestataires/12 ou /clients/34/avis
+const profilDeLAutre = computed(() =>
+  conversation.value?.cote === 'prestataire' ? `/clients/${conversation.value.client_id}/avis` : `/prestataires/${conversation.value?.prestataire_id}`,
+)
 const propositions = ref<PropositionVisible[]>([])
+// Réservations directes entre nous deux, en cartes dans le fil (11/12/2026)
+const reservations = ref<ReservationDuFil[]>([])
+// Le client réserve depuis la conversation, comme sur la page du prestataire (11/12/2026) : seulement si ce
+// prestataire a un prix de l'heure et des horaires pour au moins un métier (sinon [Réserver] n'existe nulle part)
+const prestatairePublic = ref<PrestatairePublic | null>(null)
+const reservable = computed(() => !!prestatairePublic.value?.metiers.some((m) => m.reservable))
+const prenomPrestataire = computed(() => conversation.value?.avec.replace(/^ZZTEST\s+/, '').split(/\s+/)[0] ?? '')
+const fenetreReserver = ref(false)
+// [Proposer un rendez-vous] (11/12/2026) : jour, heure et prix au choix du client, toujours « Sur demande »
+const fenetreProposerRdv = ref(false)
+function reservationFaite(r: Reservee) {
+  fenetreReserver.value = false
+  fenetreProposerRdv.value = false
+  afficherMessage(r.statut === 'confirme' ? 'Réservation confirmée.' : `Demande envoyée : ${prenomPrestataire.value} doit l'accepter.`)
+  charger(true)
+}
 const demandes = ref<DemandeVisible[]>([])
 // Rendez-vous passés entre nous deux, encore notables : une carte « Comment ça s'est passé ? » dans le fil
 const aNoter = ref<ANoter[]>([])
@@ -61,10 +89,8 @@ const joursRestants = (jusquAu: string) => Math.max(0, Math.ceil((new Date(jusqu
 const erreur = ref('')
 // « 2 conversations non lues. » ; à côté de chaque ligne, le jour du dernier message (« 12/11 »)
 const nonLues = computed(() => (liste.value ?? []).filter((c) => c.non_lus).length)
-watch([chargementFait, compte], () => {
-  if (chargementFait.value && !compte.value) routeur.replace('/connexion')
-})
-const jourCourtDe = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' }) : '')
+useConnexionRequise() // un visiteur est mené à « Se connecter », puis revient ici
+const jourCourtDe = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: monFuseau() }) : '')
 
 // Messages tout faits (lot 19.2) : la liste de ce que je peux envoyer ici, ouverte par [Envoyer un message]
 const choix = ref<ChoixToutFait[]>([])
@@ -74,6 +100,22 @@ const envoiEnCours = ref(false)
 const basDuFil = ref<HTMLElement | null>(null)
 
 const fenetreProposition = ref(false)
+// Le prestataire répond à une réservation par un autre prix : sa proposition partie, la réservation est refusée
+const reponduParAutrePrix = ref<ReservationDuFil | null>(null)
+function proposerAutrePrix(r: ReservationDuFil) {
+  reponduParAutrePrix.value = r
+  fenetreProposition.value = true
+}
+async function propositionEnvoyee() {
+  fenetreProposition.value = false
+  const r = reponduParAutrePrix.value
+  reponduParAutrePrix.value = null
+  if (r) {
+    await appelerServeur(`/api/moi/prestataire/rendez-vous/${r.id}/refuser`, { motif: 'Je vous propose un autre prix : voir ma proposition.' })
+      .catch((e) => afficherMessage(messageErreur(e), 'erreur'))
+  }
+  charger(true)
+}
 // Venu de [Faire une proposition] sur une demande (?proposition=1, 25/11/2026) : la fenêtre s'ouvre tout de suite
 watch(
   () => conversation.value?.cote,
@@ -89,14 +131,15 @@ const plusOuvert = ref(false)
 const aSignaler = ref<DemandeTexte | null>(null)
 
 // Messages et propositions mêlés, du plus ancien au plus récent
-type Element = { cle: string; quand: string; message?: MessageVisible; proposition?: PropositionVisible; noter?: ANoter }
+type Element = { cle: string; quand: string; message?: MessageVisible; proposition?: PropositionVisible; noter?: ANoter; reservation?: ReservationDuFil }
 const fil = computed<Element[]>(() => {
   const messages = (conversation.value?.messages ?? [])
     .filter((m) => !(m.genre === 'information' && repeteUneCarte(m.texte)))
     .map((m) => ({ cle: `m${m.id}`, quand: m.cree_le, message: m }))
   const cartes = propositions.value.map((p) => ({ cle: `p${p.id}`, quand: p.cree_le, proposition: p }))
   const notes = aNoter.value.map((n) => ({ cle: `n${n.rendez_vous_id}`, quand: n.quand, noter: n }))
-  return [...messages, ...cartes, ...notes].sort((a, b) => a.quand.localeCompare(b.quand))
+  const resas = reservations.value.map((r) => ({ cle: `r${r.id}`, quand: r.cree_le, reservation: r }))
+  return [...messages, ...cartes, ...notes, ...resas].sort((a, b) => a.quand.localeCompare(b.quand))
 })
 // Le prestataire propose pour une demande encore ouverte à laquelle il a répondu
 const demandesOuvertes = computed(() => demandes.value.filter((d) => d.peut_repondre))
@@ -110,12 +153,13 @@ async function charger(defiler = false) {
     } else {
       const id = conversationId.value
       const avant = conversation.value?.messages.length ?? 0
-      const [lue, sesPropositions, sesDemandes, sesNotes, sesChoix] = await Promise.all([
+      const [lue, sesPropositions, sesDemandes, sesNotes, sesChoix, sesReservations] = await Promise.all([
         appelerServeur<ConversationVisible>(`/api/conversations/${id}`),
         appelerServeur<PropositionVisible[]>(`/api/conversations/${id}/propositions`),
         appelerServeur<DemandeVisible[]>(`/api/conversations/${id}/demandes`),
         appelerServeur<ANoter[]>(`/api/conversations/${id}/a-noter`),
         appelerServeur<ChoixToutFait[]>(`/api/conversations/${id}/tout-faits`),
+        appelerServeur<ReservationDuFil[]>(`/api/conversations/${id}/reservations`),
       ])
       if (id !== conversationId.value) return // on a changé de page pendant la lecture
       conversation.value = lue
@@ -123,6 +167,11 @@ async function charger(defiler = false) {
       demandes.value = sesDemandes
       aNoter.value = sesNotes
       choix.value = sesChoix
+      reservations.value = sesReservations
+      // Côté client : la page du prestataire dit s'il peut être réservé (une fois par conversation ouverte)
+      if (lue.cote === 'client' && prestatairePublic.value?.id !== lue.prestataire_id) {
+        prestatairePublic.value = await appelerServeur<PrestatairePublic>(`/api/prestataires/${lue.prestataire_id}`).catch(() => null)
+      }
       if (defiler || lue.messages.length > avant) nextTick(() => basDuFil.value?.scrollIntoView({ block: 'end' }))
       // La liste de gauche, relue après le fil : la conversation ouverte n'y compte plus comme « non lue »
       liste.value = await appelerServeur<ConversationResumee[]>('/api/moi/conversations')
@@ -305,19 +354,16 @@ onBeforeUnmount(() => {
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <template v-if="conversation">
         <div class="flex flex-wrap items-center gap-3">
-          <AppInitiales :nom="conversation.avec" />
-          <div class="mr-auto flex min-w-0 flex-col">
-            <h2>{{ conversation.avec }}</h2>
-            <span v-if="conversation.avec_avis" class="doux petit">
-              {{ texteNote(conversation.avec_note, conversation.avec_avis) }}
-              <RouterLink
-                :to="conversation.cote === 'prestataire' ? `/clients/${conversation.client_id}/avis` : `/prestataires/${conversation.prestataire_id}`"
-                class="lien"
-              >
-                Voir les avis
-              </RouterLink>
-            </span>
-          </div>
+          <!-- 11/12/2026 (demande de Raphael) : la photo et le nom mènent au profil de l'autre personne -->
+          <RouterLink :to="profilDeLAutre" class="mr-auto flex min-w-0 items-center gap-3 rounded-[12px] text-inherit no-underline hover:opacity-80" :title="`Voir le profil de ${conversation.avec}`">
+            <AppInitiales :nom="conversation.avec" />
+            <div class="flex min-w-0 flex-col">
+              <h1 class="flex items-center gap-1" style="font-size: 20px">{{ conversation.avec }}<AppIcone nom="suite" class="size-4 shrink-0 opacity-60" /></h1>
+              <span class="doux petit">
+                <template v-if="conversation.avec_avis">{{ texteNote(conversation.avec_note, conversation.avec_avis) }} · </template>Voir le profil
+              </span>
+            </div>
+          </RouterLink>
           <AppBouton variante="secondaire" petit @click="plusOuvert = !plusOuvert">Plus…</AppBouton>
           <div v-if="plusOuvert" class="btns w-full justify-end">
             <AppBouton variante="secondaire" petit @click="signaler">Signaler…</AppBouton>
@@ -334,11 +380,21 @@ onBeforeUnmount(() => {
 
         <div class="conv" aria-live="polite">
           <template v-for="element in fil" :key="element.cle">
+            <CarteReservation
+              v-if="element.reservation"
+              :reservation="element.reservation"
+              :cote="conversation.cote"
+              :avec="conversation.avec"
+              :fuseau-autre="conversation.fuseau_autre"
+              @change="charger(true)"
+              @autre-prix="proposerAutrePrix"
+            />
             <CarteProposition
-              v-if="element.proposition"
+              v-else-if="element.proposition"
               :proposition="element.proposition"
               :cote="conversation.cote"
               :avec="conversation.avec"
+              :fuseau-autre="conversation.fuseau_autre"
               @change="charger(true)"
             />
             <div v-else-if="element.noter" class="carte flex flex-col gap-2 p-[18px]" :class="element.noter.deja_note ? 'opacity-80' : ''">
@@ -379,7 +435,7 @@ onBeforeUnmount(() => {
               </a>
               <span v-if="element.message.repondu" class="doux petit block">Répondu</span>
               <div v-if="element.message.reponses.length" class="mt-2 flex flex-wrap gap-2">
-                <AppBouton v-for="r in element.message.reponses" :key="r.code" petit variante="secondaire" :occupe="envoiEnCours"
+                <AppBouton v-for="r in element.message.reponses" :key="r.code" class="texte-long" petit variante="secondaire" :occupe="envoiEnCours"
                   @click="envoyer(r.code, element.message!.id)">{{ r.texte }}</AppBouton>
               </div>
               <div v-if="element.message.nombre_photos" class="mt-1.5 flex flex-wrap gap-2">
@@ -408,11 +464,19 @@ onBeforeUnmount(() => {
               </AppBouton>
             </div>
             <div v-if="choixOuverts" class="carte flex flex-wrap gap-2 p-3" role="group" aria-label="Messages tout faits">
-              <AppBouton v-for="c in choix" :key="c.code" petit variante="secondaire" :occupe="envoiEnCours" @click="envoyer(c.code)">{{ c.texte }}</AppBouton>
+              <AppBouton v-for="c in choix" :key="c.code" class="texte-long" petit variante="secondaire" :occupe="envoiEnCours" @click="envoyer(c.code)">{{ c.texte }}</AppBouton>
             </div>
           </div>
           <div v-if="conversation.cote === 'prestataire'">
             <AppBouton variante="accent" @click="fenetreProposition = true">Faire une proposition…</AppBouton>
+          </div>
+          <!-- 11/12/2026 : le client réserve un jour et une heure ici, comme sur la page du prestataire -->
+          <!-- Sans prix de l'heure ou sans horaires : [Proposer un rendez-vous…] (jour, heure et prix au choix) -->
+          <div v-else-if="prestatairePublic" class="flex flex-wrap gap-2">
+            <AppBouton v-if="reservable" variante="accent" @click="fenetreReserver = true"><AppIcone nom="agenda" />Réserver avec {{ prenomPrestataire }}</AppBouton>
+            <AppBouton :variante="reservable ? 'secondaire' : 'accent'" @click="fenetreProposerRdv = true">
+              {{ reservable ? 'Proposer un autre jour ou un autre prix' : 'Proposer un rendez-vous' }}
+            </AppBouton>
           </div>
         </template>
         <p class="doux petit">
@@ -427,8 +491,24 @@ onBeforeUnmount(() => {
       :conversation-id="conversation.id"
       :avec="conversation.avec"
       :demandes="demandesOuvertes"
-      @fermer="fenetreProposition = false"
-      @envoyee="(fenetreProposition = false), charger(true)"
+      @fermer="(fenetreProposition = false), (reponduParAutrePrix = null)"
+      @envoyee="propositionEnvoyee"
+    />
+    <FenetreReserver
+      v-if="conversation?.cote === 'client' && prestatairePublic && reservable"
+      :ouverte="fenetreReserver"
+      :prestataire="prestatairePublic"
+      :prenom="prenomPrestataire"
+      @fermer="fenetreReserver = false"
+      @reservee="reservationFaite"
+    />
+    <FenetreProposerRendezVous
+      v-if="conversation?.cote === 'client' && prestatairePublic"
+      :ouverte="fenetreProposerRdv"
+      :prestataire="prestatairePublic"
+      :prenom="prenomPrestataire"
+      @fermer="fenetreProposerRdv = false"
+      @reservee="reservationFaite"
     />
     <AppFenetre :ouverte="aBloquer" titre="Bloquer cette personne ?" @fermer="aBloquer = false">
       Plus aucun message ne passera, dans les deux sens. Les rendez-vous déjà pris restent.

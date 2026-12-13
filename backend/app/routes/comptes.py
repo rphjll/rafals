@@ -12,7 +12,7 @@ from app import config, reglages
 from app.modeles.comptes import Compte
 from app.routes.dependances import Base, CompteConnecte, CookieAppareil, CookieSession, maintenant
 from app.services import comptes as service
-from app.services import droits, suspensions
+from app.services import droits, fuseaux, suspensions
 from app.services.prestataires import profil_de
 
 routeur = APIRouter(prefix="/api")
@@ -56,12 +56,20 @@ class CompteVisible(BaseModel):
     est_administrateur: bool
     accord_parental_necessaire: bool
     peut_reserver_ou_publier: bool
+    # Mineur dont l'accord des parents n'est pas encore donné : bandeau en haut de chaque page (11/12/2026)
+    accord_parental_attendu: bool
+    # Moins de 15 ans sans cet accord : le compte peut seulement regarder
+    en_attente_des_parents: bool
+    # Moins de 16 ans : le jour de ses 16 ans, avant lequel « Proposer mes services » est refusé (11/12/2026) ; sinon null
+    proposer_possible_le: date | None
     prestataire_id: int | None  # rempli quand la personne propose ses services (lot 2.3)
     double_authentification: bool  # code par e-mail sur un appareil nouveau (lot 19.8, « Paramètres »)
     email_secours: str | None  # adresse de secours confirmée (lot 19.9)
     photo_id: int | None  # photo de profil d'un prestataire, montrée dans l'en-tête à la place de l'initiale (08/12/2026)
     # Compte suspendu (lot 19.13) : le message à afficher en haut de chaque page ; vide = compte normal
     suspension: str | None
+    # Lot 18.5 : mon heure (ex. {"code": "Indian/Reunion", "nom": "La Réunion"}) ; les écrans affichent tout à cette heure
+    fuseau: dict
 
     @classmethod
     def depuis(cls, db: Session, compte: Compte, moment: datetime) -> "CompteVisible":
@@ -77,11 +85,16 @@ class CompteVisible(BaseModel):
             est_administrateur=bool(compte.est_administrateur),
             accord_parental_necessaire=droits.accord_parental_necessaire(compte, moment),
             peut_reserver_ou_publier=droits.peut_reserver_ou_publier(db, compte, moment),
+            accord_parental_attendu=droits.accord_parental_necessaire(compte, moment)
+            and not droits.accord_parental_accepte(db, compte),
+            en_attente_des_parents=droits.en_attente_des_parents(db, compte, moment),
+            proposer_possible_le=droits.proposer_possible_le(compte, moment),
             prestataire_id=prestataire.id if prestataire else None,
             double_authentification=compte.double_authentification,
             email_secours=compte.email_secours,
             photo_id=prestataire.photo_id if prestataire else None,
             suspension=suspensions.message_si_suspendu(compte),
+            fuseau=fuseaux.visible(fuseaux.du_compte(db, compte)),
         )
 
 
@@ -113,7 +126,7 @@ def inscription(donnees: Inscription, requete: Request, reponse: Response, db: B
 def verification(donnees: Jeton, db: Base) -> Message:
     service.verifier_adresse(db, donnees.jeton, maintenant())
     db.commit()
-    return Message(message="Votre adresse mail est vérifiée.")
+    return Message(message="Votre adresse e-mail est vérifiée.")
 
 
 @routeur.post("/comptes/verification/renvoi")

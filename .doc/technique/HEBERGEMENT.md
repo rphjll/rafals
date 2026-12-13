@@ -37,6 +37,13 @@ Besoin de rafals : **8 Go de mémoire vive** conseillés (4 Go au strict minimum
 4. **Serveur** : « Bare Metal & VPS » → « VPS » → la plus petite offre qui a **8 Go** de mémoire. Choix : localisation **France** (Gravelines, Roubaix ou Strasbourg) ; système **Ubuntu** version LTS la plus récente, **sans** application préinstallée ; paiement **mensuel sans engagement** au début ; pas d'option de sauvegarde payante pour l'instant (rafals fera ses propres copies). **S'arrêter à la page de paiement.**
 5. Le jour où Raphael paie : donner à Claude l'adresse IP du serveur (dans le mail d'OVH) et le message « on met en ligne ». Claude installe Docker, copie rafals, règle `rafals.fr` (dont `*.rafals.fr` pour les sites vitrines) et les 3 lignes Brevo (vérification, DKIM, DMARC) pour que Gmail accepte les mails.
 
+### Où en est la préparation (08/12/2026)
+- **Compte OVH créé** par Raphael. Double authentification : Raphael ne veut pas d'application sur son téléphone → **SMS** (à activer au plus tard avant de payer).
+- **`rafals.fr` disponible** le 08/12/2026, panier fait jusqu'au récapitulatif sans payer : **3 ans = 18,70 € TTC** (1ʳᵉ année offerte), puis 7,79 € HT/an dès décembre 2029. Gardés car gratuits : DNSSEC et 1 boîte mail Zimbra Starter (pour `contact@rafals.fr`). Refusés : hébergement web, DNS Anycast, comptes mail payants. Le panier ne réserve pas le nom.
+- `.fr` couvre aussi l'outre-mer ; les communes 971 à 978 sont déjà dans la base. Pour le monde entier plus tard : un nom par pays ou un nom général (`rafals.app`…), même serveur.
+- **Serveur choisi : VPS-2** (4 vCores, 8 Go, 75 Go, sauvegarde quotidienne offerte) : ≈ 8,99 € HT/mois sans engagement, 7,21 € HT/mois avec 12 mois. Conseil : **sans engagement** au début ; **Ubuntu 26.04**, onglet « Distribution uniquement ». VPS-1 (4 Go, 40 Go) écartée : trop juste avec l'IA des avis.
+- ⚠️ Le 08/12/2026, **aucune VPS-2 disponible en Europe** (seulement Singapour et Sydney, refusés : lenteur et données hors UE). Le jour de la mise en ligne : revérifier ; sinon VPS-3 en France, ou attendre, ou Contabo en attendant.
+
 ## Pouvoir changer d'hébergeur (règle de portabilité)
 rafals n'utilise que des briques standards, acceptées par tous les hébergeurs : Docker, PostgreSQL, stockage de fichiers S3. Changer d'hébergeur = louer un autre serveur, y copier les données et les fichiers, faire pointer `rafals.fr` vers la nouvelle adresse. Aucun code à réécrire.
 Interdit donc : tout service propre à OVH (base de données « maison », outils OVH dans le code).

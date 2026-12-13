@@ -1,5 +1,8 @@
 # Mon profil — Interface
 
+> **Changé le 13/12/2026** (Raphael : « tu me remete comme avant […] faut que ca soit les meme regles qu'avant ») 🔎 à vérifier par Raphael. La page est revenue comme avant l'audit du 12/12/2026 : 3 onglets « Photos », « Mon activité », « Mon compte » ; chez un client, [Modifier mes informations] et ses lignes du compte.
+> - Gardé de l'audit : les onglets ont leur texte aussi sur téléphone ; [Ajouter mon SIRET] et [Proposer mes services] ouvrent le formulaire ; « Invitez vos clients » dit que rafals n'est pas encore en ligne.
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : case [+ Ajouter une photo] pendant l'envoi : les 3 points avec « Envoi… ».
 
 > **Changé le 26/11/2026** (demande de Raphael : idée « une page Moi plus légère », « ok fait mtn la 2 ») : le chiffre **« 4 abonnements »** du haut (client et prestataire) se touche et ouvre « Mes abonnements » (`/mes-abonnements`) ; tout le bloc du chiffre est cliquable et se grise au survol. C'est désormais le seul chemin vers cette page (plus de ligne dans « Moi » ni dans la liste sous le prénom). Fichiers : `components/profil/EnteteProfil.vue`, `outils/profil.ts` (`chiffreAbonnements`), `style.css` (`.ig-touche`, `.ig-lien`).
@@ -28,7 +31,7 @@ Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que 
 >
 > **Chaque carte est une ligne** : picto sur une pastille de couleur, titre, petit résumé (ex. « karim@example.com · 06 12 34 56 78 », « Plombier (principal) · Chauffagiste », « Actif : vous apparaissez dans les recherches »), « › ». Un clic la déplie sur place avec exactement le contenu et les boutons d'avant ; un 2ᵉ clic la replie. Le badge d'une carte (ex. « Activé » de « Paiement par carte ») reste visible à droite de la ligne fermée.
 >
-> **Client** (ex. Julie Martin) : ses initiales « JM », 3 chiffres « 5 rendez-vous » (confirmés, passés ou à venir), « 3 avis donnés », « 4 abonnements » ; son nom, son adresse mail ; [Modifier mes informations] (ouvre la ligne « Mes informations ») ; le bloc « Proposer mes services » sur fond dégradé orange-vert (mêmes textes et mêmes bandeaux qu'avant) ; le titre « MON COMPTE » puis les mêmes lignes que l'onglet « Mon compte ».
+> **Client** (ex. Julie Martin) : ses initiales « JM », 3 chiffres « 5 rendez-vous » (confirmés, passés ou à venir), « 3 avis donnés », « 4 abonnements » ; son nom, son adresse e-mail ; [Modifier mes informations] (ouvre la ligne « Mes informations ») ; le bloc « Proposer mes services » sur fond dégradé orange-vert (mêmes textes et mêmes bandeaux qu'avant) ; le titre « MON COMPTE » puis les mêmes lignes que l'onglet « Mon compte ».
 >
 > Décisions prises seul, à confirmer : pas de [Changer ma photo] pour un client (un client n'a pas de photo dans rafals aujourd'hui : ce serait une fonction nouvelle) ; les bulles montrent l'initiale du métier (un métier n'a pas de dessin à lui) ; « Mon profil » n'est plus écrit en titre (c'est le nom, comme sur Instagram).
 
@@ -54,7 +57,7 @@ Demande de Raphael du 07/10/2026, mot pour mot : « on vas fusioner mon compte e
 
 **Client qui n'est pas prestataire** (ex. Julie Martin) :
 1. Titre « Mon profil ».
-2. Carte « Proposer mes services » : la phrase « Vous faites du ménage, du jardinage, de la plomberie… ? Créez votre profil de prestataire. » et le bouton [Proposer mes services], qui déplie le formulaire sur place. Le formulaire est déjà déplié quand on arrive par l'entrée « Proposer mes services » du menu (`/profil?proposer=1`) ou de « Créer mon auto-entreprise » (`/profil?siret=…`). Adresse mail pas vérifiée, ou accord des parents manquant : un bandeau orange à la place du bouton.
+2. Carte « Proposer mes services » : la phrase « Vous faites du ménage, du jardinage, de la plomberie… ? Créez votre profil de prestataire. » et le bouton [Proposer mes services], qui déplie le formulaire sur place. Le formulaire est déjà déplié quand on arrive par l'entrée « Proposer mes services » du menu (`/profil?proposer=1`) ou de « Créer mon auto-entreprise » (`/profil?siret=…`). Adresse e-mail pas vérifiée, ou accord des parents manquant : un bandeau orange à la place du bouton.
 3. Les cartes du compte (les mêmes que ci-dessus).
 
 ## Carte « Sans SIRET : vos limites » (ajoutée le 12/10/2026, lot 11.2)
@@ -93,3 +96,21 @@ Demande de Raphael, mot pour mot : « mon local et mon adress c la meme chose do
 - Changer son adresse e-mail : mot de passe actuel, ancienne adresse prévenue, confirmation à la nouvelle.
 - Prestataire : cases « Afficher mon téléphone » / « Afficher mon e-mail » sur la fiche publique (`RM-PRESTATAIRES.md`, 03/12/2026).
 - Fermer mon compte : refus avec la liste de ce qui reste à régler (`RM-CLIENTS.md`, 03/12/2026).
+
+## « Invitez vos clients » (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Prestataire au profil actif, sous sa fiche : encadré orangé doux « Invitez vos clients » (`components/prestataire/InviterClients.vue`), une phrase, le message tout prêt dans un cadre, puis [Partager] (téléphone), [WhatsApp], [SMS], [E-mail], [Copier le lien] (« Lien copié : collez-le dans un message à vos clients. »). Règle : `RM-PRESTATAIRES.md`, « Inviter ses clients ».
+- L'encadré « Proposer mes services » du client utilise le même composant `AppEncart` (aucun changement visible).
+
+## Moins de 16 ans (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Client de moins de 16 ans, adresse vérifiée : l'encadré « Proposer mes services » montre toujours son bouton (pas l'alerte de l'accord des parents). Un clic affiche, en rouge, à la place du formulaire : « Il faut avoir au moins 16 ans pour proposer vos services sur rafals : vous pourrez le faire à partir du 12/05/2028. La date de naissance d'un compte ne peut pas être changée : si la vôtre est fausse, il faut créer un nouveau compte. »
+- Carte « Accord de tes parents » d'un moins de 16 ans : « … pour prendre un rendez-vous, il faut l'accord signé de tes parents » (sans « ou proposer tes services ») ; acceptée : « Tu peux prendre des rendez-vous. »
+
+## Rappels horaires et prix (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Prestataire avec un métier sans horaires : encadré orangé « Ajoutez vos horaires » : « Sans horaires dans votre agenda, les clients ne vous voient pas dans « Trouver » pour : **Plombier**. » et [Ouvrir mon agenda] (→ « Mon agenda »). Disparaît quand chaque métier a au moins une plage.
+- Métier sans prix de l'heure : petite ligne grise « Pas de prix de l'heure pour Plombier : les clients vous proposent leur prix, vous l'acceptez, le refusez ou proposez le vôtre. »
+- Placés sous la fiche, avant « Invitez vos clients ». Source : `metiers_sans_horaires` dans `GET /api/moi/prestataire`.
+
+## Mes réductions (lot 18.4, 11/12/2026)
+- Section « Mes réductions » sous « Mes métiers » (prestataire) : une ligne par réduction « Coiffeur · −20 % · jusqu'au 31/12 », dessous « 3 réservations sur 20 » (ou « Pas encore commencée »), bouton [Arrêter]. Sans réduction : une phrase d'exemple.
+- [Ajouter une réduction] ouvre une fenêtre : métier (liste), sorte (Pourcentage / Montant), réduction (pour tous les clients, à chaque réservation), « À partir du » (facultatif), « Jusqu'au » (obligatoire), « Nombre de réservations au plus » (facultatif), rappel « C'est vous qui offrez la réduction ». Si le métier a déjà une réduction : « Elle remplacera votre réduction actuelle… ».
+- Composant : `components/prestataire/CarteReductions.vue`.

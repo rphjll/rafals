@@ -14,12 +14,13 @@ import AppChamp from '../ui/AppChamp.vue'
 import AppChoix from '../ui/AppChoix.vue'
 import AppSection from '../ui/AppSection.vue'
 import AppZoneTexte from '../ui/AppZoneTexte.vue'
+import { monFuseau } from '../../outils/dates'
 
 const props = defineProps<{ dossier: DossierCreation; regles: ReglesMetiers }>()
 const emit = defineEmits<{ enregistre: [situation: Situation]; retour: [] }>()
 
 const d = props.dossier
-const aujourdhui = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+const aujourdhui = new Date().toLocaleDateString('sv-SE', { timeZone: monFuseau() })
 const metier = ref<MetierVisible | null>(d.metier_id ? { id: d.metier_id, code: '', nom: d.metier ?? '', categorie: '' } : null)
 const description = ref(d.description ?? '')
 const debut = ref(d.debut_le ?? '')

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Le SEUL bouton de rafals (CONVENTIONS-IHM : un seul composant par élément répété).
-// Variante « verrouille » : reste visible, grisé, avec 🔒 ; un clic affiche la raison dans une bulle.
+// Variante « verrouille » : reste visible, grisé, avec un cadenas ; un clic affiche la raison dans une bulle.
 import { computed, ref } from 'vue'
 import AppChargement from './AppChargement.vue'
+import AppIcone from './AppIcone.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -58,7 +59,7 @@ function clic(evenement: MouseEvent) {
       @click="clic"
       @blur="bulleVisible = false"
     >
-      <span v-if="verrouille" aria-hidden="true">🔒</span>
+      <AppIcone v-if="verrouille" nom="cadenas" class="size-4" />
       <span v-if="occupe" class="invisible inline-flex items-center gap-2"><slot /></span>
       <slot v-else />
       <AppChargement v-if="occupe" taille="petit" couleur-texte class="absolute inset-0" />

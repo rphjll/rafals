@@ -4,7 +4,7 @@ est posé dessus, sinon au centre de la ville de départ du prestataire."""
 
 from sqlalchemy.orm import Session
 
-from tests.test_prestataires import fabrique_prestataire, id_commune, metiers, siret_verifie  # noqa: F401 (fixtures)
+from tests.test_prestataires import fabrique_prestataire, id_commune, metiers, ouvrir_horaires, siret_verifie  # noqa: F401 (fixtures)
 
 # Pessac : « 60 avenue de beutre » (position d'exemple, à environ 2 km du centre de Pessac) ; Lille, à 700 km
 BEUTRE = (44.7953, -0.6567)
@@ -22,6 +22,7 @@ def enregistrer(compte, client, ligne: str, position: tuple[float, float] | None
 def repere(compte, client, metiers) -> tuple[float, float]:  # noqa: F811
     """La position du repère de ce prestataire dans la recherche « Plombier » autour de Pessac (toutes les pages)."""
     moi = compte.client.get("/api/moi/prestataire").json()["id"]
+    ouvrir_horaires(compte, [metiers["Plombier"]])  # sans horaires : absent de « Trouver » (11/12/2026)
     pessac, page = id_commune(client, "33600", "Pessac"), 1
     while True:
         r = client.get("/api/recherche", params={"metier_id": metiers["Plombier"], "commune_id": pessac, "page": page}).json()

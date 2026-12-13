@@ -250,7 +250,8 @@ Réponse de Raphael, mot pour mot : « au lieux d'un bouton suprimer ce metier j
 - [S'abonner] à un prestataire et « Proposer un métier » demandent une adresse mail vérifiée.
 
 
-## Plusieurs établissements (décision de Raphael du 30/11/2026, pas encore construite)
+## Plusieurs établissements (décision de Raphael du 30/11/2026) — CONSTRUIT au lot 19.18 (voir plus bas « Lot 19.18 ») ; le texte ci-dessous est l'histoire de la décision
+- Lot 18.1 (11/12/2026) : couvert par le lot 19.18 : une page publique par agence (avis, horaires, agenda, statistiques), toutes gérées depuis le même compte. Les mentions « pas encore développé » et « MLD à valider » ci-dessous sont dépassées.
 - **DÉCIDÉ ET VALIDÉ** : une entreprise peut avoir **une fiche par établissement**, toutes gérées depuis **un même compte**. Chaque établissement a son propre **profil public, ses avis, ses horaires, ses disponibilités et ses statistiques**.
   - Ex. : « Coiffure Léa Pessac » et « Coiffure Léa Talence », chacune avec sa page, ses avis et son agenda, gérées par le compte de Léa.
 - **PRÉVU MAIS NON DÉVELOPPÉ** : aujourd'hui la base n'autorise **qu'un profil de prestataire par compte** (index unique `prestataire_un_par_compte`) et une seule adresse. Changement de la base : **MLD à valider** par Raphael.
@@ -334,3 +335,11 @@ Raphael : « si elle n'est pas en place c pas normal », puis « A fait exacteme
 - Pourquoi la question est posée tout de suite et pas « à la 1re facture » : depuis le lot 19.6, la facture se fait toute seule à la confirmation du rendez-vous ; il n'y a pas de moment où poser la question avant.
 - Tant qu'une société n'a pas répondu, ses factures portent « TVA non applicable » (comme avant) : c'est pour ça que la question est en haut de « Mon activité ».
 - Code : `services/siret.py` (`forme_de`), `services/prestataires.py` (`noter_forme`, `completer_formes`), `services/demarches.py` (`est_societe`, `exiger_auto_entreprise`, `choisir_tva`), `services/declarations_urssaf.py` ; tests `tests/test_societe.py`.
+
+## Inviter ses clients (demande de Raphael du 11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Gratuit pour tous les prestataires (formules gratuit et prémium). But : remplir rafals au lancement avec les clients que les prestataires ont déjà.
+- Dans « Mon profil », encadré « Invitez vos clients » : un message tout prêt et 5 façons de l'envoyer : [Partager] (téléphone seulement), [WhatsApp], [SMS], [E-mail], [Copier le lien]. C'est le téléphone ou la messagerie du prestataire qui envoie : **rafals n'enregistre rien et n'envoie rien** (pas de liste de clients, pas de numéros gardés).
+- Message : « Bonjour, vous pouvez maintenant réserver vos rendez-vous avec moi sur rafals, et y laisser un avis après : https://rafals.fr/prestataires/12?invitation=1 » puis le prénom du compte. Ex. Léa, coiffeuse, l'envoie à ses 40 clientes.
+- Montré seulement quand le profil est actif (pas en pause, bloqué ou arrêté : la page ne serait pas lisible).
+- Le client qui ouvre le lien (`?invitation=1`) voit en haut de la page : « Léa vous a envoyé sa page : réservez ou posez une question ici. » (+ « Créer un compte est gratuit. » s'il n'est pas connecté).
+- Refusé par Raphael le même jour : « avis de départ » (demander des avis à d'anciens clients à l'inscription).

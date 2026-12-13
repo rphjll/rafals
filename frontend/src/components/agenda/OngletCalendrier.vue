@@ -43,7 +43,7 @@ const props = defineProps<{
   plusieursMetiers: boolean
 }>()
 // apercu : le changement montré tout de suite, avant la réponse du serveur ; maj : ce que le serveur a enregistré
-const emit = defineEmits<{ maj: [agenda: AgendaVisible]; apercu: [agenda: AgendaVisible]; majProfil: [profil: ProfilPrestataire]; semaine: [] }>()
+const emit = defineEmits<{ maj: [agenda: AgendaVisible]; apercu: [agenda: AgendaVisible]; majProfil: [profil: ProfilPrestataire] }>()
 const { afficherMessage } = useMessage()
 
 /** Motif posé par le serveur sur les morceaux d'« horaires d'un jour » (services/agenda.py, MOTIF_HORAIRES_DU_JOUR) */
@@ -263,7 +263,6 @@ const reglagesOuverts = ref(false)
     <div class="cal-barre">
       <AppSegment v-model="nbMois" en-ligne etiquette="Nombre de mois montrés" :options="OPTIONS_MOIS" class="max-lg:hidden!" />
       <div class="btns" style="margin-left: auto">
-        <button type="button" class="btn btn-2 btn-petit" @click="emit('semaine')"><AppIcone nom="agenda" />Semaine type</button>
         <button type="button" class="btn btn-2 btn-petit" @click="reglagesOuverts = true"><AppIcone nom="reglages" />Réglages</button>
       </div>
     </div>
@@ -275,7 +274,7 @@ const reglagesOuverts = ref(false)
       </h2>
       <button type="button" class="btn btn-2 btn-petit" aria-label="Mois suivant" @click="mois = decaler(mois, 1)">{{ nomMois(decaler(mois, 1)) }} ›</button>
     </div>
-    <p class="doux petit">Cliquez sur un jour pour dire quand vous êtes ouvert ce jour-là. Le reste du temps, vous êtes fermé (hachuré en rouge).</p>
+    <p class="doux petit">Choisissez un jour pour changer ses horaires.</p>
 
     <div class="mois-liste" :class="{ 'lg:grid-cols-2': nbMois === 2, deuxMois: nbMois === 2 }">
       <div v-for="(grille, rang) in grilles.slice(0, nbMois)" :key="grille.mois" class="mois" :class="rang === 1 ? 'max-lg:hidden!' : ''">
@@ -288,7 +287,7 @@ const reglagesOuverts = ref(false)
             :key="j.jour"
             type="button"
             class="jcase"
-            :class="{ passe: j.jour < aujourdhui, auj: j.jour === aujourdhui }"
+            :class="{ passe: j.jour < aujourdhui, auj: j.jour === aujourdhui, ouvert: j.ouvertes.length }"
             :disabled="j.jour < aujourdhui"
             :data-jour="j.jour"
             :aria-label="`${jourLisible(j.jour)} : ${etat(j)}${j.rendezVous.length ? `, ${j.rendezVous.length} rendez-vous` : ''}`"
@@ -297,7 +296,7 @@ const reglagesOuverts = ref(false)
             <span class="bandes"><i v-for="(o, n) in j.ouvertes" :key="n" :style="bande(o)" /></span>
             <b>{{ j.numero }}</b>
             <small v-if="j.ouvertes.length && nbMois === 1" class="h">{{ heuresCourtes(j.ouvertes) }}</small>
-            <span v-if="j.rendezVous.length" class="nrdv">{{ j.rendezVous.length }} rdv</span>
+            <span v-if="j.rendezVous.length" class="nrdv">{{ j.rendezVous.length }}<span class="max-md:hidden"> rdv</span></span>
             <span v-if="j.dernier" class="nrdv" style="background: var(--erreur); color: #fff">fin {{ metier.nom }}</span>
           </button>
         </div>
@@ -306,8 +305,8 @@ const reglagesOuverts = ref(false)
 
     <div class="legende">
       <span><i class="lg lg-ouvert" />ouvert</span>
-      <span><i class="lg lg-ferme" />fermé (hachuré sur les heures fermées, de 0 h à gauche à 24 h à droite)</span>
-      <span><span class="nrdv">2 rdv</span>rendez-vous</span>
+      <span><i class="lg lg-ferme" />fermé</span>
+      <span><span class="nrdv">2</span>rendez-vous ce jour-là</span>
       <span><i class="lg lg-auj" />aujourd’hui</span>
       <span v-if="metier.fin_le"><span class="nrdv" style="background: var(--erreur); color: #fff">fin</span>dernier jour avant l'arrêt</span>
     </div>
@@ -332,7 +331,7 @@ const reglagesOuverts = ref(false)
     @fermer="reglagesOuverts = false"
   />
   <AppFenetre :ouverte="conflit !== null" :titre="conflit?.titre ?? ''" @fermer="conflit = null">
-    <div class="bandeau b-att">{{ conflit?.texte }} Annuler : chaque client est prévenu par mail. Garder : les rendez-vous restent.</div>
+    <div class="bandeau b-att">{{ conflit?.texte }} Annuler : chaque client est prévenu par e-mail. Garder : les rendez-vous restent.</div>
     <template #pied>
       <button type="button" class="btn btn-danger" @click="conflit?.refaire('annuler')">{{ conflit?.annuler }}</button>
       <AppBouton variante="secondaire" @click="conflit?.refaire('garder')">{{ conflit?.garder }}</AppBouton>

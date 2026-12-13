@@ -10,6 +10,7 @@ import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppSection from '../ui/AppSection.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 interface PaiementAdministre {
   id: number
@@ -91,9 +92,9 @@ function badge(p: PaiementAdministre): { etat: BadgeEtat; texte: string } {
           </table>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <AppBouton v-if="page > 1" variante="secondaire" @click="aller(page - 1)">← Plus récents</AppBouton>
+          <AppBouton v-if="page > 1" variante="secondaire" @click="aller(page - 1)"><AppIcone nom="retour" />Plus récents</AppBouton>
           <span class="text-[13.5px] text-texte-doux">Page {{ page }} sur {{ pages }} · {{ contenu.total }} paiement{{ contenu.total > 1 ? 's' : '' }}</span>
-          <AppBouton v-if="page < pages" variante="secondaire" @click="aller(page + 1)">Plus anciens →</AppBouton>
+          <AppBouton v-if="page < pages" variante="secondaire" @click="aller(page + 1)">Plus anciens<AppIcone nom="suite" /></AppBouton>
         </div>
         <p class="text-[13.5px] text-texte-doux">Lecture seule : les remboursements et les versements sont automatiques.</p>
       </template>

@@ -1,0 +1,32 @@
+# rafals : ce que les moteurs de recherche peuvent lire (demande de Raphael du 11/12/2026, RM-RECHERCHE.md).
+# Pages publiques : accueil, Trouver, page de chaque prestataire. Les pages privées sont exclues.
+User-agent: *
+Allow: /
+# /api/ reste permis : la page d'un prestataire charge son nom, ses avis et ses photos par là (les données privées
+# demandent un compte connecté, Google n'en a pas).
+Disallow: /profil
+Disallow: /moi
+Disallow: /messages
+Disallow: /notifications
+Disallow: /mon-agenda
+Disallow: /mon-activite
+Disallow: /mon-entreprise
+Disallow: /mes-
+Disallow: /ma-carte-de-visite
+Disallow: /parametres
+Disallow: /devis
+Disallow: /factures
+Disallow: /demandes
+Disallow: /demarches
+Disallow: /clients/
+Disallow: /agences/
+Disallow: /administration
+Disallow: /creer-mon-auto-entreprise
+Disallow: /verifier-adresse
+Disallow: /confirmer-email
+Disallow: /nouveau-mot-de-passe
+Disallow: /mot-de-passe-oublie
+# Catalogue des composants : page de travail pour construire les écrans
+Disallow: /catalogue
+
+Sitemap: https://rafals.fr/api/sitemap.xml

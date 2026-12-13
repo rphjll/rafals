@@ -2,12 +2,12 @@
 // Fenêtre [Réserver] de la fiche d'un prestataire (réservation directe, règles et maquette validées par Raphael le
 // 26/11/2026 : .doc/ihm/maquette-reservation-directe.html ; RM-RENDEZ-VOUS.md § « Réservation directe ») :
 // métier, durée, jour, heure (seulement ses créneaux libres), lieu, paiement, total = prix de l'heure × durée.
-// « ⚡ Immédiat » : [⚡ Réserver] confirme tout de suite ; « Sur demande » : [Envoyer la demande], 24 h pour lui.
+// « Immédiat » : [Réserver] confirme tout de suite ; « Sur demande » : [Envoyer la demande], 24 h pour lui.
 // Par carte : la page de paiement de Stripe s'ouvre ensuite (comme pour une proposition acceptée).
 import AppChargement from '../ui/AppChargement.vue'
 import { computed, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
-import { aParis, jourLisible } from '../../outils/agenda'
+import { aParis, heure, jourLisible } from '../../outils/agenda'
 import { euros } from '../../outils/prix'
 import type { PrestatairePublic } from '../../outils/recherche'
 import { DUREES, type Disponibilites, type Reservee, phraseReservation, texteDuree } from '../../outils/reservations'
@@ -17,9 +17,12 @@ import AppAlerte from '../ui/AppAlerte.vue'
 import AppCase from '../ui/AppCase.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
+import AppIcone from '../ui/AppIcone.vue'
+import AppSegment from '../ui/AppSegment.vue'
 
 const props = defineProps<{ ouverte: boolean; prestataire: PrestatairePublic; prenom: string }>()
-const emit = defineEmits<{ fermer: [] }>()
+// reservee : la réservation est faite (la conversation de « Messages » se recharge, 11/12/2026)
+const emit = defineEmits<{ fermer: []; reservee: [r: Reservee] }>()
 
 const reservables = computed(() => props.prestataire.metiers.filter((m) => m.reservable))
 const metierId = ref<number | null>(null)
@@ -76,7 +79,8 @@ watch([metierId, duree], () => {
 })
 
 const leJour = computed(() => dispo.value?.jours.find((j) => j.jour === jour.value) ?? null)
-// Les heures du jour, rangées en matin / après-midi / soir (jusqu'à 48 créneaux d'un quart d'heure)
+// Les heures du jour, rangées en matin / après-midi / soir (jusqu'à 48 créneaux d'un quart d'heure). On n'en montre qu'un
+// moment à la fois, et d'abord les heures pleines et les demies ; [Plus d'heures] montre le reste (audit du 12/12/2026).
 const moments = computed(() => {
   const groupes: { nom: string; heures: { iso: string; texte: string }[] }[] = [
     { nom: 'Matin', heures: [] }, { nom: 'Après-midi', heures: [] }, { nom: 'Soir', heures: [] },
@@ -84,15 +88,26 @@ const moments = computed(() => {
   for (const iso of leJour.value?.debuts ?? []) {
     const h = aParis(iso).heure
     const n = Number(h.slice(0, 2))
-    groupes[n < 12 ? 0 : n < 18 ? 1 : 2].heures.push({ iso, texte: h.replace(':', ' h ') })
+    groupes[n < 12 ? 0 : n < 18 ? 1 : 2].heures.push({ iso, texte: heure(h) })
   }
   return groupes.filter((g) => g.heures.length)
 })
+const momentChoisi = ref('Matin')
+const toutesLesHeures = ref(false)
+const moment = computed(() => moments.value.find((g) => g.nom === momentChoisi.value) ?? moments.value[0] ?? null)
+const heuresRondes = computed(() => moment.value?.heures.filter((h) => ['00', '30'].includes(aParis(h.iso).heure.slice(3, 5))) ?? [])
+const heuresMontrees = computed(() => {
+  const toutes = moment.value?.heures ?? []
+  if (toutesLesHeures.value || !heuresRondes.value.length) return toutes
+  return toutes.filter((h) => heuresRondes.value.includes(h) || h.iso === debut.value)
+})
+const heuresCachees = computed(() => (moment.value?.heures.length ?? 0) - heuresMontrees.value.length)
+watch([jour, momentChoisi], () => (toutesLesHeures.value = false))
 function jourCourt(j: string) {
   const [nom, numero] = jourLisible(j).split(' ')
   return { nom: nom.slice(0, 3), numero }
 }
-const quand = computed(() => (debut.value ? `${jourLisible(aParis(debut.value).jour)} à ${aParis(debut.value).heure.replace(':', ' h ')}` : ''))
+const quand = computed(() => (debut.value ? `${jourLisible(aParis(debut.value).jour)} à ${heure(aParis(debut.value).heure)}` : ''))
 
 async function reserver() {
   if (!debut.value || metierId.value === null) return
@@ -108,6 +123,7 @@ async function reserver() {
       return
     }
     reservee.value = r
+    emit('reservee', r)
   } catch (e) {
     erreur.value = messageErreur(e) // ex. « Ce créneau n'est plus libre : choisissez-en un autre. »
     if (/plus libre/.test(erreur.value)) charger()
@@ -117,7 +133,7 @@ async function reserver() {
 }
 const limite = computed(() => {
   const r = reservee.value?.reponse_avant
-  return r ? `${jourLisible(aParis(r).jour)} à ${aParis(r).heure.replace(':', ' h ')}` : ''
+  return r ? `${jourLisible(aParis(r).jour)} à ${heure(aParis(r).heure)}` : ''
 })
 </script>
 
@@ -125,9 +141,9 @@ const limite = computed(() => {
   <AppFenetre :ouverte="ouverte" :titre="`Réserver ${prenom}`" large @fermer="emit('fermer')">
     <!-- Après : c'est réservé, ou la demande est partie -->
     <div v-if="reservee" class="flex flex-col gap-3 text-texte">
-      <div v-if="reservee.statut === 'confirme'" class="bandeau b-ok">✓ C’est réservé : {{ quand }} ({{ texteDuree(duree) }}, {{ euros(dispo?.prix_centimes ?? 0) }}).</div>
-      <div v-else class="bandeau resa-attente">Demande envoyée à {{ prenom }}. Il a jusqu’au {{ limite }} pour l’accepter ; l’horaire vous est gardé.</div>
-      <p class="doux petit">Un mail vous le confirme. Retrouvez-le dans « Mes rendez-vous »{{ reservee.statut === 'en_attente' ? ' : vous pouvez annuler la demande à tout moment' : '' }}.</p>
+      <div v-if="reservee.statut === 'confirme'" class="bandeau b-ok">C’est réservé : {{ quand }} ({{ texteDuree(duree) }}, {{ euros(dispo?.prix_centimes ?? 0) }}).</div>
+      <div v-else class="bandeau resa-attente">Demande envoyée à {{ prenom }}. Réponse au plus tard {{ limite }} ; l’horaire vous est gardé.</div>
+      <p class="doux petit">Un e-mail vous le confirme. Retrouvez-le dans « Mon agenda »{{ reservee.statut === 'en_attente' ? ' : vous pouvez annuler la demande à tout moment' : '' }}.</p>
     </div>
 
     <div v-else class="resa flex flex-col gap-4 text-texte">
@@ -159,22 +175,21 @@ const limite = computed(() => {
             type="button"
             :aria-pressed="jour === j.jour"
             :disabled="!j.debuts.length"
-            :title="j.debuts.length ? `${j.debuts.length} créneaux libres` : 'Complet ou fermé'"
+            :title="j.debuts.length ? `${j.debuts.length} heures possibles` : 'Fermé, complet, ou journée finie'"
             @click="jour = j.jour; debut = null"
           >
-            <small>{{ jourCourt(j.jour).nom }}</small><b>{{ jourCourt(j.jour).numero }}</b><small>{{ j.debuts.length ? `${j.debuts.length} libres` : 'complet' }}</small>
+            <small>{{ jourCourt(j.jour).nom }}</small><b>{{ jourCourt(j.jour).numero }}</b><small>{{ j.debuts.length ? 'libre' : 'pas libre' }}</small>
           </button>
         </div>
         <p v-if="dispo && !dispo.jours.some((j) => j.debuts.length)" class="doux petit">Aucun créneau de {{ texteDuree(duree) }} dans les 14 prochains jours : essayez une durée plus courte, ou écrivez à {{ prenom }}.</p>
       </div>
 
       <div v-if="moments.length" class="champ">
-        <span class="resa-titre">Heure <span class="doux petit">(créneaux libres de son agenda, pour {{ texteDuree(duree) }})</span></span>
-        <div v-for="g in moments" :key="g.nom" class="resa-moment">
-          <small class="doux">{{ g.nom }}</small>
-          <div class="chips">
-            <button v-for="h in g.heures" :key="h.iso" type="button" class="chip" :class="{ on: debut === h.iso }" :aria-pressed="debut === h.iso" @click="debut = h.iso">{{ h.texte }}</button>
-          </div>
+        <span class="resa-titre">Heure</span>
+        <AppSegment v-if="moments.length > 1 && moment" class="seg-serre" :model-value="moment.nom" etiquette="Moment de la journée" :options="moments.map((g) => ({ valeur: g.nom, texte: g.nom }))" @update:model-value="(nom) => (momentChoisi = String(nom))" />
+        <div class="chips">
+          <button v-for="h in heuresMontrees" :key="h.iso" type="button" class="chip" :class="{ on: debut === h.iso }" :aria-pressed="debut === h.iso" @click="debut = h.iso">{{ h.texte }}</button>
+          <button v-if="heuresCachees > 0" type="button" class="chip" @click="toutesLesHeures = true">Plus d’heures</button>
         </div>
       </div>
 
@@ -207,18 +222,26 @@ const limite = computed(() => {
         </p>
       </div>
 
-      <div v-if="dispo" class="resa-total">
-        <span>{{ texteDuree(duree) }} × {{ euros(dispo.prix_heure_centimes) }}/h</span>
-        <b>{{ euros(dispo.prix_centimes) }}</b>
-      </div>
       <AppChargement v-if="chargement" texte="Recherche des créneaux libres" />
       <AppCase v-if="prestataire.case_client && !reservee" v-model="risquesAcceptes" :texte="prestataire.case_client" />
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     </div>
 
     <template #pied>
-      <AppBouton v-if="reservee" @click="emit('fermer'); $router.push('/rendez-vous')">Voir mes rendez-vous</AppBouton>
+      <template v-if="reservee">
+        <!-- 11/12/2026 : la réservation est aussi écrite dans la conversation avec le prestataire -->
+        <AppBouton v-if="reservee.conversation_id" @click="emit('fermer'); $router.push(`/messages/${reservee.conversation_id}`)">Voir dans Messages</AppBouton>
+        <AppBouton :variante="reservee.conversation_id ? 'secondaire' : 'principal'" @click="emit('fermer'); $router.push('/rendez-vous')">Voir mes rendez-vous</AppBouton>
+      </template>
       <template v-else>
+        <!-- Le prix reste toujours visible, au-dessus des boutons (audit du 12/12/2026) -->
+        <div v-if="dispo" class="resa-total w-full">
+          <span>{{ quand ? quand.charAt(0).toUpperCase() + quand.slice(1) : 'Choisissez une heure' }}<br /><span class="doux petit">{{ texteDuree(duree) }} à {{ euros(dispo.prix_heure_centimes) }}/h</span> <span v-if="dispo.reduction" class="puce p-ok">{{ dispo.reduction }}</span></span>
+          <span class="text-right">
+            <s v-if="dispo.prix_avant_reduction_centimes" class="doux">{{ euros(dispo.prix_avant_reduction_centimes) }}</s>
+            <b>{{ euros(dispo.prix_centimes) }}</b>
+          </span>
+        </div>
         <AppBouton variante="secondaire" @click="emit('fermer')">Annuler</AppBouton>
         <AppBouton
           :occupe="envoi"
@@ -226,7 +249,7 @@ const limite = computed(() => {
           :raison-verrou="debut ? 'Cochez d’abord la case.' : 'Choisissez d’abord une heure.'"
           @click="reserver"
         >
-          {{ dispo?.immediat ? '⚡ Réserver' : 'Envoyer la demande' }}
+          <AppIcone v-if="dispo?.immediat" nom="eclair" />{{ dispo?.immediat ? 'Réserver' : 'Envoyer la demande' }}
         </AppBouton>
       </template>
     </template>

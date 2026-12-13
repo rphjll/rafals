@@ -70,7 +70,7 @@ async function publier() {
             :aria-checked="note === n"
             :aria-label="`${n} étoile${n > 1 ? 's' : ''}`"
             class="min-h-[42px] px-0.5 text-[30px] leading-none"
-            :class="n <= note ? 'text-accent' : 'text-bord'"
+            :class="n <= note ? 'text-[var(--accent-fort)]' : 'text-[var(--neutre)]'"
             @click="note = n"
           >
             ★

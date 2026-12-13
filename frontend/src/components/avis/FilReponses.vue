@@ -4,7 +4,6 @@
 // chacun modifie ou supprime les siennes. 2 réponses par niveau, puis [Afficher plus].
 // Ex. sous l'avis de Thomas B. : « Karim B. · Prestataire : Bouchon sur la rocade » → « Thomas B. · Client : Merci ».
 import { computed, provide, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
 import { useCompte } from '../../composables/useCompte'
 import { type ReponseAvis, REPONSES_AFFICHEES, enfantsParParent } from '../../outils/avis'
@@ -20,7 +19,6 @@ const props = defineProps<{
   avisOuvert?: boolean
 }>()
 
-const route = useRoute()
 const { compte } = useCompte()
 const liste = ref<ReponseAvis[]>([...props.reponses])
 watch(() => props.reponses, (r) => (liste.value = [...r]))
@@ -69,10 +67,8 @@ async function repondreAlAvis(texte: string) {
       <template v-else-if="contexte.peutEcrire.value">
         <button type="button" :class="CLASSE_LIEN" @click="(ecrire = true), (erreur = '')">Répondre</button>
       </template>
-      <RouterLink v-else-if="!compte" :class="CLASSE_LIEN" :to="`/connexion?retour=${encodeURIComponent(route.fullPath)}`">
-        Connectez-vous pour répondre
-      </RouterLink>
-      <span v-else class="doux petit">Confirmez votre adresse e-mail pour répondre.</span>
+      <!-- Pas connecté : la page le dit une seule fois, sous tous les avis (pas sous chacun) -->
+      <span v-else-if="compte" class="doux petit">Confirmez votre adresse e-mail pour répondre.</span>
     </template>
   </div>
 </template>

@@ -18,6 +18,7 @@ import AppCarte from '../components/ui/AppCarte.vue'
 import AppIcone from '../components/ui/AppIcone.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
 import AppSegment from '../components/ui/AppSegment.vue'
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { useCompte } from '../composables/useCompte'
 import { type AgendaVisible, JOURS, heure } from '../outils/agenda'
 import type { ProfilPrestataire } from '../outils/prestataires'
@@ -65,7 +66,7 @@ const casesCalendrier = computed(() => [
 // Dans le calendrier d'un métier : ses rendez-vous, et ceux des autres métiers s'ils bloquent aussi ce calendrier
 const rendezVousDuCalendrier = computed(() =>
   rendezVous.value.flatMap((r) => {
-    const sien = r.metier // porté par le rendez-vous lui-même 
+    const sien = r.metier // porté par le rendez-vous lui-même
     if (sien.id === metier.value?.id) return [r]
     return agenda.value?.reglages.rendez_vous_bloque_autres_metiers ? [{ ...r, autreMetier: sien.nom }] : []
   }),
@@ -181,6 +182,7 @@ watch(compte, charger)
       <template v-else>
         <div class="tete"><h1>Mon agenda</h1><p>Vos horaires et vos rendez-vous.</p></div>
         <AppOnglets v-model="ongletActif" :onglets="onglets" :compteurs="compteurs" />
+        <AppSquelette v-if="!agenda && !erreur" forme="bloc" :nombre="1" hauteur="420px" />
         <template v-if="agenda && profil && metier">
           <template v-if="ongletActif === 'calendrier'">
             <div class="cal-choix">
@@ -198,7 +200,6 @@ watch(compte, charger)
               @maj="apresChangement"
               @apercu="(a) => (agenda = a)"
               @maj-profil="apresProfil"
-              @semaine="routeur.replace({ query: { onglet: 'semaine' } })"
             />
           </template>
           <OngletRendezVous
@@ -230,7 +231,7 @@ watch(compte, charger)
                 </div>
                 <button type="button" class="btn btn-1" style="margin-top: 8px" @click="changerSemaine = true">Changer les horaires</button>
               </div>
-              <p class="doux petit">Pour changer un seul jour (congés, rendez-vous perso…), cliquez sur ce jour dans l’onglet Calendrier.</p>
+              <p class="doux petit">Pour changer un seul jour (congés, rendez-vous perso…), choisissez ce jour dans l’onglet « Calendrier ».</p>
             </template>
           </template>
         </template>

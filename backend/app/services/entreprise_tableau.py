@@ -26,6 +26,7 @@ from app.services import demarches, messagerie, paiements, propositions
 from app.services import devis as service_devis
 from app.services import factures as service_factures
 from app.services.activite import fin_de_semaine
+from app.services.heures import texte_heure
 
 PARIS = reglages.FUSEAU_AFFICHAGE
 MOIS_COURTS = ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
@@ -176,9 +177,9 @@ def _nom_client(db: Session, client_id: int, noms: dict[int, str]) -> str:
 
 
 def _heure(moment: datetime) -> str:
-    """« 14/12 à 10 h 00 »"""
+    """« 14/12 à 10 h »"""
     local = moment.astimezone(PARIS)
-    return f"{local:%d/%m} à {local.hour} h {local:%M}"
+    return f"{local:%d/%m} à {texte_heure(local.hour, local.minute)}"
 
 
 def calculer(db: Session, prestataire: Prestataire, maintenant: datetime) -> Tableau:

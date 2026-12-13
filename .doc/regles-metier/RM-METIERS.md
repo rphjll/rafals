@@ -74,3 +74,8 @@ Aucune.
 - **Métiers proches** : la séparation stricte des métiers est à réexaminer pour la page publique « Demandes » ; aucune liste d'équivalences n'est décidée (étude et options : `RM-DEMANDES.md`, 03/12/2026, § 5).
 - **« Location de matériel de fête »** : erreur du catalogue à retirer **plus tard** ; **rien n'est supprimé maintenant** (confirmé le 03/12/2026).
 - **Détection du métier par IA** : gardée ; si l'IA n'est pas sûre, elle ne choisit pas au hasard (`RM-IA.md` § 2.3).
+
+## Retrait de « Location matériel de fête / Photobooth » (lot 18.3, 11/12/2026) — FAIT, À VÉRIFIER
+- Raphael : « Fais le 18.3 ». Comptage avant : 0 prestataire, 0 métier secondaire, 0 demande, 0 demande de devis, 0 horaire, 0 ouverture, 0 dossier de création.
+- Le métier (n° 91, code `location-fete`) est **désactivé, pas effacé** (`db/schema_v56.sql`, appliqué à `rafals_db` et `rafals_test_db` ; copie de sécurité `db-sync/avant-schema_v56-metier.sql`). Il n'apparaît plus dans la recherche de métier, le catalogue ni la création de profil.
+- Retiré aussi de `backend/app/donnees/metiers.json` (le chargeur ne le recrée donc pas ; il ne réactive jamais un métier désactivé).

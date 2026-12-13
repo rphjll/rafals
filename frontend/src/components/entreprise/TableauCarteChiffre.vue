@@ -39,7 +39,7 @@ defineProps<{
 .tc-orange { background: var(--teinte-orange); color: var(--teinte-orange-texte); }
 .tc-bleu { background: var(--teinte-bleu); color: var(--teinte-bleu-texte); }
 .tc-violet { background: var(--teinte-violet); color: var(--teinte-violet-texte); }
-.tc-titre { font-size: 14px; font-weight: 600; color: var(--texte-doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-titre { font-size: 14px; font-weight: 600; color: var(--texte-doux); line-height: 1.25; }
 .tc-haut .puce { margin-left: auto; }
 .tc-valeur { font-family: var(--police-titre); font-size: 28px; font-weight: 800; line-height: 1.15; color: var(--texte); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tc-detail { font-size: 14px; color: var(--texte-doux); }

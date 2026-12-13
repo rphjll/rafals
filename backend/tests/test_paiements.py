@@ -305,7 +305,7 @@ def test_mes_paiements_cote_client_et_cote_prestataire(paye, lea_carte, dupont) 
 
 def test_revenu_sans_payer_le_client_annule_sans_prevenir_le_prestataire(lea_carte, dupont, base: Session, mails_envoyes) -> None:
     rdv = reserver(dupont, lea_carte, a(MARDI, 10), mode_paiement="carte").json()
-    deja = len(mails_envoyes)  # (le mail d'inscription de Léa est déjà parti)
+    deja = len(mails_envoyes)  # (l’e-mail d'inscription de Léa est déjà parti)
 
     annule = dupont.client.post(f"/api/moi/rendez-vous/{rdv['id']}/annuler").json()
     traiter(base)

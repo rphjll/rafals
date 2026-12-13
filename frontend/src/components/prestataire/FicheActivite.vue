@@ -8,7 +8,7 @@ import { appelerServeur, messageErreur } from '../../api'
 import { useCompte } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
 import { type ProfilPrestataire, badgeSiret, badgeStatut, siretLisible } from '../../outils/prestataires'
-import { initialesDe } from '../../outils/noms'
+import { couleurDe, initialeDe } from '../../outils/noms'
 import { chiffre, chiffreAbonnements, chiffreNote, chiffreOuTiret, compterAbonnements } from '../../outils/profil'
 import EnteteProfil from '../profil/EnteteProfil.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
@@ -20,6 +20,7 @@ import AppListeLignes from '../ui/AppListeLignes.vue'
 import AppOnglets from '../ui/AppOnglets.vue'
 import AppSection from '../ui/AppSection.vue'
 import CarteMetiers from './CarteMetiers.vue'
+import CarteReductions from './CarteReductions.vue'
 import CarteParticulier from './CarteParticulier.vue'
 import CartePaiementCarte from './CartePaiementCarte.vue'
 import CartePhotosTravail from './CartePhotosTravail.vue'
@@ -90,18 +91,13 @@ const chiffres = computed(() => [
 ])
 
 // ---------- Onglets et bulles des métiers ----------
-const ICONES = {
-  photos: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
-  activite: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',
-  compte: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
-}
 const onglets = computed(() =>
   props.profil.statut === 'arrete'
-    ? [{ id: 'compte', texte: 'Mon compte', icone: ICONES.compte }]
+    ? [{ id: 'compte', texte: 'Mon compte', picto: 'moi' as const }]
     : [
-        { id: 'photos', texte: 'Photos', icone: ICONES.photos },
-        { id: 'activite', texte: 'Mon activité', icone: ICONES.activite },
-        { id: 'compte', texte: 'Mon compte', icone: ICONES.compte },
+        { id: 'photos', texte: 'Photos', picto: 'photo' as const },
+        { id: 'activite', texte: 'Mon activité', picto: 'outils' as const },
+        { id: 'compte', texte: 'Mon compte', picto: 'moi' as const },
       ],
 )
 const onglet = ref('photos')
@@ -143,7 +139,7 @@ const resumes = computed(() => ({
       <EnteteProfil :nom="profil.nom_affiche" :chiffres="chiffres">
         <template #photo>
           <img v-if="profil.a_une_photo" class="ig-photo" :src="`/api/prestataires/${profil.id}/photo?v=${versionPhoto}`" :alt="`Photo de ${profil.nom_affiche}`" />
-          <span v-else class="ig-photo">{{ initialesDe(profil.nom_affiche) }}</span>
+          <span v-else class="ig-photo" :style="{ background: couleurDe(profil.nom_affiche), color: '#fff' }">{{ initialeDe(profil.nom_affiche) }}</span>
         </template>
         <template #badges>
           <AppBadge :etat="badgeStatut(profil.statut).etat">{{ badgeStatut(profil.statut).texte }}</AppBadge>
@@ -186,6 +182,7 @@ const resumes = computed(() => ({
         <CarteParticulier :key="profil.siret_statut" />
         <CartePaiementCarte />
         <CarteMetiers :profil="profil" @maj="(p) => emit('maj', p)" />
+        <CarteReductions :profil="profil" />
         <AppSection titre="Visibilité">
           <p class="text-[14.5px] text-texte-doux">
             Vous apparaissez dans les recherches tant que votre activité est active.

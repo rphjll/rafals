@@ -12,6 +12,7 @@ import FenetreTexte, { type DemandeTexte } from '../FenetreTexte.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
+import { formaterTelephone } from '../../outils/telephone'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppSection from '../ui/AppSection.vue'
 import FenetreAccepterDevis from './FenetreAccepterDevis.vue'
@@ -86,7 +87,7 @@ async function annulerDevis() {
 
     <template v-if="d.devis">
       <TableauDevis :devis="d.devis" :nom-prestataire="d.autre.nom" />
-      <p v-if="d.autre.telephone" class="text-[14px]"><span class="text-texte-doux">Téléphone de {{ d.autre.nom }} :</span> {{ d.autre.telephone }}</p>
+      <p v-if="d.autre.telephone" class="text-[14px]"><span class="text-texte-doux">Téléphone de {{ d.autre.nom }} :</span> {{ formaterTelephone(d.autre.telephone) }}</p>
 
       <div v-if="d.devis.statut === 'envoye'" class="flex flex-wrap gap-2">
         <AppBouton @click="aAccepter = d">Accepter…</AppBouton>

@@ -48,15 +48,15 @@ async function agir(action: () => Promise<string>) {
           :desactive="occupe"
           @update:model-value="(oui) => agir(oui ? activer : couper)"
         />
-        <AppBouton v-else-if="etat === 'pas-branche'" variante="verrouille" petit raison-verrou="Les notifications ne sont pas encore branchées sur rafals : vous recevez les mails en attendant.">
+        <AppBouton v-else-if="etat === 'pas-branche'" variante="verrouille" petit raison-verrou="Les notifications ne sont pas encore branchées sur rafals : vous recevez les e-mails en attendant.">
           Activer
         </AppBouton>
       </div>
       <p v-if="etat === 'refuse'" class="exemple">
-        Ce navigateur a bloqué les notifications de rafals. Pour les autoriser : cliquez sur le cadenas à gauche de l'adresse du site, puis « Notifications » → « Autoriser ».
+        Ce navigateur a bloqué les notifications de rafals. Pour les autoriser : touchez le petit dessin à gauche de l'adresse du site, puis « Notifications », puis « Autoriser ».
       </p>
       <p v-else-if="etat === 'impossible'" class="exemple">
-        Ce navigateur ne sait pas recevoir de notifications. Sur iPhone : installez d'abord rafals (menu du compte → [Installer rafals]), puis ouvrez-le depuis son icône.
+        Ce navigateur ne sait pas recevoir de notifications. Sur iPhone : installez d'abord rafals (dans « Compte », touchez « Installer rafals »), puis ouvrez-le depuis son icône.
       </p>
     </div>
   </component>

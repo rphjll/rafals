@@ -23,7 +23,16 @@ Tout le monde s'inscrit de la même façon. Un compte neuf est un compte **clien
 - Exemple 2 : Julie s'inscrit, clique « Proposer mes services », choisit « Femme de ménage », « Nantes », SIRET 912 345 678 00014 → elle devient prestataire, et peut toujours réserver un plombier comme cliente.
 **Pourquoi :** une seule porte d'entrée, plus simple ; et un client peut devenir prestataire plus tard sans rien recréer.
 
-## Âge minimum : 16 ans, avec l'accord des parents avant 18 ans (décidé le 27/09/2026)
+## Âge : aucun minimum pour le compte, 16 ans pour proposer ses services (décision de Raphael du 11/12/2026, remplace celle du 27/09/2026)
+Raphael, mot pour mot : « il faut avoir 16 ans quand on créé un compte c faux il ne doit pas y avoir ca si il met 14 ans par exemple cb juste il ne pourras pas proposer ses services le bouton proposé mes services sera toujours la mais si il veut le faire il y aura un message comme quoi il est trop jeune le bloquant et l'obligant a recréé un compte si il veut le faire avec plus de 16 ans ».
+- **Créer un compte : aucun âge minimum.** Avant 18 ans, l'accord des parents vérifié reste nécessaire pour réserver ou publier (inchangé).
+- **Proposer ses services : 16 ans ou plus**, même avec l'accord des parents. Le bouton [Proposer mes services] reste visible ; un clic montre : « Il faut avoir au moins 16 ans pour proposer vos services sur rafals : vous pourrez le faire à partir du 12/05/2028. La date de naissance d'un compte ne peut pas être changée : si la vôtre est fausse, il faut créer un nouveau compte. » Le serveur refuse aussi (`droits.exiger_age_prestataire`).
+- **La date de naissance ne se change jamais** (déjà le cas) : quelqu'un qui s'est trompé doit créer un nouveau compte.
+- Décision de Claude : le même compte devient permis **le jour des 16 ans** (l'âge se calcule chaque jour), sans rien recréer. Ex. Emma, née le 12/05/2012, inscrite à 14 ans : refusée le 11/12/2026, permise dès le 12/05/2028 (avec l'accord de ses parents jusqu'à 18 ans).
+- Exemple : Noé, 12 ans, crée un compte, réserve un cours de guitare une fois l'accord de ses parents accepté ; [Proposer mes services] → le message bloquant.
+- ~~⚠️ Point de loi non tranché~~ → **tranché le 11/12/2026** (Raphael : « A »), voir « Accord des parents en ligne » ci-dessous.
+
+### Ancienne règle (27/09/2026), remplacée le 11/12/2026
 On peut créer un compte dès 16 ans. Entre 16 et 18 ans, il faut l'accord écrit des parents, vérifié avant que le compte puisse réserver ou publier. Moins de 16 ans : inscription refusée.
 - Exemple 1 : Lucas, 16 ans, veut proposer du soutien scolaire → il s'inscrit, envoie l'accord signé de ses parents ; tant que l'accord n'est pas vérifié, il ne peut rien publier.
 - Exemple 2 : Emma, 15 ans → inscription refusée.
@@ -54,7 +63,7 @@ On reste connecté 30 jours sur son appareil, sauf si on clique « Se déconnect
 ## Qui peut faire quoi
 | Action | Qui | Condition |
 |---|---|---|
-| Créer un compte | Toute personne | 16 ans ou plus ; accord des parents vérifié avant 18 ans pour réserver ou publier |
+| Créer un compte | Toute personne | Aucun âge minimum (11/12/2026) ; accord des parents vérifié avant 18 ans pour réserver ou publier ; 16 ans pour proposer ses services |
 | Réserver | Titulaire d'un compte | Adresse mail vérifiée |
 | Devenir prestataire (« Proposer mes services ») | Titulaire d'un compte | Adresse mail vérifiée |
 | Nommer ou retirer un administrateur | Administrateur | Jamais retirer le dernier |
@@ -172,3 +181,18 @@ Pistes pour rafals (Claude, **pas des décisions**) : adresse e-mail de secours 
 - Fermeture du compte : l'adresse de secours est effacée. « Télécharger mes données » la contient.
 - Base : `compte.email_secours` (unique), usage `email_secours` de `jeton_mail` (`schema_v40.sql`, structure choisie par Claude ; copie `db-sync/avant-schema_v40.sql`). Réglage `LIEN_EMAIL_SECOURS_DUREE`.
 - Adresses du serveur : `POST /api/moi/email-secours`, `POST /api/moi/email-secours/retirer`, `POST /api/comptes/email-secours`.
+
+## Accord des parents en ligne et pause avant 15 ans (décision de Raphael du 11/12/2026) — CONSTRUIT, À VÉRIFIER
+Raphael, mot pour mot : « A mais comment le parent signe […] une petite barre pour montrer qu'il ne peut rien faire, et un bouton signé […] pour le parent […] une petite autorisation […] et si tout est valide, c'est bon, et il peut faire tout et tout. »
+- **Moins de 15 ans sans accord : le compte peut seulement regarder.** Il ne peut ni ouvrir une conversation, ni envoyer un message, ni s'abonner, ni réserver, ni faire de proposition ou de demande. Raison : loi Informatique et libertés, art. 45 (avant 15 ans, l'accord des parents dès l'inscription). Ex. Noé, 14 ans, crée son compte, cherche un professeur de guitare, mais [Écrire] lui répond : « Tu as moins de 15 ans : il faut d'abord l'accord de tes parents (Mon profil › Accord de tes parents). En attendant, tu peux seulement regarder. »
+- **15 à 17 ans sans accord** : inchangé : il ne peut ni ouvrir de conversation, ni réserver, ni publier ; il peut s'abonner. Proposer ses services : 16 ans et l'accord.
+- **Bandeau sur chaque page** tant que l'accord manque (tout mineur) : « 🔒 Ton compte attend l'accord de tes parents : en attendant, tu peux seulement regarder. » (moins de 15 ans) ou « Pour écrire aux prestataires ou réserver, il faut l'accord de tes parents. » (15-17 ans), avec [Demander l'accord].
+- **Comment le parent signe** (décision de Claude : en ligne, sans fichier ni administrateur, le plus simple pour tout le monde) :
+  1. Le mineur (adresse mail déjà vérifiée) écrit l'adresse de son père, de sa mère ou de son tuteur, ex. sophie.martin@gmail.com, et clique [Envoyer la demande à mon parent]. Refusé : sa propre adresse, une adresse mal écrite.
+  2. Le parent reçoit « rafals : Noé vous demande votre accord », avec un lien valable **7 jours**.
+  3. Le lien ouvre la page « Autorisation parentale », sans compte : qui demande (nom, date de naissance, âge), ce que rafals permet, puis « Votre prénom et votre nom » (ex. Sophie Martin), « Vous êtes : Mère / Père / Tuteur légal », la case « Je suis le parent ou le tuteur légal de Noé et je l'autorise à utiliser rafals. » et [Je donne mon accord] ; ou « Je refuse ».
+  4. Accepté : **aussitôt valable**, Noé peut tout faire (sauf proposer ses services avant 16 ans) ; il reçoit un mail. Refusé : « Ton parent a refusé. » ; il peut renvoyer une demande.
+- Renvoyer le mail ou changer d'adresse : le lien d'avant ne marche plus. Un lien ne sert qu'une fois.
+- Gardé comme preuve : adresse du parent, nom écrit, lien (père, mère, tuteur), date et heure de signature, dans `accord_parental` (`db/schema_v57.sql`) et le journal des actions.
+- Limite connue : rafals ne peut pas être sûr que l'adresse est vraiment celle d'un parent (un enfant pourrait donner une autre de ses adresses). C'est la méthode habituelle des sites ; le dépôt d'un accord en fichier, vérifié par un administrateur, existe toujours côté serveur.
+- Code : `services/accords.py` (`demander_au_parent`, `accord_du_lien`, `signer`), `services/droits.py` (`en_attente_des_parents`, `exiger_accord_avant_15_ans`), `routes/accords.py`, `reglages.AGE_ACCORD_POUR_TOUT` (15) et `ACCORD_LIEN_DUREE` (7 jours). Tests : `tests/test_accord_parents_en_ligne.py`.

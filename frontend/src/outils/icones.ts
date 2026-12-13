@@ -1,6 +1,21 @@
 // Icônes au trait de la grande maquette (.doc/ihm/maquette-site-complet.html), recopiées telles quelles le 10/11/2026.
 // Affichées par components/ui/AppIcone.vue.
 export const ICONES = {
+  // Ajoutées le 12/12/2026 : elles remplacent les emojis (cadenas, éclair, calendrier…) et les dessins trompeurs
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  cadenas: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  eclair: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+  outils: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+  graphique: '<path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/>',
+  pourcent: '<path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
+  idee: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  croix: '<path d="M6 6l12 12M18 6 6 18"/>',
+  plan: '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
+  liste: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  oeil: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  bulle: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  supprimer: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
   accueil: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   trouver: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   messages: '<path d="M4 5h16v11H9l-5 4z"/>',

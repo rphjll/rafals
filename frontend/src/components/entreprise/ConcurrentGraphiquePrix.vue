@@ -82,7 +82,7 @@ svg { display: block; width: 100%; max-width: 520px; height: auto; overflow: vis
 .compte { font-size: 11px; font-weight: 700; fill: var(--texte); text-anchor: middle; font-variant-numeric: tabular-nums; }
 .echelle { font-size: 10px; fill: var(--texte-doux); font-variant-numeric: tabular-nums; }
 .repere line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; }
-.repere text { font-size: 11px; font-weight: 800; fill: var(--accent); text-anchor: middle; }
+.repere text { font-size: 11px; font-weight: 800; fill: var(--accent-texte); text-anchor: middle; }
 .legende-graphique { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--texte-doux); }
 .legende-graphique span { display: inline-flex; align-items: center; gap: 6px; }
 .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }

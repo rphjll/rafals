@@ -62,43 +62,43 @@ function jourDuRendezVous(iso: string): string {
       <p v-if="!paiements.length" class="text-texte-doux">Aucun paiement par carte pour l'instant.</p>
       <template v-else>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
-          <AppChiffre titre="À venir (bloqué chez Stripe)" :valeur="montant(somme(bloques))" :detail="rendezVous(bloques.length)" />
+          <AppChiffre titre="À venir" :valeur="montant(somme(bloques))" :detail="rendezVous(bloques.length)" />
           <AppChiffre
             :titre="`Versé en ${NOMS_MOIS[Number(moisCourant.slice(5)) - 1]}`"
             :valeur="montant(somme(versesCeMois))"
             :detail="rendezVous(versesCeMois.length)"
           />
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[560px] border-collapse text-[14px]">
+        <div>
+          <table class="tableau">
             <thead>
-              <tr class="border-b border-bord text-left text-[13px] text-texte-doux">
-                <th class="px-1.5 py-2 font-semibold">Rendez-vous</th>
-                <th class="px-1.5 py-2 font-semibold">État</th>
-                <th class="px-1.5 py-2 text-right font-semibold">Payé</th>
-                <th class="px-1.5 py-2 text-right font-semibold">Pour rafals</th>
-                <th class="px-1.5 py-2 text-right font-semibold">Frais Stripe</th>
-                <th class="px-1.5 py-2 text-right font-semibold">Pour vous</th>
+              <tr>
+                <th>Rendez-vous</th>
+                <th>État</th>
+                <th class="droite">Payé</th>
+                <th class="droite">Pour rafals</th>
+                <th class="droite">Frais de paiement</th>
+                <th class="droite">Pour vous</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="p in lignes" :key="p.id" class="border-b border-bord">
-                <td class="px-1.5 py-2">
+              <tr v-for="p in lignes" :key="p.id">
+                <td>
                   {{ p.titre }}<br />
                   <span class="text-[13px] text-texte-doux">{{ jourDuRendezVous(p.debut) }} · {{ p.avec }}</span>
                 </td>
-                <td class="px-1.5 py-2"><AppBadge :etat="badgePaiement(p).etat">{{ badgePaiement(p).texte }}</AppBadge></td>
-                <td class="px-1.5 py-2 text-right tabular-nums">{{ montant(p.montant_centimes) }}</td>
-                <td class="px-1.5 py-2 text-right tabular-nums">
+                <td data-nom="État"><AppBadge :etat="badgePaiement(p).etat">{{ badgePaiement(p).texte }}</AppBadge></td>
+                <td class="droite" data-nom="Payé">{{ montant(p.montant_centimes) }}</td>
+                <td class="droite" data-nom="Pour rafals">
                   {{ p.statut === 'rembourse' ? '—' : montant(p.commission_centimes ?? 0) }}
                   <span v-if="p.statut !== 'rembourse' && p.commission_directe_centimes" class="block text-[13px] text-texte-doux">
                     dont {{ montant(p.commission_directe_centimes) }} en direct
                   </span>
                 </td>
-                <td class="px-1.5 py-2 text-right tabular-nums">{{ p.frais_stripe_centimes === null ? '—' : montant(p.frais_stripe_centimes) }}</td>
-                <td class="px-1.5 py-2 text-right font-bold tabular-nums">{{ montant(pourLePrestataire(p)) }}</td>
+                <td class="droite" data-nom="Frais de paiement">{{ p.frais_stripe_centimes === null ? '—' : montant(p.frais_stripe_centimes) }}</td>
+                <td class="droite font-bold" data-nom="Pour vous">{{ montant(pourLePrestataire(p)) }}</td>
               </tr>
-              <tr v-if="!lignes.length"><td colspan="6" class="px-1.5 py-3 text-texte-doux">Aucun paiement ne correspond à « {{ recherche }} ».</td></tr>
+              <tr v-if="!lignes.length"><td colspan="6" class="text-texte-doux">Aucun paiement ne correspond à « {{ recherche }} ».</td></tr>
             </tbody>
           </table>
         </div>

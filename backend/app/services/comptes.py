@@ -17,9 +17,10 @@ from app.modeles.comptes import AppareilReconnu, CodeConnexion, Compte, JetonMai
 from app.services import journal, mails
 from app.services.navigateur import appareil_et_navigateur, type_appareil
 from app.services.erreurs import ErreurRegle
+from app.services.heures import texte_heure
 from app.services.securite import hacher_jeton, hacher_mot_de_passe, mot_de_passe_correct, nouveau_jeton
 
-MESSAGE_IDENTIFIANTS = "Adresse mail ou mot de passe incorrect."
+MESSAGE_IDENTIFIANTS = "Adresse e-mail ou mot de passe incorrect."
 
 
 def normaliser_email(email: str) -> str:
@@ -29,7 +30,7 @@ def normaliser_email(email: str) -> str:
 def heure_affichee(moment: datetime) -> str:
     """Ex. 14 h 15, à l'heure de Paris."""
     local = moment.astimezone(reglages.FUSEAU_AFFICHAGE)
-    return f"{local.hour} h {local.minute:02d}"
+    return texte_heure(local.hour, local.minute)
 
 
 def age_le(date_naissance: date, jour: date) -> int:
@@ -79,18 +80,16 @@ def inscrire(
 ) -> Compte:
     email = normaliser_email(email)
     if not MAIL.match(email) or len(email) > 254:
-        raise ErreurRegle("Cette adresse mail n'est pas valide (ex. marie.dupont@gmail.com).")
+        raise ErreurRegle("Cette adresse e-mail n'est pas valide (ex. marie.dupont@gmail.com).")
     for valeur, libelle in ((prenom, "prénom"), (nom, "nom"), (telephone, "téléphone")):
         if not valeur.strip():
             raise ErreurRegle(f"Le {libelle} est obligatoire.")
     verifier_identite(prenom, nom, telephone)
     if age_le(date_naissance, maintenant.date()) > reglages.AGE_MAXIMUM:
         raise ErreurRegle("Vérifiez votre date de naissance.")
-    if age_le(date_naissance, maintenant.date()) < reglages.AGE_MINIMUM:
-        raise ErreurRegle(f"Il faut avoir au moins {reglages.AGE_MINIMUM} ans pour créer un compte sur rafals.")
     verifier_mot_de_passe_acceptable(mot_de_passe)
     if db.scalar(select(Compte.id).where(Compte.email == email)) is not None:
-        raise ErreurRegle("Un compte existe déjà avec cette adresse mail.", 409)
+        raise ErreurRegle("Un compte existe déjà avec cette adresse e-mail.", 409)
 
     compte = Compte(
         cree_le=maintenant,
@@ -112,12 +111,12 @@ def envoyer_lien_verification(db: Session, compte: Compte, maintenant: datetime)
     clair = _creer_jeton_mail(db, compte, "verification", maintenant, reglages.LIEN_VERIFICATION_DUREE)
     mails.envoyer_mail(
         compte.email,
-        "rafals : vérifiez votre adresse mail",
+        "rafals : vérifiez votre adresse e-mail",
         f"Bonjour {compte.prenom},\n\n"
         "Pour finir votre inscription sur rafals, cliquez sur ce lien :\n"
         f"{config.ADRESSE_SITE}/verifier-adresse?jeton={clair}\n\n"
         f"Ce lien est valable {_duree_lisible(reglages.LIEN_VERIFICATION_DUREE)} et ne sert qu'une fois.\n"
-        "Si vous n'êtes pas à l'origine de cette inscription, ignorez ce mail.",
+        "Si vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail.",
     )
 
 
@@ -372,12 +371,12 @@ def changer_mot_de_passe(db: Session, compte: Compte, *, actuel: str, nouveau: s
 def _adresse_libre(db: Session, email: str, compte: Compte) -> str:
     email = normaliser_email(email)
     if not MAIL.match(email) or len(email) > 254:
-        raise ErreurRegle("Cette adresse mail n'est pas valide (ex. marie.dupont@gmail.com).")
+        raise ErreurRegle("Cette adresse e-mail n'est pas valide (ex. marie.dupont@gmail.com).")
     if email == compte.email:
         raise ErreurRegle("C'est déjà votre adresse.")
     if db.scalar(select(Compte.id).where(
             (Compte.email == email) | ((Compte.email_secours == email) & (Compte.id != compte.id)))) is not None:
-        raise ErreurRegle("Un compte existe déjà avec cette adresse mail.", 409)
+        raise ErreurRegle("Un compte existe déjà avec cette adresse e-mail.", 409)
     return email
 
 
@@ -399,7 +398,7 @@ def demander_changement_email(db: Session, compte: Compte, *, mot_de_passe: str,
         "Pour utiliser cette adresse avec votre compte rafals, cliquez sur ce lien :\n"
         f"{config.ADRESSE_SITE}/confirmer-email?jeton={clair}\n\n"
         f"Ce lien est valable {_duree_lisible(reglages.LIEN_CHANGER_EMAIL_DUREE)} et ne sert qu'une fois.\n"
-        "Si vous n'avez rien demandé, ignorez ce mail.",
+        "Si vous n'avez rien demandé, ignorez cet e-mail.",
     )
     mails.envoyer_mail(
         compte.email,
@@ -444,7 +443,7 @@ def _duree_lisible(duree: timedelta) -> str:
 
 
 def _prevenir_du_blocage(compte: Compte, duree: timedelta) -> None:
-    """Un mail à chaque blocage (décision du 03/12/2026) : si ce n'était pas la personne, elle sait quoi faire."""
+    """Un e-mail à chaque blocage (décision du 03/12/2026) : si ce n'était pas la personne, elle sait quoi faire."""
     mails.envoyer_mail(
         compte.email,
         "rafals : connexion à votre compte bloquée",
@@ -501,7 +500,7 @@ def demander_nouveau_mot_de_passe(db: Session, email: str, maintenant: datetime)
         "Pour choisir un nouveau mot de passe, cliquez sur ce lien :\n"
         f"{config.ADRESSE_SITE}/nouveau-mot-de-passe?jeton={clair}\n\n"
         f"Ce lien est valable {minutes} minutes et ne sert qu'une fois.\n"
-        "Si vous n'avez rien demandé, ignorez ce mail : votre mot de passe ne change pas.",
+        "Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.",
     )
 
 
@@ -550,7 +549,7 @@ def ajouter_email_secours(db: Session, compte: Compte, *, mot_de_passe: str, adr
         "principale), cliquez sur ce lien :\n"
         f"{config.ADRESSE_SITE}/confirmer-email?secours=1&jeton={clair}\n\n"
         f"Ce lien est valable {_duree_lisible(reglages.LIEN_EMAIL_SECOURS_DUREE)} et ne sert qu'une fois.\n"
-        "Si vous n'avez rien demandé, ignorez ce mail.",
+        "Si vous n'avez rien demandé, ignorez cet e-mail.",
     )
     mails.envoyer_mail(
         compte.email,

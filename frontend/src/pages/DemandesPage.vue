@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Onglet « Demandes » (lot 14.2 ; .doc/ihm/RM-DEMANDES-IHM.md), identique à la grande maquette depuis le 10/11/2026 :
 // le titre et [+ Publier une demande], puis 2 sous-onglets.
-// « Près de chez moi » : les demandes des autres, lues par tous, avec [Faire une proposition] ou 🔒 et sa raison.
+// « Toutes les demandes » : les demandes des autres, lues par tous, avec [Faire une proposition] ou 🔒 et sa raison.
 // Prestataire sans aucune demande publiée : pas de sous-onglets (25/11/2026).
 // « Mes demandes » : les miennes, « En cours » puis « Terminées », repliées en une ligne ; un clic ouvre le détail.
 import AppSquelette from '../components/ui/AppSquelette.vue'
 import { computed, onMounted, ref } from 'vue'
+import { versConnexion } from '../composables/useConnexionRequise'
 import AppVide from '../components/ui/AppVide.vue'
 import { appelerServeur, messageErreur } from '../api'
 import CarteDemande from '../components/demandes/CarteDemande.vue'
@@ -18,10 +19,11 @@ import type { DemandeVisible } from '../outils/demandes'
 
 const { compte, chargementFait } = useCompte()
 const onglet = ref('pres')
-const nombreMiennes = ref<number | null>(null)
+const nombreMiennes = ref<number | null>(null) // toutes, même terminées : décide si les sous-onglets sont montrés
+const nombreEnCours = ref(0) // l'onglet ne compte que celles en cours (12/12/2026)
 const onglets = computed(() => [
-  { id: 'pres', texte: 'Près de chez moi' },
-  { id: 'miennes', texte: nombreMiennes.value === null ? 'Mes demandes' : `Mes demandes (${nombreMiennes.value})` },
+  { id: 'pres', texte: 'Toutes les demandes' },
+  { id: 'miennes', texte: nombreEnCours.value ? `Mes demandes (${nombreEnCours.value})` : 'Mes demandes' },
 ])
 
 const toutes = ref<DemandeVisible[] | null>(null)
@@ -48,9 +50,9 @@ const vue = computed(() => (sansOnglets.value ? 'pres' : onglet.value))
     <div class="section-titre" style="align-items: center; flex-wrap: wrap">
       <div class="tete">
         <h1>Demandes</h1>
-        <p>Les besoins publiés près de chez vous. Tout le monde peut les voir.</p>
+        <p>Ce que les clients cherchent en ce moment. Tout le monde peut voir ces demandes.</p>
       </div>
-      <RouterLink class="btn btn-1" :to="compte ? '/demandes/nouvelle' : '/connexion'"><AppIcone nom="plus" />Publier une demande</RouterLink>
+      <RouterLink class="btn btn-1" :to="compte ? '/demandes/nouvelle' : versConnexion('/demandes/nouvelle')"><AppIcone nom="plus" />Publier une demande</RouterLink>
     </div>
     <AppOnglets v-if="!sansOnglets" v-model="onglet" :onglets="onglets" />
 
@@ -60,9 +62,7 @@ const vue = computed(() => (sansOnglets.value ? 'pres' : onglet.value))
         <p class="doux petit">
           <!-- Lot 19.1 : pour un prestataire, la liste est classée pour lui par le serveur (services/classement_demandes.py) -->
           <template v-if="compte?.prestataire_id">
-            {{ autres.length }} demande{{ autres.length > 1 ? 's' : '' }} en ligne, classées pour vous : d'abord vos métiers dans votre zone,
-            puis vos métiers plus loin, puis les métiers proches, puis les autres ; la plus récente d'abord.
-            Vous pouvez faire une proposition à celles de vos métiers, dans votre zone.
+            {{ autres.length }} demande{{ autres.length > 1 ? 's' : '' }} en ligne. D'abord celles de vos métiers, dans votre zone : vous pouvez y répondre.
           </template>
           <template v-else>{{ autres.length }} demande{{ autres.length > 1 ? 's' : '' }} en ligne, de la plus récente à la plus ancienne.</template>
         </p>
@@ -82,14 +82,14 @@ const vue = computed(() => (sansOnglets.value ? 'pres' : onglet.value))
       <template v-if="chargementFait && !compte">
         <div class="carte vide">
           <h3>Connectez-vous pour voir vos demandes</h3>
-          <RouterLink class="btn btn-1" to="/connexion" style="margin-top: 14px">Se connecter</RouterLink>
+          <RouterLink class="btn btn-1" :to="versConnexion('/demandes')" style="margin-top: 14px">Se connecter</RouterLink>
         </div>
       </template>
       <p v-else class="doux petit">Ce que vous avez publié, et les réponses des prestataires.</p>
     </template>
     <!-- Toujours chargée (même cachée) pour que le nombre de l'onglet soit juste -->
     <div v-if="compte" v-show="vue === 'miennes'" class="contents">
-      <ListeMesDemandes @nombre="(n) => (nombreMiennes = n)" />
+      <ListeMesDemandes @nombre="(n, enCours) => ((nombreMiennes = n), (nombreEnCours = enCours))" />
     </div>
   </div>
 </template>

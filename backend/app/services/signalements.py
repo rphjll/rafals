@@ -4,7 +4,7 @@ prévenir). Celui qui signale n'est jamais nommé au prestataire. Un signalement
 
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select, union_all
 from sqlalchemy.orm import Session
 
 from app import reglages
@@ -13,10 +13,51 @@ from app.modeles.demandes import Demande
 from app.modeles.messagerie import Conversation
 from app.modeles.prestataires import Prestataire
 from app.modeles.signalements import Signalement
-from app.services import boite_notifications, journal, mails, prestataires
+from app.services import boite_notifications, journal, mails, prestataires, suspensions
 from app.services.erreurs import ErreurRegle
 
-ACTIONS = ("classer", "bloquer_prestataire", "prevenir", "cacher_demande")
+ACTIONS = ("classer", "bloquer_prestataire", "prevenir", "cacher_demande", "suspendre_compte")
+
+
+# ---------- Lot 18.2 : le compte visé, et l'alerte à 5 personnes différentes ----------
+
+
+def compte_vise(db: Session, signalement: Signalement) -> int:
+    """Le compte de la personne signalée : le prestataire visé, sinon le client de la conversation ou de la demande."""
+    if signalement.prestataire_id is not None:
+        return db.get_one(Prestataire, signalement.prestataire_id).compte_id
+    if signalement.conversation_id is not None:
+        return db.get_one(Conversation, signalement.conversation_id).client_id
+    return db.get_one(Demande, signalement.demande_id).client_id
+
+
+def signale_par(db: Session, compte_id: int) -> int:
+    """Combien de personnes différentes ont signalé ce compte (profil, conversation ou demande), sans les signalements
+    classés « Rien à faire ». Plusieurs signalements d'une même personne comptent pour un (RM-ADMINISTRATION.md).
+    Ex. Paul signalé 3 fois par Karim et 1 fois par Léa → 2."""
+    pas_classe = Signalement.statut != "classe"
+    vises = union_all(
+        select(Signalement.auteur_id.label("auteur"), Prestataire.compte_id.label("vise"))
+        .join(Prestataire, Prestataire.id == Signalement.prestataire_id).where(pas_classe),
+        select(Signalement.auteur_id, Conversation.client_id).join(Conversation, Conversation.id == Signalement.conversation_id)
+        .where(pas_classe, Signalement.prestataire_id.is_(None)),
+        select(Signalement.auteur_id, Demande.client_id).join(Demande, Demande.id == Signalement.demande_id)
+        .where(pas_classe, Signalement.prestataire_id.is_(None)),
+    ).subquery()
+    return db.scalar(select(func.count(func.distinct(vises.c.auteur))).where(vises.c.vise == compte_id)) or 0
+
+
+def alerter_si_seuil(db: Session, signalement: Signalement, maintenant: datetime) -> None:
+    """Au 5ᵉ signaleur différent, chaque administrateur reçoit une notification et un e-mail ; il décide (rien n'est
+    suspendu tout seul). Ex. « Paul Durand a été signalé par 5 personnes différentes »."""
+    vise = db.get_one(Compte, compte_vise(db, signalement))
+    if signale_par(db, vise.id) != reglages.SIGNALEMENTS_ALERTE:
+        return
+    texte = (f"{vise.prenom} {vise.nom} a été signalé par {reglages.SIGNALEMENTS_ALERTE} personnes différentes. "
+             "Regardez dans Administration › Signalements, puis décidez (rien à faire, prévenir, suspendre).")
+    for admin in db.scalars(select(Compte).where(Compte.est_administrateur, Compte.ferme_le.is_(None))):
+        boite_notifications.ajouter(db, admin.id, "Compte signalé plusieurs fois", texte, "/administration?onglet=signalements", maintenant)
+        mails.envoyer_mail(admin.email, "rafals : un compte a été signalé plusieurs fois", texte)
 
 
 def signaler(db: Session, auteur: Compte, *, prestataire_id: int | None, motif: str, maintenant: datetime) -> Signalement:
@@ -41,6 +82,7 @@ def signaler(db: Session, auteur: Compte, *, prestataire_id: int | None, motif: 
     db.flush()
     journal.noter(db, auteur_id=auteur.id, action="signaler", table_cible="signalement", ligne_id=signalement.id,
                   apres={"prestataire_id": prestataire.id}, maintenant=maintenant)
+    alerter_si_seuil(db, signalement, maintenant)
     return signalement
 
 
@@ -65,6 +107,7 @@ def signaler_demande(db: Session, auteur: Compte, demande_id: int, motif: str, m
     db.flush()
     journal.noter(db, auteur_id=auteur.id, action="signaler", table_cible="signalement", ligne_id=signalement.id,
                   apres={"demande_id": demande.id}, maintenant=maintenant)
+    alerter_si_seuil(db, signalement, maintenant)
     return signalement
 
 
@@ -115,8 +158,11 @@ def traiter(db: Session, administrateur: Compte, signalement_id: int, *, action:
         boite_notifications.ajouter(db, vise, "Avertissement de l'administrateur",  # lot 19.3
                                     f"Une de vos conversations a été signalée. Message de l'administrateur : « {decision} ».",
                                     None, maintenant)
+    elif action == "suspendre_compte":
+        # Lot 18.2 : suspendre la personne visée, client ou prestataire (mêmes effets que « Comptes › Suspendre… »)
+        suspensions.suspendre_par_administrateur(db, administrateur, compte_vise(db, signalement), decision, maintenant)
     elif prestataire is None:
-        raise ErreurRegle("Ce signalement vise un client : classez-le ou prévenez-le.")
+        raise ErreurRegle("Ce signalement vise un client : classez-le, prévenez-le ou suspendez son compte.")
     else:
         if len(decision) < 5:
             raise ErreurRegle("Écrivez le motif : il est envoyé au prestataire (ex. « Photos volées »).")

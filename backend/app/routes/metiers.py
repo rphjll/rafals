@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.modeles.comptes import Compte
 from app.modeles.metiers import CategorieMetier, Metier, PropositionMetier
 from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
+from app.services import devine_metier
 from app.services import metiers as service
 from app.services import particuliers
 from app.services.erreurs import ErreurRegle
@@ -84,6 +85,32 @@ def complet(metier: Metier) -> MetierComplet:
 @routeur.get("/metiers/recherche")
 def recherche(q: str, db: Base) -> list[MetierVisible]:
     return [MetierVisible(id=m.id, code=m.code, nom=m.nom, categorie=c.nom) for m, c in service.rechercher(db, q)]
+
+
+class MetierCourtDevine(BaseModel):
+    id: int
+    nom: str
+    code: str
+
+
+class MetierDevine(BaseModel):
+    """« Publier une demande » (lot 12.1) : le métier trouvé par l'IA, ou jusqu'à 3 métiers proposés."""
+
+    trouve: MetierCourtDevine | None
+    propositions: list[MetierCourtDevine]
+
+
+@routeur.get("/metiers/deviner")
+def deviner_metier(texte: str, db: Base) -> MetierDevine:
+    """Ex. ?texte=l'eau ne descend plus dans la douche → trouvé : Plombier. IA en panne : rien, jamais d'erreur."""
+    resultat = devine_metier.deviner(db, texte)
+
+    def court(metier_id: int) -> MetierCourtDevine:
+        metier = db.get_one(Metier, metier_id)
+        return MetierCourtDevine(id=metier.id, nom=metier.nom, code=metier.code)
+
+    return MetierDevine(trouve=court(resultat.metier_id) if resultat.metier_id else None,
+                        propositions=[court(i) for i in resultat.propositions])
 
 
 @routeur.get("/metiers/dossiers")

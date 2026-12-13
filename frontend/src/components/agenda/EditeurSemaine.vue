@@ -6,7 +6,7 @@
 import { ref, watch } from 'vue'
 import { ErreurServeur, appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
-import { type AgendaVisible, JOURS } from '../../outils/agenda'
+import { type AgendaVisible, JOURS, minutesLisibles } from '../../outils/agenda'
 import AppAlerte from '../ui/AppAlerte.vue'
 
 type Plage = { debut: string; fin: string }
@@ -33,7 +33,7 @@ watch(
 const quarts = (depuis: number, jusqua: number) =>
   Array.from({ length: (jusqua - depuis) / 15 + 1 }, (_, n) => {
     const m = depuis + n * 15
-    return { valeur: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, texte: `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
+    return { valeur: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, texte: minutesLisibles(m) }
   })
 const DEBUTS = quarts(0, 1425)
 const FINS = quarts(15, 1425) // le serveur n'accepte pas 24 h 00 : la dernière fin est 23 h 45
@@ -87,7 +87,7 @@ async function enregistrer(rendezVous: 'annuler' | 'garder' | null = null) {
   <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
   <div v-if="conflit" class="bandeau b-att">
     <b>{{ conflit }}</b>
-    <span>Annuler : chaque client est prévenu par mail. Garder : les rendez-vous restent.</span>
+    <span>Annuler : chaque client est prévenu par e-mail. Garder : les rendez-vous restent.</span>
     <div class="btns">
       <button type="button" class="btn btn-danger btn-petit" @click="enregistrer('annuler')">Annuler ces rendez-vous et enregistrer</button>
       <button type="button" class="btn btn-2 btn-petit" @click="enregistrer('garder')">Les garder et enregistrer</button>

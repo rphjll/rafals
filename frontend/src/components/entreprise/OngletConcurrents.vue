@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // « Mon entreprise › Concurrents » (lot 20.5) : pour chacun de ses métiers, les autres prestataires rafals de la zone
-// (prix, note, ⚡), calculés à la demande. Seulement ce qu'un visiteur voit déjà dans « Trouver ».
+// (prix, note, réservation immédiate), calculés à la demande. Seulement ce qu'un visiteur voit déjà dans « Trouver ».
 // Rayon : 10, 20 (au départ) ou 50 km autour de sa ville. Règles : .doc/regles-metier/RM-ENTREPRISE-CONCURRENTS.md
 import AppChargement from '../ui/AppChargement.vue'
 import { ref, watch } from 'vue'
@@ -66,7 +66,7 @@ watch(rayon, charger, { immediate: true })
         />
       </div>
       <p class="doux petit">
-        Calculé à l'instant avec les prestataires visibles sur rafals, de centre de ville à centre de ville. Sous {{ donnees.seuil }} prix
+        Calculé à l'instant avec les prestataires visibles sur rafals, depuis {{ donnees.ville }}. Sous {{ donnees.seuil }} prix
         (ou {{ donnees.seuil }} notes), aucun chiffre n'est montré, pour ne jamais dévoiler une seule personne.
       </p>
     </template>

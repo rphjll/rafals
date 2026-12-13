@@ -27,7 +27,11 @@ interface SignalementAdministre {
   prestataire_statut: string
   motif: string
   deja_signale: number
+  /** Lot 18.2 : personnes différentes qui ont signalé ce compte (alerte à 5) */
+  signale_par: number
+  vise_suspendu: boolean
 }
+const SEUIL_ALERTE = 5
 
 const emit = defineEmits<{ maj: [] }>()
 const routeur = useRouter()
@@ -68,6 +72,13 @@ const cacherDemande = (s: SignalementAdministre): DemandeTexte => ({
   etiquette: 'Motif', aide: 'ex. « Demande contraire à la loi »', chemin: `/api/admin/signalements/${s.id}`, cle: 'decision',
   fixes: { action: 'cacher_demande' }, bouton: 'Cacher la demande', danger: true, reussite: 'Demande cachée.',
 })
+// Lot 18.2 : suspendre la personne visée (client ou prestataire), comme « Comptes › Suspendre… »
+const suspendre = (s: SignalementAdministre): DemandeTexte => ({
+  titre: `Suspendre le compte de ${s.prestataire.replace(' (client)', '')} ?`,
+  explication: 'Il ne peut plus rien faire sur rafals jusqu’à ce que vous leviez la suspension ; ses rendez-vous à venir sont annulés. Le motif lui est envoyé, jamais le nom de ceux qui ont signalé.',
+  etiquette: 'Motif', aide: 'ex. « Messages insultants envers plusieurs prestataires »', chemin: `/api/admin/signalements/${s.id}`, cle: 'decision',
+  fixes: { action: 'suspendre_compte' }, bouton: 'Suspendre', danger: true, reussite: 'Compte suspendu.',
+})
 const ETATS: Record<string, string> = { actif: 'actif', en_pause: 'en pause', bloque: 'bloqué', arrete: 'arrêté' }
 </script>
 
@@ -82,6 +93,13 @@ const ETATS: Record<string, string> = { actif: 'actif', en_pause: 'en pause', bl
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-[14px]">
         <dt class="text-texte-doux">Signalé par</dt>
         <dd>{{ s.auteur }}, le {{ formaterDateHeure(s.cree_le) }}</dd>
+        <dt class="text-texte-doux">Signalé en tout</dt>
+        <dd>
+          <AppBadge :etat="s.signale_par >= SEUIL_ALERTE ? 'erreur' : 'neutre'">
+            par {{ s.signale_par }} personne{{ s.signale_par > 1 ? 's' : '' }} différente{{ s.signale_par > 1 ? 's' : '' }}
+          </AppBadge>
+          <span v-if="s.vise_suspendu" class="ml-2 text-texte-doux">compte déjà suspendu</span>
+        </dd>
         <dt class="text-texte-doux">Prestataire</dt>
         <dd class="flex flex-wrap items-center gap-2">
           {{ ETATS[s.prestataire_statut] ?? s.prestataire_statut }}<template v-if="s.deja_signale"> · déjà signalé {{ s.deja_signale }} fois</template>
@@ -99,6 +117,7 @@ const ETATS: Record<string, string> = { actif: 'actif', en_pause: 'en pause', bl
         <AppBouton v-else-if="s.prestataire_id && s.prestataire_statut !== 'bloque' && s.prestataire_statut !== 'arrete'" variante="danger" @click="aDecider = bloquer(s)">
           Bloquer le prestataire…
         </AppBouton>
+        <AppBouton v-if="!s.vise_suspendu" variante="danger" @click="aDecider = suspendre(s)">Suspendre le compte…</AppBouton>
       </div>
     </AppSection>
     <FenetreConversationSignalee :conversation-id="aLire" @fermer="aLire = null" />

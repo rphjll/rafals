@@ -10,6 +10,7 @@ from app.modeles.prestataires import Prestataire
 from app.routes.dependances import Base, CompteConnecte, maintenant
 from app.routes.prestataires import mon_profil_ou_404
 from app.services import agenda as service
+from app.services import reglages_metier
 from app.services.erreurs import ErreurRegle
 
 routeur = APIRouter(prefix="/api")
@@ -177,6 +178,24 @@ def reglages(donnees: Reglages, db: Base, compte: CompteConnecte) -> AgendaVisib
 
 
 # ---------- Horaires libres d'un de ses calendriers (pour le prestataire) ----------
+
+
+class ReglagesConseilles(BaseModel):
+    """Les 5 réglages conseillés pour le métier principal (services/reglages_metier.py)."""
+
+    metier: str
+    pas_minutes: int
+    pause_minutes: int
+    delai_min_minutes: int
+    delai_max_mois: int
+    annulation_delai_heures: int
+
+
+@routeur.get("/moi/agenda/reglages-conseilles")
+def reglages_conseilles(db: Base, compte: CompteConnecte) -> ReglagesConseilles:
+    prestataire = mon_profil_ou_404(db, compte)
+    nom, conseil = reglages_metier.conseil_du_metier(db, prestataire.metier_principal_id)
+    return ReglagesConseilles(metier=nom, **reglages_metier.en_dict(conseil))
 
 
 @routeur.get("/moi/agenda/horaires")

@@ -1,5 +1,9 @@
 # Demandes — Interface (carte d'une demande, « Mes demandes », « Demandes près de chez moi »)
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Sous-onglets : **« Toutes les demandes »** (avant : « Près de chez moi », alors que la liste montre tout) et **« Mes demandes (2) »**, qui ne compte que celles en cours.
+> - Sous le titre : « Ce que les clients cherchent en ce moment. Tout le monde peut voir ces demandes. » ; prestataire : « 4 demandes en ligne. D'abord celles de vos métiers, dans votre zone : vous pouvez y répondre. »
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : pendant le chargement des demandes en ligne, 3 cartes grises qui brillent (avant : rien).
 
 > **Changé le 26/11/2026 (lots 16.1 et 16.2)** :
@@ -90,3 +94,8 @@ Sur la carte d'une demande, pour un prestataire (jamais sur sa propre demande) :
 - Visible : métier, titre, description, ville, date souhaitée, budget. Jamais : nom complet, adresse précise, téléphone, e-mail.
 - [Répondre] seulement pour un prestataire connecté ; plus de limite de 10 réponses décidée.
 - Répondre ne peut plus ouvrir une conversation libre (`RM-MESSAGERIE.md`, 03/12/2026) : forme de la réponse À ÉTUDIER.
+
+## « C'est peut-être : » (lot 12.2, 11/12/2026)
+- Sous « De quoi avez-vous besoin ? », quand les mots-clés n'ont rien trouvé : « Je cherche le bon métier… » (0,7 s après la dernière frappe), puis soit « ✓ Métier trouvé : … · [Changer] », soit « C'est peut-être : » suivi de 1 à 3 pastilles (`chip`) et du lien [Autre métier], soit « Nous n'avons pas reconnu le métier. [Choisir le métier] ».
+- Un clic sur une pastille choisit ce métier (il n'est plus remplacé ensuite, comme après [Changer]).
+- Composant : `components/demandes/CartePublierDemande.vue`.

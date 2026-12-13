@@ -3,6 +3,7 @@
 // Une case verrouillée reste visible avec 🔒 ; un clic affiche la raison dessous (CONVENTIONS-IHM).
 // Le slot « avant » ajoute un petit dessin au-dessus du texte de chaque case.
 import { ref, useId } from 'vue'
+import AppIcone from './AppIcone.vue'
 
 defineProps<{
   etiquette: string
@@ -44,7 +45,7 @@ function choisir(option: { valeur: V; raisonVerrou?: string }) {
       >
         <!-- Slot facultatif « avant » : un petit dessin au-dessus du texte (ex. aperçu d'un thème dans « Paramètres ») -->
         <slot name="avant" :option="option" />
-        <span v-if="option.raisonVerrou" aria-hidden="true">🔒 </span>{{ option.texte }}
+        <AppIcone v-if="option.raisonVerrou" nom="cadenas" class="mr-1.5 inline size-4 align-[-2px]" />{{ option.texte }}
         <small v-if="option.detail" class="block text-[12.5px] font-normal text-texte-doux">{{ option.detail }}</small>
       </button>
     </div>

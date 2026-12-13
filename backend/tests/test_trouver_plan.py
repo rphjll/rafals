@@ -6,7 +6,7 @@ import math
 
 from sqlalchemy.orm import Session
 
-from tests.test_prestataires import devenir, fabrique_prestataire, id_commune, id_metier, metiers, siret_verifie  # noqa: F401 (fixtures)
+from tests.test_prestataires import devenir, fabrique_prestataire, id_commune, id_metier, metiers, ouvrir_horaires, siret_verifie  # noqa: F401 (fixtures)
 
 BEUTRE = (44.80073, -0.674792)  # 60 avenue de Beutre, Pessac
 
@@ -26,11 +26,14 @@ def particulier(fabrique_compte, client):
     return compte
 
 
-def installer(compte, client) -> int:
+def installer(compte, client, horaires: bool = True) -> int:
     reponse = compte.client.post("/api/moi/adresse", json={"ligne": "60 avenue de beutre", "commune_id": id_commune(client, "33600", "Pessac"),
                                                            "code_postal": "33600", "latitude": BEUTRE[0], "longitude": BEUTRE[1]})
     assert reponse.status_code == 200, reponse.text
-    return compte.client.get("/api/moi/prestataire").json()["id"]
+    profil = compte.client.get("/api/moi/prestataire").json()
+    if horaires:
+        ouvrir_horaires(compte, [profil["metier_principal"]["id"]])  # sans horaires : absent de « Trouver » (11/12/2026)
+    return profil["id"]
 
 
 def carte(client, prestataire_id: int) -> dict:
@@ -65,15 +68,14 @@ def test_professionnel_sur_son_adresse(fabrique_prestataire, client, base: Sessi
 
 
 def test_disponibilite_lue_dans_le_calendrier(fabrique_compte, client) -> None:
+    # Décision de Raphael du 11/12/2026 : sans horaires dans l'agenda, Emma n'est plus sur le plan ; avec, « dispo »
     sans = particulier(fabrique_compte, client)
-    sans_id = installer(sans, client)
+    sans_id = installer(sans, client, horaires=False)
     avec = particulier(fabrique_compte, client)
     avec_id = installer(avec, client)
-    semaine = avec.client.post("/api/moi/agenda/semaine", json={
-        "plages": [{"jour_semaine": j, "debut": "08:00", "fin": "20:00"} for j in range(1, 8)]})
-    assert semaine.status_code == 200, semaine.text
 
-    assert carte(client, sans_id)["dispo_semaine"] is False and carte(client, sans_id)["dispo_aujourdhui"] is False
+    autour = client.get("/api/recherche/autour", params={"commune_id": id_commune(client, "33600", "Pessac")}).json()
+    assert all(c["prestataire_id"] != sans_id for c in autour["resultats"])
     assert carte(client, avec_id)["dispo_semaine"] is True
 
 

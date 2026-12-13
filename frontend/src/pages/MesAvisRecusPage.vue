@@ -5,6 +5,7 @@
 import AppSquelette from '../components/ui/AppSquelette.vue'
 import EnteteActivite from '../components/EnteteActivite.vue'
 import { onMounted, ref, watch } from 'vue'
+import { versConnexion } from '../composables/useConnexionRequise'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import AvisAffiche from '../components/avis/AvisAffiche.vue'
@@ -40,7 +41,7 @@ watch(compte, charger)
     </EnteteActivite>
     <template v-if="chargementFait && !compte">
       <AppAlerte etat="neutre">Connectez-vous pour voir vos avis reçus.</AppAlerte>
-      <div><AppBouton @click="routeur.push('/connexion')">Se connecter</AppBouton></div>
+      <div><AppBouton @click="routeur.push(versConnexion('/mes-avis-recus'))">Se connecter</AppBouton></div>
     </template>
     <AppAlerte v-else-if="erreur">{{ erreur }}</AppAlerte>
     <ul v-else-if="avis?.length" class="flex flex-col gap-4">

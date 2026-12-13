@@ -1,5 +1,8 @@
 # Factures — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Téléphone : une facture tient en 3 ou 4 lignes (numéro et nom, date et objet, montant, [PDF]).
+
 > **Changé le 26/11/2026** : la page s'appelle maintenant « Porte-monnaie » (26/11/2026, Raphael : « fait le 4 aussi mais enleve payement dans l'agenda […] tu vas l'aler porte monaie ») ; « Factures » en est le dernier onglet.
 
 > **Changé le 25/11/2026** (demande de Raphael) : plus de page à part. « Mes factures » est l'onglet **« Factures »** de « Devis et factures » (`/devis?onglet=factures` ; `/factures` y mène). Contenu : `components/factures/ListeFactures.vue` (`pages/FacturesPage.vue` supprimée). Un prestataire choisit **Émises · Reçues · Commission de rafals** avec des cases collées (`AppSegment`), Émises d'abord ; un client voit ses factures reçues. Textes et tableaux inchangés. Nouveau : [Payé…] aussi dans la carte « Aujourd'hui » de « Mon activité » (`RM-MON-ACTIVITE-IHM.md`).

@@ -35,7 +35,7 @@ PAS_ACTIF = {
     "bloque": "Votre profil est bloqué par l'administrateur de rafals : sa page publique est fermée. Contactez-le.",
     "arrete": "Votre activité est arrêtée : sa page publique est fermée.",
 }
-SANS_TELEPHONE = "Ajoutez d'abord votre téléphone dans Mon profil › Mon compte › Mes informations."
+SANS_TELEPHONE = "Ajoutez d'abord votre téléphone dans « Mon profil › Mon compte › Mes informations »."
 
 # Les 6 couleurs toutes prêtes (Raphael, 22/10/2026 : « toute pretes ») : code rangé dans la base → nom et teinte.
 # Toutes assez foncées pour que le nom reste lisible et que le carré se scanne bien. La liste de la base

@@ -70,7 +70,7 @@ def laisser(db: Session, prestataire: Prestataire, rdv: RendezVous, note: int, t
     _noter(db, prestataire.compte_id, "noter_client", avis, maintenant, note=note)
     mails.envoyer_mail(client.email, f"rafals : {prestataire.nom_affiche} vous a laissé un avis",
                        f"{prestataire.nom_affiche} vous a laissé un avis après « {rdv.titre} ». Pour le lire ou y répondre : "
-                       "« Mon profil », rubrique « Mes avis reçus ».")
+                       "« Mon activité », rubrique « Avis reçus ».")
     return avis
 
 

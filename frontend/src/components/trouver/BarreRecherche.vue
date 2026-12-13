@@ -76,8 +76,8 @@ onBeforeUnmount(() => window.clearTimeout(minuteur))
     <input
       v-model="texte"
       type="search"
-      placeholder="Nom, métier ou ville…"
-      aria-label="Rechercher un nom, un métier ou une ville"
+      placeholder="Plombier, ménage, un nom…"
+      aria-label="Quel service ? Un métier ou le nom d’un prestataire"
       role="combobox"
       :aria-expanded="ouverte && propositions.length > 0"
       aria-controls="tp-propositions"

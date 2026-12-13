@@ -136,7 +136,7 @@ async function envoyer(chemin: string, donnees: unknown, reussite: string) {
       <AppBouton
         v-else-if="!periodicite"
         variante="verrouille"
-        raison-verrou="Dites d'abord si vous déclarez chaque mois ou chaque trimestre, dans « Rappels par mail » plus bas."
+        raison-verrou="Dites d'abord si vous déclarez chaque mois ou chaque trimestre, dans « Rappels par e-mail » plus bas."
       >
         Déclarer à l'URSSAF…
       </AppBouton>

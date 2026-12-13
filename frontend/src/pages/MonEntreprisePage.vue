@@ -17,9 +17,12 @@ import OngletTaches from '../components/entreprise/OngletTaches.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCarte from '../components/ui/AppCarte.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { useCompte } from '../composables/useCompte'
 import { useFormule } from '../composables/useFormule'
 import { type Rayon, SORTES } from '../outils/entreprise_documents'
+import { VERS_PROPOSER } from '../outils/inscription'
+import { VERS_AJOUTER_SIRET } from '../outils/prestataires'
 
 const route = useRoute()
 const routeur = useRouter()
@@ -58,14 +61,14 @@ function aller(cible: string) {
     <AppBouton pleine-largeur @click="routeur.push({ path: '/connexion', query: { retour: '/mon-entreprise' } })">Se connecter</AppBouton>
   </AppCarte>
   <AppCarte v-else-if="compte && !compte.prestataire_id" titre="Mon entreprise" intro="Cet espace est réservé aux prestataires.">
-    <AppBouton pleine-largeur @click="routeur.push('/profil')">Proposer mes services</AppBouton>
+    <AppBouton pleine-largeur @click="routeur.push(VERS_PROPOSER)">Proposer mes services</AppBouton>
   </AppCarte>
   <AppCarte
     v-else-if="manque === 'siret'"
     titre="Mon entreprise"
     intro="Cet espace s'ouvre quand votre SIRET est vérifié. Ajoutez-le dans votre profil : la vérification se fait toute seule."
   >
-    <AppBouton pleine-largeur @click="routeur.push('/profil')">Ajouter mon SIRET</AppBouton>
+    <AppBouton pleine-largeur @click="routeur.push(VERS_AJOUTER_SIRET)">Ajouter mon SIRET</AppBouton>
   </AppCarte>
   <AppCarte
     v-else-if="manque === 'premium'"
@@ -74,7 +77,8 @@ function aller(cible: string) {
   >
     <AppBouton pleine-largeur @click="routeur.push({ path: '/parametres', query: { onglet: 'formule' } })">Voir rafals prémium</AppBouton>
   </AppCarte>
-  <div v-else-if="compte && profilFormule" class="page">
+  <AppSquelette v-else-if="!profilFormule" forme="bloc" :nombre="3" hauteur="120px" etiquette="Chargement de Mon entreprise" />
+  <div v-else-if="compte" class="page">
     <EnteteActivite titre="Mon entreprise" texte="Vos chiffres, vos clients, vos tâches et vos documents, au même endroit." />
     <AppOnglets v-model="onglet" :onglets="onglets" @update:model-value="dossier = undefined" />
     <OngletTableauDeBord v-if="onglet === 'tableau'" @aller="aller" />

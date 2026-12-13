@@ -1,8 +1,32 @@
 # Trouver un prestataire — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - La ville déjà connue est reprise seule ; si elle manque, la recherche déjà tapée est rappelée.
+> - Aucun résultat : phrase et bouton [Publier une demande].
+> - Carte d'un prestataire : cœur en haut à droite, prix en bas à droite, nom et métier sur plusieurs lignes au lieu de « … » ; icônes au trait à la place des emojis.
+> - Plan : les étiquettes trop proches se regroupent (« 4 prestataires », rayon de 115 px) ; bouton [Carte] / [Liste] avec icône sur téléphone.
+> - Téléphone : [Carte] montre la carte sur tout l'écran (elle restait blanche) ; la légende est au-dessus du bouton [Liste].
+> - Distance : la même partout (accueil, Trouver, page, Concurrents), calculée par `distance_visible` ; en dessous de 1 km : « moins de 1 km ».
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : les cartes grises qui brillent viennent de `AppSquelette` ; « Chargement… » sur la carte, « Recherche… » de [Me localiser] et « Chargement de la suite… » ont les 3 points qui sautent. Recherche par métier et par dossier (`ResultatsRecherche`, `RubriquesPrestataires`) : cartes grises au lieu de « Recherche… ».
 
 > **Ajouté le 26/11/2026 (réservation directe)** : sur la carte d'un prestataire, à côté de « Disponible aujourd'hui », la pastille « ⚡ Immédiat » ou « Sur demande », seulement si le métier montré est réservable (`components/prestataire/PastilleReservation.vue`).
+
+## Depuis le 08/12/2026 (3e version) : plus simple, façon Getaround — cette partie décrit l'écran d'aujourd'hui
+
+Demande de Raphael, mot pour mot : « améliore moi la page trouver qui bug et qui n'est pas tres ouf fin c pas compréhensible et facile a manier les ronds on sais pas trop ce que c et on ne comprdnd pas trop la recherche […] fait un peu comme getarond pour les locations de voitures ». Ce qui suit remplace, quand ils se contredisent, les paragraphes de la 2e version plus bas.
+
+**Ce qui « buggait » (corrigé).** Le plan « volait » (recul puis zoom) à chaque survol d'une carte de la liste : en faisant défiler la liste à la souris, il bougeait sans arrêt. Un 1er clic sur une carte déplaçait le plan, il fallait un 2e clic pour la fiche.
+
+**Haut de la liste (collé pendant le défilement).** Une seule barre en deux parties : **« Quoi ? »** (« Plombier, ménage, un nom… » : filtre la liste, propose des métiers dès 2 lettres) et **« Où ? »** (le nom de la ville, ex. « Pessac » ; un clic ouvre « Autour de quelle ville ? »). Dessous : le bouton **[Filtres]** (« Filtres · 2 » quand 2 filtres sont choisis), puis les services en pastilles (« Tous les services », « Maison & travaux »…). [Filtres] ouvre un panneau de 4 questions, réponses en boutons, effet immédiat : « À quelle distance ? » (Peu importe, 2, 5, 10, 20, 50 km), « Qui ? » (Tout le monde, Professionnels, Particuliers), « Note minimale » (Peu importe, 3 ★ et +, 4 ★ et +, 4,5 ★ et +), « Disponible quand ? » (Peu importe, Aujourd'hui, Cette semaine) ; en bas [Tout effacer] et [Voir les 12 prestataires] (ferme le panneau). Les étiquettes de filtres avec × sont retirées.
+
+**Titre.** « 32 prestataires autour de Pessac » (ou « … dans la zone de la carte » + [Revoir tout Pessac]), et à droite **Trier** (Plus proche, Mieux noté, Plus d'avis, Plus récent).
+
+**Carte d'un prestataire.** Photo ronde (ou initiale) ; nom et cœur (= s'abonner) ; métier en vert ; « ★ 4,8 (23 avis) · Pessac · 1,2 km » (ou « Nouveau ») ; pastilles « ✓ Professionnel » ou « Particulier », « Libre aujourd'hui », « ⚡ Immédiat » / « Sur demande » ; **en bas à droite le prix, « 25 € /heure »** (ou « Prix sur demande »). **Clic = sa fiche.** Survol = son étiquette s'allume sur le plan ; le plan ne bouge pas.
+
+**Plan.** Étiquettes [dessin du métier · 45 €/h], bordure verte = professionnel, grise = particulier, avec une **légende** en bas à gauche (« Professionnel », « Particulier (position approximative) »). Étiquettes qui se touchent → une étiquette foncée « 3 prestataires » (clic = zoom) : plus de ronds verts à chiffres. Plus de cercles (ni zone du particulier, ni rayon de distance). Le point bleu « Vous êtes ici » n'apparaît qu'après [Me localiser] (avant, « Vous » était posé au centre de la ville). [Tout voir] devient [Recentrer] ; le plan se recadre tout seul quand un filtre change. Case « Mettre à jour en déplaçant la carte » retirée ; [Rechercher dans cette zone] reste. Clic sur une étiquette : bulle d'aperçu (« Particulier · position approximative » pour un particulier), la liste défile jusqu'à sa carte.
+
+**Téléphone.** Inchangé : liste en plein écran, [🗺 Carte] / [☰ Liste], panneau d'aperçu en bas. La carte met le prix sous les informations.
 
 ## Depuis le 26/11/2026 (2e version) : la page « Trouver » terminée — cette partie décrit l'écran d'aujourd'hui
 
@@ -20,7 +44,7 @@ Demande de Raphael : un cahier des charges complet écrit avec Claude (10 partie
 
 **Lien liste ↔ carte.** Survol (ou Tab) d'une carte : son épingle grossit, passe devant, devient vert clair et sautille une fois (ou sa bulle de regroupement s'allume) ; s'il n'est pas déjà au milieu de la carte, après 300 ms la carte « vole » jusqu'à lui en 1,2 seconde : elle recule de 2 crans vers le point à mi-chemin, puis rezoome sur lui (au moins au zoom 14), et ne revient pas en arrière (retouche demandée par Raphael le 26/11/2026 : « ça recule, ça va vers l'autre et ça rezoome » ; avant : simple glissement sans zoom). Clic sur une carte : la carte vole jusqu'au prestataire et ouvre sa bulle d'aperçu (photo, nom, métier, note, badge, [Voir le profil], cœur) ; **2e clic sur la même carte : sa fiche**. Survol d'une épingle : sa carte s'éclaire. Clic sur une épingle : bulle d'aperçu, la liste défile jusqu'à sa carte, mise en valeur. Clic ailleurs ou Échap : tout se referme. Un seul prestataire choisi à la fois.
 
-**Vie privée.** Professionnel (SIRET vérifié) : épingle sur l'adresse de son compte. Particulier : épingle décalée de 300 à 500 m, toujours de la même façon pour la même personne (calculé par le serveur avec une clé secrète : sa vraie position ne quitte jamais le serveur) ; zoomé fort (15 et plus), son épingle devient un cercle de zone d'environ 450 m. Distance arrondie au dixième (« 1,2 km », « moins de 100 m »), mesurée du centre de la ville cherchée à l'épingle. La rue n'est jamais écrite.
+**Vie privée.** Professionnel (SIRET vérifié) : épingle sur l'adresse de son compte. Particulier : épingle décalée de 300 à 500 m, toujours de la même façon pour la même personne (calculé par le serveur avec une clé secrète : sa vraie position ne quitte jamais le serveur) ; zoomé fort (15 et plus), son épingle devient un cercle de zone d'environ 450 m. Distance arrondie au dixième (« 1,2 km », « moins de 1 km »), mesurée du centre de la ville cherchée à l'épingle. La rue n'est jamais écrite.
 
 **Cas particuliers.** Chargement : cartes grises qui brillent, et « Chargement… » sur la carte. Aucun résultat : « Personne pour l'instant dans cette zone 🙁 », [Élargir à 20 km], [Effacer les filtres]. Carte impossible (pas d'internet) : un message à sa place, la liste marche. « Réduire les animations » demandé par l'ordinateur : plus d'animation, la carte se déplace sans vol.
 
@@ -110,3 +134,12 @@ Ouverte à tous, même sans compte. Contenu sur toute la largeur de la page (108
 ## Écrans : changements décidés le 03/12/2026 (pas construits)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - Note = moyenne des vrais avis seulement (plus d'avis fictifs) ; prix barré + économie pour une réduction ; pastilles positives ; « Sponsorisé » plus tard (`RM-RECHERCHE.md`, `RM-PROMOTIONS.md`, 03/12/2026).
+
+## Titre pour Google (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Onglet : « Trouver un prestataire près de chez vous | rafals » ; résumé : `RM-RECHERCHE.md`, « Référencement ». Rien d'autre ne change à l'écran.
+
+## Sans horaires, absent (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Un prestataire n'apparaît dans la liste et sur le plan que pour ses métiers qui ont des horaires dans son agenda (`RM-RECHERCHE.md`, fin). Rien ne change à l'écran.
+
+## Réduction sur la carte (lot 18.4, 11/12/2026)
+- Si le métier de la carte a une réduction en cours : pastille verte « 🏷️ −20 % » avec les autres pastilles (texte complet au survol), et en bas à droite le prix de l'heure barré suivi du prix réduit (~~55 €~~ **44 €**/heure). Même prix barré sur les cartes de la recherche par métier (`CarteResultat.vue`).

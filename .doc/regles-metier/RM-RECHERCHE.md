@@ -129,3 +129,25 @@ Remplace en partie le paragraphe précédent (« repère sur l'adresse ») :
 - Agent côté client (recherche en langage naturel, comparaison, explications) : PRÉVU (`RM-IA.md` § 3.3).
 - Mise en avant payante : pas au lancement, toujours « Sponsorisé » (`RM-PROMOTIONS.md`).
 - Réductions : prix barré, économie, nouveau prix sur les cartes et la fiche (`RM-PROMOTIONS.md`).
+
+## Référencement : être trouvé sur Google (demande de Raphael du 11/12/2026) — CONSTRUIT, À VÉRIFIER
+- **Plan du site** (*sitemap*, la liste des pages que Google doit lire) : `GET /api/sitemap.xml`, fabriqué à chaque appel par `services/referencement.py`. Il contient l'accueil, « Trouver » et la page de chaque prestataire **actif**. Jamais : un prestataire en pause, bloqué ou arrêté (sa page n'est pas lisible), un nom commençant par « ZZTEST » (données de test), une page privée, le catalogue des composants.
+- Ex. : `https://rafals.fr/prestataires/12` (Karim, actif) est dans le plan ; Léa, en pause, n'y est pas.
+- **`robots.txt`** (`frontend/public/robots.txt`) : donne l'adresse du plan (`https://rafals.fr/api/sitemap.xml`, adresse prévue du site) et interdit les pages privées (profil, messages, agenda, devis, administration…). `/api/` reste permis : la page d'un prestataire charge ses données par là.
+- **Titre et résumé de chaque page publique** (`composables/useReferencement.ts`) : ce que Google affiche dans ses résultats, 160 caractères au plus pour le résumé. Ex. page de Karim : « Karim Benali, Électricien à Pessac | rafals » et « Électricien à Pessac. ★ 4,8 (12 avis). SIRET vérifié. Réservez ou posez une question à Karim sur rafals. » Les pages privées gardent le titre général « rafals : prestataires de confiance près de chez vous ».
+- **Données structurées** (format schema.org « LocalBusiness ») sur la page d'un prestataire : nom, ville, photo, prix de l'heure, note et nombre d'avis. Google peut alors afficher les étoiles sous le résultat.
+- Limite connue : WhatsApp et les SMS ne lisent pas le titre propre à une page (ils ne font pas tourner le code des écrans) ; un lien partagé montre l'aperçu général de rafals. Pour un aperçu « Karim, électricien », il faudrait que le serveur fabrique lui-même la page : à revoir à la mise en ligne.
+
+## Sans horaires, absent de « Trouver » (décision de Raphael du 11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Raphael : « Si il n'a pas d'horaire dans son agenda, il n'apparaît pas dans la liste dans l'onglet Trouver. »
+- Un métier n'est montré dans « Trouver » (liste, carte, dossiers) que s'il a **au moins une plage d'horaires** dans la semaine type de l'agenda. Ex. Karim, Électricien (lundi-vendredi 8 h-18 h) et Plombier (aucune plage) : il apparaît pour Électricien, pas pour Plombier. Sans aucune plage : il n'apparaît nulle part.
+- Sa page publique reste ouverte (lien direct, conversation, proposition du client).
+- **Sans prix de l'heure**, il apparaît quand même : le client lui propose son prix (`RM-RENDEZ-VOUS.md`, fin).
+- Rappel dans « Mon profil » (`RM-PROFIL-IHM.md`). Code : `services/recherche.py` (`metiers_avec_horaires`, `_dans_le_rayon`).
+
+## Souvent demandé près de chez vous — CONSTRUIT (lot 18.6, 11/12/2026)
+- Simple calcul, aucune IA, gratuit (`services/tendances.py`, `GET /api/tendances?commune_id=`) : demandes publiées + rendez-vous pris (en attente, confirmés ou déplacés) dans les **20 km** de la ville, ces **60 derniers jours**, comptés par métier. Un rendez-vous compte au lieu du rendez-vous, sinon dans la ville du prestataire.
+- Un métier n'est montré qu'à partir de **3** (personne n'est reconnaissable) ; **6** métiers au plus ; jamais « Autre ».
+- **Un prestataire connecté ne compte pas les rendez-vous pris chez lui** (12/12/2026, toutes ses agences comprises) : il voit ce que les clients demandent ailleurs, pas sa propre activité. Exemple : autour de Pessac, Électricien vaut 40 pour tout le monde et 23 pour Karim, parce que 17 rendez-vous ont été pris chez lui.
+- Client : boutons avec le nom du métier, qui ouvrent « Trouver » sur ce métier et cette ville. Prestataire : classement des 3 premiers métiers, plus les siens s'ils sont 4e à 6e, sans lien vers « Trouver » (détail : `RM-ACCUEIL-IHM.md`).
+- Exemple 1 (base du 11/12/2026, autour de Pessac) : Électricien 40, Promeneur de chiens 15… Exemple 2 : une ville sans 3 demandes dans aucun métier → rien n'est montré.

@@ -49,13 +49,13 @@ async function changer(quoi: 'telephone' | 'email', valeur: boolean) {
         <div class="txt">
           <b>Téléphone</b>
           <span v-if="reglage.numero">{{ formaterTelephone(reglage.numero) }}</span>
-          <span v-else>Aucun numéro : ajoutez-le dans <RouterLink to="/profil" class="underline">Mon profil</RouterLink></span>
+          <span v-else>Aucun numéro : ajoutez-le dans <RouterLink to="/profil?onglet=compte" class="underline">Mon profil</RouterLink></span>
         </div>
         <AppInterrupteur :model-value="reglage.telephone" etiquette="Afficher mon téléphone sur ma page"
           :desactive="!reglage.numero && !reglage.telephone" @update:model-value="(v) => changer('telephone', v)" />
       </div>
       <div class="ligne-reglage">
-        <span class="ico-rond"><AppIcone nom="messages" /></span>
+        <span class="ico-rond"><AppIcone nom="mail" /></span>
         <div class="txt"><b>E-mail</b><span>{{ reglage.adresse }}</span></div>
         <AppInterrupteur :model-value="reglage.email" etiquette="Afficher mon e-mail sur ma page"
           @update:model-value="(v) => changer('email', v)" />

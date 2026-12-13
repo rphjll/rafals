@@ -146,6 +146,8 @@ function enleverFiltres() {
             </AppBouton>
           </div>
         </template>
+        <p>Ou publiez une demande : les prestataires viennent à vous.</p>
+        <div><RouterLink class="btn btn-1" to="/demandes/nouvelle">Publier une demande</RouterLink></div>
       </AppSection>
 
       <AppPages :page="page.page" :pages="page.pages" etiquette="Pages de résultats" @aller="(n) => aller({ page: String(n) }, true)" />

@@ -12,16 +12,17 @@ from app.modeles.comptes import Compte
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.services import journal, mails
+from app.services.heures import texte_heure
 
 PARIS = reglages.FUSEAU_AFFICHAGE
 ACTIFS = ("en_attente", "confirme")  # rendez-vous qui comptent encore
 
 
 def texte_moment(moment: datetime) -> str:
-    """« mardi 14/10/2026 à 10 h 00 » (heure de Paris)"""
+    """« mardi 14/10/2026 à 10 h » (heure de Paris)"""
     local = moment.astimezone(PARIS)
     jours = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
-    return f"{jours[local.weekday()]} {local:%d/%m/%Y} à {local.hour} h {local.minute:02d}"
+    return f"{jours[local.weekday()]} {local:%d/%m/%Y} à {texte_heure(local.hour, local.minute)}"
 
 
 def noter(db: Session, auteur_id: int | None, action: str, rdv: RendezVous, maintenant: datetime, **apres) -> None:

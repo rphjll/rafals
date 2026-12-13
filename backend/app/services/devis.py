@@ -148,7 +148,7 @@ def demander(db: Session, client: Compte, prestataire_id: int, metier_id: int, t
     Ex. Mme Dupont écrit à Paul, maçon : « Muret de 5 mètres au fond du jardin » (photos ensuite, 5 au plus)."""
     suspensions.exiger_libre(db, client.id)  # compte suspendu (lot 19.13)
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
-        raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour demander un devis.", 403)
+        raise ErreurRegle("Vérifiez d'abord votre adresse e-mail (ou l'accord de vos parents) pour demander un devis.", 403)
     # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)
     prestataire = db.get(Prestataire, prestataire_id)
     if prestataire is None or prestataire.statut != "actif":

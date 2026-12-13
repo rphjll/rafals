@@ -40,6 +40,15 @@ def devenir(compte, profil: dict):
     return compte.client.post("/api/moi/prestataire", json=profil)
 
 
+def ouvrir_horaires(compte, metier_ids: list[int]) -> None:
+    """Une semaine type 8 h-20 h, 7 jours sur 7, pour ces métiers : sans horaires, un prestataire n'apparaît pas dans
+    « Trouver » (décision de Raphael du 11/12/2026)."""
+    plages = [{"jour_semaine": j, "debut": "08:00", "fin": "20:00"} for j in range(1, 8)]
+    for metier_id in metier_ids:
+        reponse = compte.client.post("/api/moi/agenda/semaine", json={"metier_id": metier_id, "plages": plages})
+        assert reponse.status_code == 200, reponse.text
+
+
 # ---------- Outils repris par les autres fichiers de tests ----------
 
 AUJOURD_HUI = datetime.now(reglages.FUSEAU_AFFICHAGE).date()
@@ -189,7 +198,7 @@ def test_adresse_non_verifiee_refusee(fabrique_compte, profil_karim) -> None:
     reponse = devenir(karim, profil_karim)
 
     assert reponse.status_code == 403
-    assert "Vérifiez d'abord votre adresse mail" in reponse.json()["detail"]
+    assert "Vérifiez d'abord votre adresse e-mail" in reponse.json()["detail"]
 
 
 def test_lucas_16_ans_sans_accord_refuse(fabrique_compte, profil_karim) -> None:

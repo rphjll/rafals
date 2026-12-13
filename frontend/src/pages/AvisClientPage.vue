@@ -7,12 +7,12 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import AppAlerte from '../components/ui/AppAlerte.vue'
-import AppBouton from '../components/ui/AppBouton.vue'
 import AppSection from '../components/ui/AppSection.vue'
 import AvisAffiche from '../components/avis/AvisAffiche.vue'
 import PastillesComportement from '../components/avis/PastillesComportement.vue'
 import { type ClientPublic, texteNote } from '../outils/avis'
 import AppInitiales from '../components/ui/AppInitiales.vue'
+import AppIcone from '../components/ui/AppIcone.vue'
 
 const route = useRoute()
 const routeur = useRouter()
@@ -37,7 +37,7 @@ onBeforeUnmount(() => balise.remove())
 
 <template>
   <div class="mx-auto flex w-full max-w-[760px] flex-col gap-4">
-    <div><AppBouton variante="secondaire" @click="routeur.back()">‹ Retour</AppBouton></div>
+    <a href="#" class="retour" @click.prevent="routeur.back()"><AppIcone nom="retour" />Retour</a>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <template v-if="client">
       <AppSection>

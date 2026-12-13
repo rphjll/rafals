@@ -14,6 +14,9 @@ export interface MetierDeLaCarte {
   prix_centimes: number | null
   /** Réservation directe possible pour ce métier (prix de l'heure + agenda) */
   reservable: boolean
+  /** Lot 18.4 : sa réduction en cours, ex. « −20 % · jusqu'au 31/12 », et le prix de l'heure réduit */
+  reduction?: string | null
+  prix_reduit_centimes?: number | null
 }
 
 /** Un prestataire de la liste et du plan. latitude/longitude : son épingle (décalée de 300 à 500 m pour un particulier). */
@@ -172,22 +175,9 @@ export function prixMinimum(c: CarteAutour, f: Filtres, dossiers: Dossier[]): nu
   return prix.length ? Math.min(...prix) : null
 }
 
-/** 1.2 → « 1,2 km » ; 0 → « moins de 100 m » (jamais au mètre près) */
+/** 1.2 → « à 1,2 km » s'écrit « 1,2 km » ; moins d'1 km → « moins de 1 km » (jamais au mètre près). Partout la même phrase. */
 export function kilometres(km: number): string {
-  return km < 0.1 ? 'moins de 100 m' : `${km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`
-}
-
-/** Les étiquettes des filtres actifs, avec ce qu'il faut remettre à zéro pour chacun */
-export function etiquettesActives(f: Filtres, dossiers: Dossier[]): { cle: keyof Filtres; texte: string }[] {
-  const liste: { cle: keyof Filtres; texte: string }[] = []
-  if (f.cat) liste.push({ cle: 'cat', texte: dossiers.find((d) => d.code === f.cat)?.nom ?? f.cat })
-  if (f.dist) liste.push({ cle: 'dist', texte: `${f.dist} km` })
-  if (f.type) liste.push({ cle: 'type', texte: TYPES.find((t) => t.valeur === f.type)!.texte })
-  if (f.note) liste.push({ cle: 'note', texte: `${f.note.toLocaleString('fr-FR')} ★ et plus` })
-  if (f.dispo) liste.push({ cle: 'dispo', texte: `Disponible ${f.dispo === 'jour' ? 'aujourd’hui' : 'cette semaine'}` })
-  if (f.tri !== 'proche') liste.push({ cle: 'tri', texte: `Tri : ${TRIS.find((t) => t.valeur === f.tri)!.texte.toLowerCase()}` })
-  if (f.q.trim()) liste.push({ cle: 'q', texte: `« ${f.q.trim()} »` })
-  return liste
+  return km < 1 ? 'moins de 1 km' : `${km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`
 }
 
 /** L'utilisateur a demandé moins d'animations (réglage de l'ordinateur ou du téléphone) */

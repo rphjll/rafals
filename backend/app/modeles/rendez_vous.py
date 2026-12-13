@@ -22,6 +22,8 @@ class RendezVous(Base):
     fin: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     titre: Mapped[str] = mapped_column(Text)
     prix_centimes: Mapped[int | None] = mapped_column(Integer)
+    promotion_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("promotion.id"))  # schema_v58 (lot 18.4)
+    prix_avant_reduction_centimes: Mapped[int | None] = mapped_column(Integer)  # schema_v58
     heures: Mapped[int | None] = mapped_column(Integer)
     lieu: Mapped[str] = mapped_column(Text)
     adresse_ligne: Mapped[str | None] = mapped_column(Text)

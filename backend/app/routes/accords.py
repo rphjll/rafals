@@ -7,11 +7,13 @@ from fastapi import APIRouter, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from app import reglages
 from app.modeles.comptes import Compte
 from app.modeles.fichiers import AccordParental, Fichier
 from app.routes.dependances import Administrateur, Base, CompteConnecte, maintenant
 from app.services import accords as service
 from app.services import droits, stockage
+from app.services.comptes import age_le
 from app.services.erreurs import ErreurRegle
 
 routeur = APIRouter(prefix="/api")
@@ -22,6 +24,32 @@ class EtatAccord(BaseModel):
     statut: str | None
     motif_refus: str | None
     depose_le: datetime | None
+    # Accord en ligne (11/12/2026) : à qui le lien est parti, et qui a signé, ex. « Sophie Martin », « Mère »
+    email_parent: str | None = None
+    nom_parent: str | None = None
+    lien_parent: str | None = None
+    moins_de_15_ans: bool = False  # sans accord, le compte peut seulement regarder
+
+
+class DemandeAuParent(BaseModel):
+    email_parent: str
+
+
+class Autorisation(BaseModel):
+    """Ce que le parent voit avant de signer : Noé Martin, né le 03/02/2012 (14 ans)."""
+
+    prenom: str
+    nom: str
+    date_naissance: date | None
+    age: int | None
+
+
+class Signature(BaseModel):
+    jeton: str
+    accepte: bool
+    nom_parent: str | None = None
+    lien_parent: str | None = None  # pere, mere ou tuteur
+    certifie: bool = False
 
 
 class AccordAVerifier(BaseModel):
@@ -47,7 +75,37 @@ def etat_accord(db: Base, compte: Compte) -> EtatAccord:
         statut=accord.statut if accord else None,
         motif_refus=accord.motif_refus if accord else None,
         depose_le=accord.depose_le if accord else None,
+        email_parent=accord.email_parent if accord else None,
+        nom_parent=accord.nom_parent if accord else None,
+        lien_parent=service.LIENS_PARENT.get(accord.lien_parent or "") if accord else None,
+        moins_de_15_ans=compte.date_naissance is not None
+        and age_le(compte.date_naissance, maintenant().date()) < reglages.AGE_ACCORD_POUR_TOUT,
     )
+
+
+@routeur.post("/moi/accord-parental/parent")
+def demander_au_parent(donnees: DemandeAuParent, db: Base, compte: CompteConnecte) -> EtatAccord:
+    """[Envoyer la demande] : le parent reçoit un lien pour signer en ligne."""
+    service.demander_au_parent(db, compte, donnees.email_parent, maintenant())
+    db.commit()
+    return etat_accord(db, compte)
+
+
+@routeur.get("/autorisation-parentale")
+def lire_autorisation(jeton: str, db: Base) -> Autorisation:
+    """Page du parent, sans compte : le lien de l’e-mail suffit."""
+    _, enfant = service.accord_du_lien(db, jeton, maintenant())
+    naissance = enfant.date_naissance
+    return Autorisation(prenom=enfant.prenom, nom=enfant.nom, date_naissance=naissance,
+                        age=age_le(naissance, maintenant().date()) if naissance else None)
+
+
+@routeur.post("/autorisation-parentale")
+def signer_autorisation(donnees: Signature, db: Base) -> dict[str, str]:
+    accord = service.signer(db, donnees.jeton, accepte=donnees.accepte, nom_parent=donnees.nom_parent,
+                            lien_parent=donnees.lien_parent, certifie=donnees.certifie, maintenant=maintenant())
+    db.commit()
+    return {"statut": accord.statut}
 
 
 @routeur.get("/moi/accord-parental")

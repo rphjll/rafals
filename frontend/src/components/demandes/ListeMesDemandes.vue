@@ -17,7 +17,7 @@ import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 import FenetreModifierDemande from './FenetreModifierDemande.vue'
 
-const emit = defineEmits<{ nombre: [n: number] }>()
+const emit = defineEmits<{ nombre: [n: number, enCours: number] }>()
 const { compte } = useCompte()
 const { afficherMessage } = useMessage()
 const demandes = ref<MaDemande[] | null>(null)
@@ -46,7 +46,7 @@ async function charger() {
   if (!compte.value) return
   try {
     demandes.value = await appelerServeur<MaDemande[]>('/api/moi/demandes')
-    emit('nombre', demandes.value.length)
+    emit('nombre', demandes.value.length, demandes.value.filter((d) => d.statut === 'ouverte').length)
     erreur.value = ''
   } catch (e) {
     erreur.value = messageErreur(e)

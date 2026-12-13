@@ -5,6 +5,7 @@ import { appelerServeur, messageErreur } from '../../api'
 import { useCompte, type CompteVisible } from '../../composables/useCompte'
 import { useMessage } from '../../composables/useMessage'
 import { age, formaterDate } from '../../outils/dates'
+import { formaterTelephone } from '../../outils/telephone'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -81,7 +82,7 @@ async function renvoyerLien() {
     <dl class="grid grid-cols-[auto_1fr] gap-x-[18px] gap-y-2 text-[14.5px]">
       <dt class="text-texte-doux">Nom</dt>
       <dd class="font-medium">{{ compte.prenom }} {{ compte.nom }}</dd>
-      <dt class="text-texte-doux">Adresse mail</dt>
+      <dt class="text-texte-doux">Adresse e-mail</dt>
       <dd class="flex flex-wrap items-center gap-2 font-medium">
         {{ compte.email }}
         <AppBadge v-if="compte.email_verifie" etat="ok">vérifiée</AppBadge>
@@ -91,12 +92,11 @@ async function renvoyerLien() {
         </template>
       </dd>
       <dt class="text-texte-doux">Téléphone</dt>
-      <dd class="font-medium">{{ compte.telephone }}</dd>
+      <dd class="font-medium">{{ formaterTelephone(compte.telephone ?? '') || 'Pas encore donné' }}</dd>
       <template v-if="compte.date_naissance">
         <dt class="text-texte-doux">Date de naissance</dt>
         <dd class="font-medium">{{ formaterDate(compte.date_naissance) }} ({{ age(compte.date_naissance) }} ans)</dd>
       </template>
     </dl>
-    <p class="text-[13px] text-texte-doux">Changer d'adresse mail : bientôt disponible.</p>
   </AppSection>
 </template>

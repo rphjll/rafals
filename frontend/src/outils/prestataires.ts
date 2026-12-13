@@ -34,7 +34,7 @@ export const LIEUX_SERVICE: { valeur: LieuService; texte: string; detail: string
 ]
 /** Ce que lit un client sur la page d'un prestataire, ex. « Part de Pessac, se déplace jusqu'à 15 km » */
 export function lieuPourUnClient(p: { lieu: LieuService; ville: string; distance_km: number }): string {
-  const seDeplace = `se déplace jusqu'à ${p.distance_km} km`
+  const seDeplace = `se déplace jusqu'à ${p.distance_km} km`
   if (p.lieu === 'chez_moi') return `Vous reçoit à ${p.ville} (adresse donnée après un rendez-vous)`
   if (p.lieu === 'les_deux') return `Part de ${p.ville}, ${seDeplace}, ou vous reçoit à ${p.ville}`
   return `Part de ${p.ville}, ${seDeplace}`
@@ -69,13 +69,15 @@ export interface ProfilPrestataire {
   premium_ouvert: boolean
   /** Retour au gratuit prévu (1er du mois), ex. « 2027-05-01 » ; null = aucun */
   retour_gratuit_le: string | null
+  /** Ses métiers sans aucun horaire dans son agenda : absents de Trouver (11/12/2026), ex. [{ id: 3, nom: 'Plombier' }] */
+  metiers_sans_horaires: { id: number; nom: string }[]
 }
 
 export function badgeSiret(statut: string): { etat: Etat; texte: string } {
   return (
     {
       verifie: { etat: 'ok' as Etat, texte: 'SIRET vérifié' },
-      a_verifier: { etat: 'attente' as Etat, texte: 'À vérifier' },
+      a_verifier: { etat: 'attente' as Etat, texte: 'SIRET à vérifier' },
       refuse: { etat: 'erreur' as Etat, texte: 'SIRET refusé' },
     }[statut] ?? { etat: 'attente', texte: 'Sans SIRET' }
   )
@@ -84,10 +86,10 @@ export function badgeSiret(statut: string): { etat: Etat; texte: string } {
 export function badgeStatut(statut: string): { etat: Etat; texte: string } {
   return (
     {
-      actif: { etat: 'ok' as Etat, texte: 'actif' },
-      en_pause: { etat: 'neutre' as Etat, texte: 'en pause' },
-      bloque: { etat: 'erreur' as Etat, texte: 'bloqué' },
-    }[statut] ?? { etat: 'neutre', texte: 'arrêté' }
+      actif: { etat: 'ok' as Etat, texte: 'Actif' },
+      en_pause: { etat: 'neutre' as Etat, texte: 'En pause' },
+      bloque: { etat: 'erreur' as Etat, texte: 'Bloqué' },
+    }[statut] ?? { etat: 'neutre', texte: 'Arrêté' }
   )
 }
 
@@ -97,11 +99,11 @@ export function siretLisible(siret: string | null): string {
 }
 
 // ---------- Les cadenas d'un prestataire sans SIRET (demande de Raphael du 15/10/2026) ----------
-// Ce qu'il ne peut pas faire reste visible, avec 🔒 et la raison, au lieu de disparaître.
+// Ce qu'il ne peut pas faire reste visible, avec un cadenas et la raison, au lieu de disparaître.
 
 export const VERROU_SIRET = {
   // (« carte » retiré le 25/11/2026 : la carte s'ouvre aussi sans SIRET, avec un compte Stripe relié)
-  carteInactive: 'Activez d’abord le paiement par carte dans « Mon profil ».',
+  carteInactive: 'Activez d’abord le paiement par carte dans « Mon profil › Mon activité ».',
   facture: 'Une facture demande un SIRET vérifié : créez votre auto-entreprise depuis « Mes démarches ».',
   urssaf: 'Déclarer à l’URSSAF concerne les auto-entrepreneurs : il faut un SIRET vérifié.',
   // Société (SARL, SAS…), 10/12/2026 : même phrase que le serveur (services/demarches.py, SOCIETE_URSSAF)
@@ -110,7 +112,18 @@ export const VERROU_SIRET = {
 } as const
 
 // ---------- rafals gratuit et rafals prémium (RM-PAIEMENTS N15, 08/12/2026) ----------
-// Une fonction prémium reste visible chez un prestataire en gratuit, avec 🔒, et mène à « Ma formule ».
+// Une fonction prémium reste visible chez un prestataire en gratuit, avec un cadenas, et mène à « Ma formule ».
+
+/** Le formulaire du profil, ouvert sur le SIRET (12/12/2026) */
+export const VERS_AJOUTER_SIRET = '/profil?modifier=siret'
 
 /** La page où le prestataire choisit sa formule */
 export const ADRESSE_FORMULE = '/parametres?onglet=formule'
+
+// ---------- Inviter ses clients (demande de Raphael du 11/12/2026, RM-PRESTATAIRES.md) ----------
+
+/** Le message tout prêt que le prestataire envoie à ses clients (components/prestataire/InviterClients.vue).
+ * Ex. messageInvitation('Léa', 'https://rafals.fr/prestataires/12?invitation=1') */
+export function messageInvitation(prenom: string, lien: string): string {
+  return `Bonjour, vous pouvez maintenant réserver vos rendez-vous avec moi sur rafals, et y laisser un avis après : ${lien}\n${prenom}`
+}

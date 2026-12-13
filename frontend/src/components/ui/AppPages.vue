@@ -4,6 +4,7 @@
 // la première, la dernière et 2 de chaque côté de la page en cours. Ex. page 12 sur 40 : 1 … 10 11 12 13 14 … 40.
 import { computed } from 'vue'
 import AppBouton from './AppBouton.vue'
+import AppIcone from './AppIcone.vue'
 
 const props = defineProps<{ page: number; pages: number; etiquette: string }>()
 const emit = defineEmits<{ aller: [numero: number] }>()
@@ -18,11 +19,11 @@ const numeros = computed<(number | '…')[]>(() => {
 
 <template>
   <nav v-if="pages > 1" class="flex flex-wrap justify-center gap-1.5" :aria-label="etiquette">
-    <AppBouton v-if="page > 1" variante="secondaire" @click="emit('aller', page - 1)">‹ Précédente</AppBouton>
+    <AppBouton v-if="page > 1" variante="secondaire" @click="emit('aller', page - 1)"><AppIcone nom="retour" />Précédente</AppBouton>
     <template v-for="(n, i) in numeros" :key="i">
       <span v-if="n === '…'" class="self-center px-1 text-texte-doux">…</span>
       <AppBouton v-else :variante="n === page ? 'principal' : 'secondaire'" @click="emit('aller', n)">{{ n }}</AppBouton>
     </template>
-    <AppBouton v-if="page < pages" variante="secondaire" @click="emit('aller', page + 1)">Suivante ›</AppBouton>
+    <AppBouton v-if="page < pages" variante="secondaire" @click="emit('aller', page + 1)">Suivante<AppIcone nom="suite" /></AppBouton>
   </nav>
 </template>

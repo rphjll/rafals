@@ -169,7 +169,7 @@ async function voirToutesFaites() {
             @click="urgenteRapide = !urgenteRapide"
           >Urgent</button>
         </div>
-        <button type="button" class="plus-de-details" @click="ouvrir(null)">Autre jour, heure, client… ›</button>
+        <button type="button" class="plus-de-details" @click="ouvrir(null)">Autre jour, heure, client<AppIcone nom="suite" class="i-t" /></button>
       </div>
       <AppAlerte v-if="erreurRapide">{{ erreurRapide }}</AppAlerte>
     </form>
@@ -203,8 +203,8 @@ async function voirToutesFaites() {
         </TransitionGroup>
       </section>
 
-      <AppBouton v-if="donnees.faites_cachees > 0 && !toutesFaites" variante="secondaire" @click="voirToutesFaites">
-        Voir les {{ donnees.faites_cachees }} tâche{{ donnees.faites_cachees > 1 ? 's' : '' }} faite{{ donnees.faites_cachees > 1 ? 's' : '' }} il y a plus de 30 jours
+      <AppBouton v-if="donnees.faites_cachees > 0 && !toutesFaites" variante="secondaire" class="texte-long self-start" @click="voirToutesFaites">
+        Voir les plus anciennes ({{ donnees.faites_cachees }})
       </AppBouton>
     </template>
     <AppSquelette v-else-if="!erreur" forme="ligne" :nombre="4" etiquette="Chargement des tâches" />

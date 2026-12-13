@@ -100,7 +100,7 @@ def suspendre(db: Session, compte: Compte, motif: str, maintenant: datetime, par
     journal.noter(db, auteur_id=par.id if par else None, action="suspendre_compte_ia" if par is None else "suspendre_compte",
                   table_cible="compte", ligne_id=compte.id, apres={"suspension": etat, "motif": motif}, maintenant=maintenant)
     agences = list(db.scalars(select(Prestataire).where(Prestataire.compte_id == compte.id)))  # toutes ses agences
-    prestataire = agences[0] if agences else None  # (pour le mail : « vos rendez-vous à venir ont été annulés »)
+    prestataire = agences[0] if agences else None  # (pour l’e-mail : « vos rendez-vous à venir ont été annulés »)
     for agence in agences:
         if agence.statut not in ("actif", "pause"):
             continue

@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import config, reglages
+from app.modeles.agenda import PlageHoraire
 from app.modeles.clients import Adresse
 from app.modeles.metiers import CategorieMetier, Metier
 from app.modeles.prestataires import Commune, Prestataire
@@ -90,15 +91,25 @@ def metiers_montres(db: Session, prestataire: Prestataire, jour: date) -> list[i
     return [m for m in metiers_exerces(db, prestataire, jour) if particuliers.metier_interdit(db, prestataire, m) is None]
 
 
+def metiers_avec_horaires(db: Session, prestataire: Prestataire, metier_ids: list[int]) -> list[int]:
+    """Les métiers qui ont au moins une plage d'horaires dans la semaine type de son agenda (décision de Raphael du
+    11/12/2026 : « si il n'a pas d'horaire dans son agenda, il n'apparaît pas dans Trouver »). L'ordre est gardé.
+    Ex. Karim, Électricien (lundi-vendredi 8 h-18 h) et Plombier (aucune plage) → seulement Électricien."""
+    avec = set(db.scalars(select(PlageHoraire.metier_id).where(
+        PlageHoraire.prestataire_id == prestataire.id, PlageHoraire.metier_id.in_(metier_ids))))
+    return [m for m in metier_ids if m in avec]
+
+
 def _dans_le_rayon(db: Session, client: Commune, jour: date) -> list[tuple[Prestataire, Commune, float, list[int]]]:
     """Les prestataires actifs dont le rayon couvre la ville du client, avec leur ville de départ, la distance et
-    leurs métiers exercés. Ex. Karim, « Pessac, jusqu'à 15 km » : gardé pour Talence (5 km), pas pour Libourne."""
+    leurs métiers exercés qui ont des horaires. Ex. Karim, « Pessac, jusqu'à 15 km » : gardé pour Talence (5 km), pas
+    pour Libourne ; sans aucun horaire dans son agenda : gardé nulle part (11/12/2026)."""
     trouves = []
     for prestataire in db.scalars(select(Prestataire).where(Prestataire.statut == "actif")):
         depart = db.get_one(Commune, prestataire.commune_id)
         distance = communes.distance_km(depart, client)
         if distance <= prestataire.distance_km:
-            trouves.append((prestataire, depart, distance, metiers_montres(db, prestataire, jour)))
+            trouves.append((prestataire, depart, distance, metiers_avec_horaires(db, prestataire, metiers_montres(db, prestataire, jour))))
     return trouves
 
 
@@ -236,6 +247,12 @@ def position_publique(prestataire: Prestataire, position: tuple[float, float] | 
     )
 
 
+def distance_visible(client: Commune, latitude: float, longitude: float) -> float:
+    """La distance écrite sur les cartes, partout la même (12/12/2026) : du centre de la ville cherchée à l'épingle du
+    prestataire, au dixième. Ex. Karim depuis Pessac : 1,2 km sur l'accueil, dans « Trouver » et dans « Concurrents »."""
+    return round(communes.distance_entre(client.latitude, client.longitude, latitude, longitude), 1)
+
+
 def _disponible(db: Session, prestataire: Prestataire, metier_id: int, jours: list[date], maintenant: datetime) -> bool:
     """Un créneau d'une heure libre l'un de ces jours dans le calendrier du métier (lecture seule de l'agenda)."""
     from app.services import agenda
@@ -266,7 +283,7 @@ def autour(db: Session, *, commune_id: int, maintenant: datetime) -> list[Autour
         aujourdhui = _disponible(db, prestataire, montres[0], semaine[:1], maintenant)
         resultats.append(Autour(
             r, montres, latitude, longitude, zone,
-            round(communes.distance_entre(client.latitude, client.longitude, latitude, longitude), 1),
+            distance_visible(client, latitude, longitude),
             aujourdhui, aujourdhui or _disponible(db, prestataire, montres[0], semaine[1:], maintenant),
         ))
     _noter(db, [a.resultat for a in resultats])

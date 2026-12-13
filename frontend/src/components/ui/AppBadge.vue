@@ -6,5 +6,5 @@ const classesEtat: Record<string, string> = { ok: 'p-ok', attente: 'p-att', erre
 </script>
 
 <template>
-  <span class="puce" :class="classesEtat[etat]"><slot /></span>
+  <span class="puce" :class="classesEtat[etat]"><span class="maj"><slot /></span></span>
 </template>

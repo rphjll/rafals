@@ -1,5 +1,8 @@
 # Paramètres — Interface
 
+> **Changé le 13/12/2026** (Raphael : « tu me remete comme avant […] faut que ca soit les meme regles qu'avant ») 🔎 à vérifier par Raphael. « Mon compte » est revenu comme avant l'audit du 12/12/2026 : e-mail, mot de passe, adresse de secours, code sur un nouvel appareil. Nom, téléphone, adresse, données et fermeture sont dans « Mon profil › Mon compte » ; les appareils connectés, dans l'en-tête.
+> - Gardé de l'audit, sur téléphone : les onglets glissent, une flèche à droite montre qu'il en reste ; « Ma formule » tient dans l'écran avec ses 3 colonnes, et sa fenêtre a [Annuler].
+
 ## Partie « Mes coordonnées » (prestataire seulement, lot 19.15, 08/12/2026 ; RM-PRESTATAIRES § « Coordonnées publiques du prestataire »)
 - **Menu** : choix « Mes coordonnées » (icône téléphone), après « Ma formule », seulement pour un prestataire ; adresse `/parametres?onglet=coordonnees`. Fichier : `components/prestataire/ReglagesCoordonnees.vue`.
 - Petit texte : « Ce que les clients voient sur votre page, en plus des messages. Rien n'est affiché sans votre accord. » Puis une carte à 2 lignes, chacune avec un interrupteur (coupé au départ) :

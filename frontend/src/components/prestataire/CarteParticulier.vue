@@ -13,6 +13,7 @@ import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppCase from '../ui/AppCase.vue'
 import AppSection from '../ui/AppSection.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 interface Limites {
   particulier: boolean
@@ -76,7 +77,7 @@ async function declarer() {
 
       <template v-if="limites.case_cochee_le">
         <p class="text-[14px] text-texte-doux">
-          ✓ « {{ limites.texte_case }} » : déclaré le {{ formaterDate(limites.case_cochee_le) }}.
+          <AppIcone nom="ok" class="i-t text-ok" /> « {{ limites.texte_case }} » : déclaré le {{ formaterDate(limites.case_cochee_le) }}.
         </p>
       </template>
       <template v-else>

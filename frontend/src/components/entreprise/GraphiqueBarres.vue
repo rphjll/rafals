@@ -139,7 +139,7 @@ const bulle = computed(() => {
       </span>
       <span v-if="bulle.total" class="gb-ligne gb-total">Total<strong>{{ bulle.total }}</strong></span>
     </div>
-    <table class="sr-only">
+    <div class="sr-only"><table>
       <caption>{{ titre }}</caption>
       <thead>
         <tr><th>Mois</th><th v-for="s in series" :key="s.cle">{{ s.nom }}</th></tr>
@@ -147,7 +147,7 @@ const bulle = computed(() => {
       <tbody>
         <tr v-for="(l, i) in libellesLongs" :key="l"><td>{{ l }}</td><td v-for="s in series" :key="s.cle">{{ formater(s.valeurs[i] ?? 0) }}</td></tr>
       </tbody>
-    </table>
+    </table></div>
   </div>
 </template>
 

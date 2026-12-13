@@ -24,9 +24,16 @@ Ordinateur, tablette, téléphone debout, téléphone couché. Sous 768 px : men
 - Tri par défaut indiqué dans le `RM-<ECRAN>-IHM.md` de chaque écran (ex. résultats de recherche : métier principal d'abord, puis mieux notés).
 - Au-delà de 30 lignes : filtres et pagination.
 - Liste vide : une phrase qui dit quoi faire. Ex. « Aucun rendez-vous pour l'instant. Trouvez un prestataire → ».
+- Tableau de chiffres (12/12/2026) : classe `tableau` et `data-nom` sur chaque case ; sur téléphone, chaque ligne devient une fiche (« Payé … 220,00 € »).
+
+## Écrire toujours pareil (12/12/2026)
+- « adresse e-mail » et « e-mail », jamais « mail » seul à l'écran.
+- Heures : « 9 h », « 9 h 30 » (`texteHeure` sur les écrans, `services/heures.py` au serveur). Téléphone : « 06 12 34 56 78 » (`formaterTelephone`). Argent : « 220,00 € », le « € » ne passe jamais seul à la ligne.
+- Sur un texte lu au téléphone : « touchez », jamais « cliquez », « survolez » ou « flèches du clavier ».
 
 ## Fenêtres
 Jamais de fenêtre du navigateur (alert/confirm) : toujours la fenêtre de confirmation de rafals. La touche Échap la ferme.
+Chaque fenêtre qui change quelque chose a [Annuler] ; ses boutons restent visibles en bas, même si le texte est long (12/12/2026).
 Un pied de fenêtre à boutons de navigation (« Suivant ») garde la même hauteur à chaque étape.
 Après une action réussie : un message court en bas de l'écran pendant 3 secondes. Ex. « Rendez-vous confirmé · mardi 14/10 à 10 h 00 ».
 

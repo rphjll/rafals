@@ -131,7 +131,7 @@ async function enregistrer() {
       <h3 class="text-[17px] font-bold">Votre adresse</h3>
       <ChampsAdresse v-model:ligne="rue" v-model:commune="commune" v-model:code-postal="codePostal" />
       <div class="grid gap-3.5 sm:grid-cols-2">
-        <AppChamp v-model="mail" etiquette="Mail" type="email" obligatoire autocomplete="email" />
+        <AppChamp v-model="mail" etiquette="E-mail" type="email" obligatoire autocomplete="email" />
         <AppChamp v-model="telephone" etiquette="Téléphone" type="tel" obligatoire autocomplete="tel" />
       </div>
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>

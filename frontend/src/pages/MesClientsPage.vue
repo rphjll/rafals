@@ -7,7 +7,7 @@ import AppSquelette from '../components/ui/AppSquelette.vue'
 import AppChargement from '../components/ui/AppChargement.vue'
 import EnteteActivite from '../components/EnteteActivite.vue'
 import AppVide from '../components/ui/AppVide.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import DetailClient from '../components/clients/DetailClient.vue'
@@ -15,7 +15,9 @@ import GardePrestataire from '../components/prestataire/GardePrestataire.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppChamp from '../components/ui/AppChamp.vue'
+import { useCompte } from '../composables/useCompte'
 import { useEcrireAuClient } from '../composables/useEcrireAuClient'
+import { useFormule } from '../composables/useFormule'
 import { type ClientDuPrestataire, type FicheClient, resumeClient } from '../outils/activite'
 import { formaterDate } from '../outils/dates'
 import AppIcone from '../components/ui/AppIcone.vue'
@@ -26,6 +28,18 @@ const PAR_PAGE = 30
 
 const routeur = useRouter()
 const { enCours, erreurEcrire, ecrire } = useEcrireAuClient()
+// Une seule liste de clients par personne (12/12/2026) : avec « Mon entreprise » (SIRET + prémium), c'est son onglet « Clients »
+const { compte } = useCompte()
+const { aMonEntreprise, chargerFormule } = useFormule()
+watch(
+  compte,
+  async (c) => {
+    if (!c?.prestataire_id) return
+    await chargerFormule(c.prestataire_id)
+    if (aMonEntreprise.value) routeur.replace('/mon-entreprise?onglet=clients')
+  },
+  { immediate: true },
+)
 const clients = ref<ClientDuPrestataire[] | null>(null)
 const erreur = ref('')
 const recherche = ref('')
@@ -74,7 +88,7 @@ async function basculer(client: ClientDuPrestataire) {
 <template>
   <GardePrestataire titre="Mes clients">
     <EnteteActivite titre="Mes clients" :texte="clients ? `${clients.length} personne${clients.length > 1 ? 's' : ''} pour qui vous avez déjà travaillé.` : 'Les personnes pour qui vous avez déjà travaillé.'" />
-    <p class="doux petit">Cliquez sur un client pour voir son détail. Le nom complet, le téléphone et l'adresse restent visibles 3 mois après le dernier rendez-vous.</p>
+    <p class="doux petit">Le nom complet, le téléphone et l'adresse restent visibles 3 mois après le dernier rendez-vous.</p>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
 
     <template v-else-if="clients?.length">

@@ -9,9 +9,15 @@ from zoneinfo import ZoneInfo
 # Heure affichée aux utilisateurs (les dates sont enregistrées en UTC)
 FUSEAU_AFFICHAGE = ZoneInfo("Europe/Paris")
 
-AGE_MINIMUM = 16
-# Entre AGE_MINIMUM et AGE_MAJORITE : accord des parents vérifié avant de réserver ou publier
+# Plus d'âge minimum pour créer un compte (décision de Raphael du 11/12/2026) ; il faut 16 ans pour proposer ses services.
+# Ex. Emma, 14 ans : compte créé, [Proposer mes services] refusé jusqu'à ses 16 ans.
+AGE_MINIMUM_PRESTATAIRE = 16
+# Avant AGE_MAJORITE : accord des parents vérifié avant de réserver ou publier
 AGE_MAJORITE = 18
+# Avant AGE_ACCORD_POUR_TOUT : sans l'accord des parents, le compte ne peut que regarder (décision de Raphael du
+# 11/12/2026, « A » ; loi Informatique et libertés, art. 45)
+AGE_ACCORD_POUR_TOUT = 15
+ACCORD_LIEN_DUREE = timedelta(days=7)  # lien envoyé au parent pour signer en ligne
 MOT_DE_PASSE_LONGUEUR_MIN = 6  # décision de Raphael du 03/12/2026 (avant : 10)
 
 # Accord des parents : formats et taille acceptés (validé par Raphael le 28/09/2026)
@@ -74,6 +80,8 @@ DEMANDE_RAPPEL_AVANT_FIN = timedelta(hours=2)
 RESERVATION_DUREES_MINUTES = (60, 90, 120, 180, 240)
 RESERVATION_JOURS_MONTRES = 14
 RESERVATION_REPONSE_DELAI = DEMANDE_REPONSE_DELAI  # « Sur demande » : 24 h pour accepter
+# [Proposer un rendez-vous] du client (11/12/2026) : au moins 1 h après maintenant, pour laisser le temps de répondre
+PROPOSITION_CLIENT_DELAI_MIN = timedelta(hours=1)
 RAPPEL_VEILLE_HEURE = 18  # la veille à 18 h (heure de Paris)
 RAPPEL_JOUR_MEME_AVANT = timedelta(hours=2)
 COORDONNEES_CLIENT_VISIBLES = 3  # mois après le dernier rendez-vous (RM-CLIENTS)
@@ -145,6 +153,8 @@ SEUIL_TVA_PREVENIR_POUR_CENT = 80
 
 # Signalements et rappels URSSAF (RM-ADMINISTRATION.md, RM-DEMARCHES.md, validés par Raphael le 04/10/2026)
 SIGNALEMENT_MOTIF = (10, 1000)
+# Lot 18.2 (décision de Raphael du 03/12/2026) : un compte signalé par 5 personnes différentes → alerte à l'administrateur
+SIGNALEMENTS_ALERTE = 5
 RAPPEL_URSSAF_AVANT = timedelta(days=7)  # premier rappel 7 jours avant la date limite, le second la veille
 
 # Création d'auto-entreprise depuis rafals (RM-CREATION-AUTO-ENTREPRISE.md, validé par Raphael le 04/10/2026)
@@ -216,7 +226,7 @@ LIEN_EMAIL_SECOURS_DUREE = timedelta(hours=24)
 MESSAGE_TEXTE_MAX = 2000
 MESSAGE_PHOTOS_MAX = 5
 MESSAGE_MAIL_APRES = timedelta(minutes=15)  # mail seulement si le message n'est pas lu au bout de 15 minutes
-MESSAGE_MAIL_ECART = timedelta(hours=1)  # au plus un mail par conversation et par heure
+MESSAGE_MAIL_ECART = timedelta(hours=1)  # au plus un e-mail par conversation et par heure
 MESSAGE_MAIL_AU_PLUS_TARD = timedelta(days=2)  # au-delà, on ne prévient plus pour un vieux message
 MESSAGE_CONSERVATION = timedelta(days=3 * 365)  # une conversation sans message depuis 3 ans est effacée
 COORDONNEE_DONNEE_VISIBLE = timedelta(days=90)  # téléphone ou e-mail donné dans la messagerie : affiché 3 mois (lot 19.2)
@@ -285,3 +295,16 @@ PASTILLE_REPONSE_OCCASIONS_MIN = 5  # … et au moins 5 messages reçus auxquels
 PASTILLE_RDV_TENUS_MIN = 3  # « Respecte ses rendez-vous » : au moins 3 rendez-vous tenus en 6 mois, aucune absence comptée
 PASTILLE_ANNULATION_RDV_MIN = 5  # « Annule rarement » : au moins 5 rendez-vous en 6 mois…
 PASTILLE_ANNULATION_TAUX_MAX = 0.1  # … et moins de 1 annulation de dernière minute (moins de 24 h avant) sur 10
+
+# Lot 12.1 (11/12/2026) : l'IA « du sens » devine le métier d'une demande (services/devine_metier.py).
+# Seuils mesurés sur des phrases d'essai (tests/donnees/phrases_metiers.json) : proximité de 0 (aucun rapport) à 1.
+DEVINE_LONGUEUR_MIN = 8  # en dessous (ex. « aide »), on attend que le client écrive plus
+DEVINE_SEUIL_SUR = 0.80  # « Métier trouvé » si le 1er métier est au moins aussi proche… (IA e5 : scores de 0,78 à 0,90)
+DEVINE_ECART = 0.025  # … et nettement devant le 2ᵉ (essai du 11/12/2026 sur 50 phrases : aucune erreur à 0,025)
+DEVINE_SEUIL_PROPOSITION = 0.80  # sinon « C'est peut-être : … » pour les métiers au moins aussi proches (3 au plus)
+DEVINE_DELAI_SECONDES = 20  # le 1er appel calcule tout le catalogue (quelques secondes), les suivants sont rapides
+
+# Lot 18.6 (11/12/2026) : ce qui se demande près de chez vous (services/tendances.py), sans IA
+TENDANCES_PERIODE = timedelta(days=60)
+TENDANCES_RAYON_KM = 20
+TENDANCES_MINIMUM = 3  # un métier n'est montré qu'à partir de 3 rendez-vous ou demandes : personne n'est reconnaissable

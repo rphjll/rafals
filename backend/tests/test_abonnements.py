@@ -11,7 +11,7 @@ from app.services import abonnements
 from tests.conftest import MOT_DE_PASSE_TEST
 from tests.test_agenda import MARDI, PARIS, lea  # noqa: F401 (fixtures)
 from tests.test_notifications import activer
-from tests.test_prestataires import AUJOURD_HUI, fabrique_prestataire, id_commune, metiers  # noqa: F401 (fixtures)
+from tests.test_prestataires import AUJOURD_HUI, fabrique_prestataire, id_commune, metiers, ouvrir_horaires  # noqa: F401 (fixtures)
 from tests.test_rendez_vous import a, dupont, reserver  # noqa: F401 (fixtures)
 
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -42,6 +42,7 @@ def recues(notifications_envoyees, compte, titre: str) -> list[str]:
 def test_s_abonner_et_nombre_d_abonnes(fabrique_prestataire, fabrique_compte, client, metiers) -> None:  # noqa: F811
     karim, julie, paul = fabrique_prestataire(), fabrique_compte(), fabrique_compte()
     karim_id = numero(karim)
+    ouvrir_horaires(karim, [metiers["Plombier"]])  # sans horaires : absent de « Trouver » (11/12/2026)
 
     premier = abonner(julie, karim_id)
     deux_fois = abonner(julie, karim_id)
@@ -111,7 +112,7 @@ def test_creneau_libre_quand_un_client_annule(lea, dupont, fabrique_compte, noti
     dupont.client.post(f"/api/moi/rendez-vous/{rdv['id']}/annuler")
 
     assert recues(notifications_envoyees, julie, "Créneau libre") == [
-        f"Karim Benali est libre mardi {MARDI:%d/%m/%Y} à 10 h 00"]
+        f"Karim Benali est libre mardi {MARDI:%d/%m/%Y} à 10 h"]
     assert recues(notifications_envoyees, paul, "Créneau libre") == []  # Léa rendue muette
     assert recues(notifications_envoyees, dupont, "Créneau libre") == []  # pas abonnée
 

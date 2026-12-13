@@ -14,6 +14,7 @@ import AppPages from '../ui/AppPages.vue'
 import AppPicto from '../ui/AppPicto.vue'
 import AppSection from '../ui/AppSection.vue'
 import CarteResultat from './CarteResultat.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 // Lien ouvert directement : la page remet la ville dans le champ « Où ? »
 const emit = defineEmits<{ charge: [page: PageRubriques] }>()
@@ -60,7 +61,7 @@ function voir(dossierId?: number, numero?: number) {
     <AppSquelette v-if="chargement && !page" forme="carte" :nombre="4" etiquette="Recherche des prestataires" />
 
     <template v-if="page">
-      <div v-if="dossier"><AppBouton variante="secondaire" @click="voir()">← Tous les services</AppBouton></div>
+      <div v-if="dossier"><AppBouton variante="secondaire" @click="voir()"><AppIcone nom="retour" />Tous les services</AppBouton></div>
 
       <AppSection v-if="!page.rubriques.length">
         <h2 class="text-xl font-bold">Aucun prestataire ne vient à {{ page.ville.nom }} pour l'instant.</h2>

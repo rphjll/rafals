@@ -38,7 +38,9 @@ export interface RendezVousVisible {
   peut_noter: boolean
   /** Le prestataire (vu par le client) ou le client (vu par le prestataire) ; téléphone seulement quand c'est permis ;
    *  « pastilles » : celles du client (positives seulement, lot 19.11), montrées au prestataire */
-  autre: { nom: string; telephone: string | null; prestataire_id?: number; client_id?: number; pastilles?: string[] }
+  autre: { nom: string; telephone: string | null; prestataire_id?: number; client_id?: number; pastilles?: string[]
+    /** Lot 18.5 : son heure, ex. { code: « Indian/Reunion », nom: « La Réunion » } */
+    fuseau?: { code: string; nom: string } }
   /** Payé par carte (lot 5.1) */
   paiement: PaiementVisible | null
   /** Juste après une réservation par carte : la page de paiement de Stripe */
@@ -94,22 +96,22 @@ export function aVenir(r: RendezVousVisible, maintenant = new Date()): boolean {
   return (r.statut === 'en_attente' || r.statut === 'confirme') && new Date(r.fin) > maintenant
 }
 
-export function badgeRendezVous(r: RendezVousVisible): { etat: BadgeEtat; texte: string } {
-  if (r.absence) return { etat: 'erreur', texte: r.absence.absent === 'client' ? 'client absent' : 'prestataire absent' }
-  if (r.statut === 'confirme') return new Date(r.fin) > new Date() ? { etat: 'ok', texte: 'confirmé' } : { etat: 'neutre', texte: 'passé' }
+export function badgeRendezVous(r: Pick<RendezVousVisible, 'absence' | 'statut' | 'fin'>): { etat: BadgeEtat; texte: string } {
+  if (r.absence) return { etat: 'erreur', texte: r.absence.absent === 'client' ? 'Client absent' : 'Prestataire absent' }
+  if (r.statut === 'confirme') return new Date(r.fin) > new Date() ? { etat: 'ok', texte: 'Confirmé' } : { etat: 'neutre', texte: 'Passé' }
   return (
     {
-      en_attente: { etat: 'attente' as BadgeEtat, texte: 'en attente' },
-      refuse: { etat: 'erreur' as BadgeEtat, texte: 'refusé' },
-      expire: { etat: 'neutre' as BadgeEtat, texte: 'sans réponse' },
-      annule_client: { etat: 'neutre' as BadgeEtat, texte: 'annulé par le client' },
-      annule_prestataire: { etat: 'erreur' as BadgeEtat, texte: 'annulé par le prestataire' },
-      deplace: { etat: 'neutre' as BadgeEtat, texte: 'déplacé' },
+      en_attente: { etat: 'attente' as BadgeEtat, texte: 'En attente' },
+      refuse: { etat: 'erreur' as BadgeEtat, texte: 'Refusé' },
+      expire: { etat: 'neutre' as BadgeEtat, texte: 'Sans réponse' },
+      annule_client: { etat: 'neutre' as BadgeEtat, texte: 'Annulé par le client' },
+      annule_prestataire: { etat: 'erreur' as BadgeEtat, texte: 'Annulé par le prestataire' },
+      deplace: { etat: 'neutre' as BadgeEtat, texte: 'Déplacé' },
     }[r.statut] ?? { etat: 'neutre', texte: r.statut }
   )
 }
 
-/** « Mardi 13/10/2026, 10 h 00 – 10 h 45 » */
+/** « Mardi 13/10/2026, 10 h – 10 h 45 » */
 export function plage(r: Pick<RendezVousVisible, 'debut' | 'fin'>): string {
   const d = aParis(r.debut)
   const f = aParis(r.fin)
@@ -117,7 +119,7 @@ export function plage(r: Pick<RendezVousVisible, 'debut' | 'fin'>): string {
   return `${jour.charAt(0).toUpperCase()}${jour.slice(1)} ${jourCourt(d.jour)}, ${heure(d.heure)} – ${heure(f.heure)}`
 }
 
-/** « lundi 12/10 à 10 h 00 » (pour les délais) */
+/** « lundi 12/10 à 10 h » (pour les délais) */
 export function momentCourt(iso: string): string {
   const m = aParis(iso)
   return `${jourLisible(m.jour).split(' ')[0]} ${jourCourt(m.jour).slice(0, 5)} à ${heure(m.heure)}`

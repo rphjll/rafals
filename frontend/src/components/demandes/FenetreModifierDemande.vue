@@ -88,7 +88,7 @@ async function enregistrer() {
         {{ demande.metier }} · {{ demande.ville }}. Pour changer le métier, l'adresse ou les photos, fermez cette demande et publiez-en une autre.
       </p>
       <AppChamp v-model="titre" etiquette="Titre" obligatoire maxlength="80" />
-      <AppZoneTexte v-model="description" etiquette="Décrivez votre besoin" obligatoire :maximum="1000" aide="Au moins 20 caractères, sans téléphone ni mail." />
+      <AppZoneTexte v-model="description" etiquette="Décrivez votre besoin" obligatoire :maximum="1000" aide="Au moins 20 caractères, sans téléphone ni e‑mail." />
       <AppSelection v-model="quand" etiquette="Pour quand ?" :options="OPTIONS_QUAND" obligatoire />
       <AppChamp v-if="jourPrecis" v-model="jour" etiquette="Quel jour ?" type="date" obligatoire :min="aujourdhuiIso()" />
       <AppChamp v-model="budget" etiquette="Budget en euros (facultatif)" inputmode="decimal" placeholder="ex. 40" />

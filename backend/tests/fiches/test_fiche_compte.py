@@ -1,4 +1,4 @@
-"""Test de fiche du compte : ajout → modification → fiches liées (session, lien par mail, fichier, appareil reconnu,
+"""Test de fiche du compte : ajout → modification → fiches liées (session, lien par e-mail, fichier, appareil reconnu,
 code de connexion, texte refusé, notification, communication)
 → suppression du compte refusée tant qu'un lien existe → suppression."""
 

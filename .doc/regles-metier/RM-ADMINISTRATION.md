@@ -118,3 +118,8 @@ Raphael : « 7 ok » (« les statistiques détaillées, et le calcul exact de la
 - Exemple 1 : « Décembre 2026 · 14 (dont 3 prestataires) · 9 · 22 (2 annulés) · 812,00 € · 40,60 € · 6 (4,7 ★) ».
 - Exemple 2 : un mois sans paiement par carte : « 0,00 € · 0,00 € », même s'il y a eu des paiements en espèces.
 - Lecture seule, calculé à la demande ; rien n'est enregistré. Code : `services/tableau_de_bord.py` (`douze_mois`). Test : `test_services_en_plus.py`.
+
+## Compte signalé plusieurs fois — CONSTRUIT (lot 18.2, 11/12/2026)
+- Quand **5 personnes différentes** ont signalé le même compte (client ou prestataire ; signalements classés sans suite exclus), chaque administrateur reçoit une notification « Compte signalé plusieurs fois » et un e-mail. **Rien n'est suspendu tout seul** (l'IA et les calculs ne décident jamais seuls).
+- Dans « Signalements », chaque signalement montre « Signalé en tout : N » (rouge à partir de 5) et un bouton **[Suspendre le compte…]** qui suspend la personne visée, avec un motif (même suspension que le lot 19.13).
+- Exemple 1 : Karim est signalé par 4 clients : rien ; le 5ᵉ client signale : les administrateurs sont prévenus. Exemple 2 : la même cliente signale deux fois : elle ne compte qu'une fois.

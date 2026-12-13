@@ -228,7 +228,7 @@ class NouveauSignalement(BaseModel):
 
 
 class DecisionSignalement(BaseModel):
-    action: Literal["classer", "bloquer_prestataire", "prevenir", "cacher_demande"]
+    action: Literal["classer", "bloquer_prestataire", "prevenir", "cacher_demande", "suspendre_compte"]
     decision: str = ""
 
 
@@ -245,6 +245,9 @@ class SignalementAdministre(BaseModel):
     demande_texte: str | None = None
     motif: str
     deja_signale: int  # nombre d'autres signalements sur ce prestataire (traités ou non)
+    # Lot 18.2 : personnes différentes qui ont signalé ce compte (alerte à 5), et compte déjà suspendu ou non
+    signale_par: int = 0
+    vise_suspendu: bool = False
 
 
 @routeur.post("/signalements", status_code=201)
@@ -262,6 +265,8 @@ def signalements_a_traiter(db: Base, _admin: Administrateur) -> list[Signalement
     for s in signalements.a_traiter(db):
         auteur = db.get_one(Compte, s.auteur_id)
         prestataire = db.get_one(Prestataire, s.prestataire_id) if s.prestataire_id else None
+        vise = db.get_one(Compte, signalements.compte_vise(db, s))
+        en_plus = {"signale_par": signalements.signale_par(db, vise.id), "vise_suspendu": vise.suspension is not None}
         if s.demande_id is not None:  # demande signalée : c'est le client qui l'a publiée qui est visé
             demande = db.get_one(Demande, s.demande_id)
             client = db.get_one(Compte, demande.client_id)
@@ -269,6 +274,7 @@ def signalements_a_traiter(db: Base, _admin: Administrateur) -> list[Signalement
                 id=s.id, cree_le=s.cree_le, auteur=f"{auteur.prenom} {auteur.nom}", prestataire_id=None,
                 prestataire=f"{client.prenom} {client.nom} (client)", prestataire_statut="client", motif=s.motif,
                 demande_id=demande.id, demande_titre=demande.titre, demande_texte=demande.description, deja_signale=0,
+                **en_plus,
             ))
             continue
         if prestataire is None:  # conversation signalée par le prestataire : le client est visé
@@ -277,7 +283,7 @@ def signalements_a_traiter(db: Base, _admin: Administrateur) -> list[Signalement
                 id=s.id, cree_le=s.cree_le, auteur=f"{auteur.prenom} {auteur.nom}", prestataire_id=None,
                 prestataire=f"{client.prenom} {client.nom} (client)", prestataire_statut="client",
                 conversation_id=s.conversation_id, motif=s.motif,
-                deja_signale=0,
+                deja_signale=0, **en_plus,
             ))
             continue
         autres = db.scalar(select(func.count()).select_from(Signalement).where(Signalement.prestataire_id == prestataire.id,
@@ -286,7 +292,7 @@ def signalements_a_traiter(db: Base, _admin: Administrateur) -> list[Signalement
             id=s.id, cree_le=s.cree_le, auteur=f"{auteur.prenom} {auteur.nom}", prestataire_id=prestataire.id,
             conversation_id=s.conversation_id,
             prestataire=prestataire.nom_affiche, prestataire_statut=prestataire.statut, motif=s.motif,
-            deja_signale=autres,
+            deja_signale=autres, **en_plus,
         ))
     return resultat
 

@@ -18,7 +18,7 @@ from app.modeles.prestataires import Commune, Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.services import mails, clients, communes, droits, journal, locaux, messagerie, notifications, stripe_api
 from app.services import demandes as service_demandes
-from app.services import particuliers, recherche, suspensions
+from app.services import fuseaux, particuliers, recherche, suspensions
 from app.services import paiements as service_paiements
 from app.services import prestataires as service_prestataires
 from app.services import rendez_vous as service_rendez_vous
@@ -44,7 +44,7 @@ def _duree(debut: datetime, fin: datetime) -> str:
 
 
 def _prevenir(db: Session, compte_id: int, sujet: str, texte_mail: str, maintenant: datetime) -> None:
-    """Un mail court, sans recopier de message ni de coordonnées (RM-ALERTES), et la même phrase en notification sur
+    """Un e-mail court, sans recopier de message ni de coordonnées (RM-ALERTES), et la même phrase en notification sur
     ses appareils (lot 8.7) ; rien pour un compte fermé."""
     compte = db.get_one(Compte, compte_id)
     if compte.ferme_le is None:
@@ -56,7 +56,7 @@ def demande_sur_l_accueil(demande: Demande, maintenant: datetime) -> bool:
     return demande.statut == "ouverte" and demande.cachee_le is None and demande.expire_le > maintenant
 
 
-SANS_ADRESSE = ("Ajoutez votre adresse dans « Mon profil » : les demandes près de chez vous se calculent depuis elle.")
+SANS_ADRESSE = ("Ajoutez votre adresse dans « Mon profil › Mon compte » : les demandes près de chez vous se calculent depuis elle.")
 
 
 def commune_de_depart(db: Session, prestataire: Prestataire) -> Commune | None:
@@ -303,13 +303,14 @@ def proposer(db: Session, prestataire: Prestataire, conversation_id: int, saisie
         if lieu not in LIEUX:
             raise ErreurRegle("Indiquez où a lieu le service : chez le client, ou chez vous.")
     if lieu == "chez_moi" and locaux.local_de(db, prestataire) is None:
-        raise ErreurRegle("Indiquez d'abord votre adresse dans « Mon profil » : le client vient chez vous.")
+        raise ErreurRegle("Indiquez d'abord votre adresse dans « Mon profil › Mon compte » : le client vient chez vous.")
 
     prix_mini, prix_maxi = reglages.PROPOSITION_PRIX_CENTIMES
     if not prix_mini <= saisie.prix_centimes <= prix_maxi:
         raise ErreurRegle(f"Indiquez un prix entre {_euros(prix_mini)} et {_euros(prix_maxi)} (ex. 60 €). Au-delà, faites un devis.")
     particuliers.verifier_proposition(db, prestataire, metier_id, saisie.prix_centimes, maintenant)
-    debut = saisie.debut if saisie.debut.tzinfo is not None else saisie.debut.replace(tzinfo=PARIS)
+    # Heure sans fuseau : celle du prestataire (lot 18.5 : Paris, ou son heure en outre-mer)
+    debut = saisie.debut if saisie.debut.tzinfo is not None else saisie.debut.replace(tzinfo=fuseaux.du_prestataire(db, prestataire))
     if debut <= maintenant:
         raise ErreurRegle("Proposez un jour et une heure à venir.")
     if debut > maintenant + reglages.PROPOSITION_AVANCE_MAX:
@@ -484,7 +485,7 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
     _verifier_pas_bloquee(conversation)
     suspensions.exiger_libre(db, client.id)  # compte suspendu (lot 19.13)
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
-        raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour réserver.", 403)
+        raise ErreurRegle("Vérifiez d'abord votre adresse e-mail (ou l'accord de vos parents) pour réserver.", 403)
     # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)
     # Verrou sur le prestataire : deux clients ne peuvent pas prendre la même heure en même temps
     prestataire = db.scalar(select(Prestataire).where(Prestataire.id == conversation.prestataire_id).with_for_update())
@@ -521,7 +522,7 @@ def accepter(db: Session, client: Compte, proposition_id: int, mode_paiement: st
         else:
             adresse = clients.adresse_de(db, client)
             if adresse is None:
-                raise ErreurRegle("Indiquez d'abord votre adresse dans « Mon profil » : le prestataire vient chez vous.")
+                raise ErreurRegle("Indiquez d'abord votre adresse dans « Mon profil › Mon compte » : le prestataire vient chez vous.")
             ligne, complement, commune_id, code_postal = adresse.ligne, adresse.complement, adresse.commune_id, adresse.code_postal
     else:
         local = locaux.local_de(db, prestataire)

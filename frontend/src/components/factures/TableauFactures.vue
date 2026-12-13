@@ -13,10 +13,10 @@ defineProps<{ factures: FactureVisible[]; autre: 'vendeur' | 'acheteur' }>()
 <template>
   <!-- Une ligne par facture, comme la grande maquette -->
   <div class="liste">
-    <div v-for="f in factures" :key="f.id" class="ligne">
+    <div v-for="f in factures" :key="f.id" class="ligne argent">
       <span class="ico-rond"><AppIcone nom="devis" /></span>
       <div class="txt">
-        <b>{{ f.numero }} · {{ f[autre] }}<AppBadge v-if="f.sorte === 'avoir'" etat="attente" class="ml-2">avoir</AppBadge></b>
+        <b>{{ f.numero }} · {{ f[autre] }}<AppBadge v-if="f.sorte === 'avoir'" etat="attente" class="ml-2">Avoir</AppBadge></b>
         <span>{{ formaterDate(f.emise_le) }} · {{ f.objet }} · {{ moyenLisible(f) }}</span>
       </div>
       <span class="fin">

@@ -16,6 +16,7 @@ import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppChamp from '../ui/AppChamp.vue'
+import { formaterTelephone } from '../../outils/telephone'
 import AppFenetre from '../ui/AppFenetre.vue'
 import AppSection from '../ui/AppSection.vue'
 import FenetreEcrireDevis from './FenetreEcrireDevis.vue'
@@ -101,7 +102,7 @@ async function confirmerPaye(moyen: MoyenDirect) {
       </a>
     </div>
     <p class="text-[14px] text-texte-doux">
-      <template v-if="d.lieu">{{ d.lieu }} · </template><template v-if="d.autre.telephone">{{ d.autre.telephone }} · </template>reçue le {{ formaterDate(d.cree_le) }}
+      <template v-if="d.lieu">{{ d.lieu }} · </template><template v-if="d.autre.telephone">{{ formaterTelephone(d.autre.telephone) }} · </template>reçue le {{ formaterDate(d.cree_le) }}
     </p>
 
     <div v-if="d.statut === 'envoyee'" class="flex flex-wrap gap-2">

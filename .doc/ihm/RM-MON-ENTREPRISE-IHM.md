@@ -1,5 +1,9 @@
 # Mon entreprise — Interface
 
+> **Changé le 13/12/2026** (Raphael : « tu me remete comme avant […] faut que ca soit les meme regles qu'avant ») 🔎 à vérifier par Raphael. Revenus comme avant l'audit du 12/12/2026 : l'onglet « Documents » (pastilles, dossiers, place utilisée), les cases « — » des concurrents, la case « Mes avis ».
+> - La tuile n'existe dans « Mon activité » qu'avec un SIRET vérifié ET le prémium ; sinon la page et le serveur refusent, comme avant.
+> - Gardé de l'audit, sans changer l'organisation : l'onglet « Tableau de bord » ne se bloque plus après [Mes clients] ; sur téléphone, plus rien ne dépasse de l'écran ; la case « Mes avis » mène aux avis de ses clients ; [Ajouter mon SIRET] ouvre le formulaire.
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : tableau de bord : les cases grises brillent comme partout (`AppSquelette` forme bloc) ; Documents et À faire : 4 lignes grises au lieu de « Chargement… » ; Concurrents : les 3 points « Calcul en cours… » ; fenêtre d'un devis : les 3 points.
 
 Demande de Raphael du 08/12/2026 (niveau 20). Règles : `RM-ENTREPRISE.md` (accès) et `RM-ENTREPRISE-TABLEAU.md`, `-PROSPECTS.md`, `-TACHES.md`, `-DOCUMENTS.md`, `-CONCURRENTS.md`.

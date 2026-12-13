@@ -19,6 +19,9 @@ from app.routes import (
     prestataires, recherche, rendez_vous, reservations, services_en_plus, avis_clients, carte_visite, retours,
 )
 from app.routes import agences  # lot 19.18
+from app.routes import referencement  # 11/12/2026, plan du site pour Google
+from app.routes import tendances  # lot 18.6, souvent demandé près de chez vous
+from app.routes import promotions  # lot 18.4, réductions des prestataires
 from app.routes import diplomes  # 10/12/2026, métiers sans SIRET
 from app.routes import entreprise_tableau  # lot 20.1
 from app.routes import entreprise_prospects  # lot 20.2
@@ -175,6 +178,9 @@ app.include_router(entreprise_prospects.routeur)  # lot 20.2
 app.include_router(entreprise_concurrents.routeur)  # lot 20.5
 app.include_router(entreprise_taches.routeur)  # lot 20.3
 app.include_router(entreprise_documents.routeur)  # lot 20.4
+app.include_router(referencement.routeur)  # 11/12/2026
+app.include_router(tendances.routeur)  # lot 18.6
+app.include_router(promotions.routeur)  # lot 18.4
 
 
 @app.exception_handler(ErreurRegle)

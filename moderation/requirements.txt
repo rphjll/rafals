@@ -4,3 +4,5 @@ torch>=2.5,<3
 detoxify>=0.5.2,<0.6
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
+# IA libre « du sens » (lot 12.1, 11/12/2026) : paraphrase-multilingual-MiniLM-L12-v2, licence Apache 2.0, ~470 Mo
+sentence-transformers>=3,<6

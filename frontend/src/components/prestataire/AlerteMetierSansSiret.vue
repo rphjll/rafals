@@ -10,6 +10,7 @@ import { appelerServeur } from '../../api'
 import type { SansSiret } from '../../outils/diplomes'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 const props = defineProps<{ metier: { id: number; nom: string } | null }>()
 const routeur = useRouter()
@@ -33,7 +34,7 @@ watch(
   </AppAlerte>
   <AppAlerte v-else-if="metier && info?.acces === 'diplome'" etat="attente">
     <p class="m-0 basis-full">
-      🔒 « {{ metier.nom }} » demande un diplôme. Ajoutez-le dans « Mon profil › Mes diplômes » (sur l'honneur, avec une
+      <AppIcone nom="cadenas" class="i-t" /> « {{ metier.nom }} » demande un diplôme. Ajoutez-le dans « Mon profil › Mes diplômes » (sur l'honneur, avec une
       photo) pour répondre à ses demandes, ou créez votre auto-entreprise.
     </p>
     <AppBouton variante="secondaire" @click="routeur.push('/creer-mon-auto-entreprise')">Créer mon auto-entreprise</AppBouton>

@@ -2,6 +2,7 @@
 // Choix d'un métier (.doc/ihm/RM-CHOIX-METIER-IHM.md) : par les premières lettres, ou par dossier.
 // Utilisé par « Trouver un prestataire », « Proposer mes services » et la fenêtre « Remplacer » de l'Administration.
 import { onMounted, ref } from 'vue'
+import { versConnexion } from '../composables/useConnexionRequise'
 import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../api'
 import { useCompte } from '../composables/useCompte'
@@ -13,6 +14,7 @@ import AppChamp from './ui/AppChamp.vue'
 import AppElementChoisi from './ui/AppElementChoisi.vue'
 import AppFenetre from './ui/AppFenetre.vue'
 import AppRecherche from './ui/AppRecherche.vue'
+import AppIcone from './ui/AppIcone.vue'
 
 const props = withDefaults(defineProps<{ avecDossiers?: boolean; etiquette?: string; obligatoire?: boolean }>(), {
   avecDossiers: true,
@@ -74,7 +76,7 @@ async function envoyerProposition() {
         :detail="(m: MetierVisible) => m.categorie"
         :cle="(m: MetierVisible) => m.id"
         placeholder="ex. plom, fuite, coiffeuse, piano…"
-        aide="Flèches ↑ ↓ puis Entrée au clavier, ou un clic. Les accents ne comptent pas."
+        aide="Écrivez quelques lettres, avec ou sans accents, puis choisissez dans la liste."
         @choisir="choisir"
       >
         <template #aucun-resultat>
@@ -88,7 +90,7 @@ async function envoyerProposition() {
       <div v-if="avecDossiers" class="flex flex-col gap-3">
         <template v-if="dossierOuvert">
           <div class="flex flex-wrap items-center gap-2.5">
-            <AppBouton variante="secondaire" @click="dossierOuvert = null">← Tous les dossiers</AppBouton>
+            <AppBouton variante="secondaire" @click="dossierOuvert = null"><AppIcone nom="retour" />Tous les dossiers</AppBouton>
             <h3 class="text-lg font-bold">{{ dossierOuvert.nom }}</h3>
           </div>
           <div class="overflow-hidden rounded-rafals border border-bord bg-surface">
@@ -134,7 +136,7 @@ async function envoyerProposition() {
       <p v-else>Connectez-vous pour proposer un métier.</p>
       <template #pied>
         <AppBouton v-if="compte" @click="envoyerProposition">Envoyer</AppBouton>
-        <AppBouton v-else @click="routeur.push('/connexion')">Se connecter</AppBouton>
+        <AppBouton v-else @click="routeur.push(versConnexion(routeur.currentRoute.value.fullPath))">Se connecter</AppBouton>
         <AppBouton variante="secondaire" @click="fenetreOuverte = false">Annuler</AppBouton>
       </template>
     </AppFenetre>

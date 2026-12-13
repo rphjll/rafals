@@ -1,6 +1,8 @@
 // Agenda : types et calculs d'affichage (heures, jours, fermetures et ouvertures), à un seul endroit (RM-AGENDA.md).
 // « Blocage » = « fermeture exceptionnelle » à l'écran ; une ouverture exceptionnelle a la même forme.
-// Toutes les dates sont lues à l'heure de Paris.
+// Toutes les dates sont lues à MON heure (Paris, ou outre-mer : lot 18.5).
+
+import { monFuseau, texteHeure } from './dates'
 
 export interface Plage {
   jour_semaine: number // 1 = lundi … 7 = dimanche
@@ -33,13 +35,23 @@ export interface AgendaVisible {
   reglages: ReglagesAgenda
 }
 
+/** Les 5 réglages conseillés pour le métier principal (backend/app/services/reglages_metier.py) */
+export interface ReglagesConseilles {
+  metier: string
+  pas_minutes: number
+  pause_minutes: number
+  delai_min_minutes: number
+  delai_max_mois: number
+  annulation_delai_heures: number
+}
+
 export const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 export const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
 /** « 09:00:00 » ou « 09:00 » → « 9 h 00 » */
 export function heure(texte: string): string {
   const [h, m] = texte.split(':')
-  return `${Number(h)} h ${m}`
+  return texteHeure(h!, m!)
 }
 
 /** « 09:00:00 » → « 9 » ; « 09:30:00 » → « 9 h 30 » (pour les cases du calendrier) */
@@ -48,9 +60,9 @@ export function heureCourte(texte: string): string {
   return m === '00' ? String(Number(h)) : `${Number(h)} h ${m}`
 }
 
-/** Un moment exact → sa date et son heure à Paris : { jour: « 2026-10-20 », heure: « 00:00 » } */
+/** Un moment exact → sa date et son heure à MON heure (Paris, ou La Réunion… lot 18.5) : { jour: « 2026-10-20 », heure: « 00:00 » } */
 export function aParis(iso: string): { jour: string; heure: string } {
-  const [jour, h] = new Date(iso).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).split(' ')
+  const [jour, h] = new Date(iso).toLocaleString('sv-SE', { timeZone: monFuseau() }).split(' ')
   return { jour: jour ?? '', heure: (h ?? '').slice(0, 5) }
 }
 
@@ -112,7 +124,7 @@ export function enMinutes(texte: string): number {
 
 /** 570 → « 9 h 30 » ; 1440 → « 24 h 00 » */
 export function minutesLisibles(minutes: number): string {
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
+  return texteHeure(Math.floor(minutes / 60), minutes % 60)
 }
 
 /** 570 → « 09:30 » (pour l'envoi au serveur ; 1440 ne s'écrit pas ainsi : c'est 00:00 le lendemain) */

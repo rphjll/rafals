@@ -7,6 +7,7 @@ les blocages, les ouvertures et les horaires calculés sont de vrais moments (en
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -15,18 +16,20 @@ from app import reglages
 from app.modeles.agenda import Blocage, Ouverture, PlageHoraire
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import abonnements, journal
+from app.services import abonnements, fuseaux, journal
 from app.services import rendez_vous_communs as communs
 from app.services.locaux import verifier_modifiable
 from app.services.erreurs import ErreurRegle
+from app.services.heures import texte_heure
 from app.services.prestataires import aujourd_hui, lignes_secondaires, metiers_exerces
 
 PARIS = reglages.FUSEAU_AFFICHAGE
 
 
-def a_paris(jour: date, heure: time) -> datetime:
-    """Mardi 14/10 à 9 h 00, heure de Paris → le vrai moment (09:00+02:00 en été, 09:00+01:00 en hiver)."""
-    return datetime.combine(jour, heure, tzinfo=PARIS)
+def a_paris(jour: date, heure: time, fuseau: ZoneInfo = PARIS) -> datetime:
+    """Mardi 14/10 à 9 h 00, heure de Paris → le vrai moment (09:00+02:00 en été, 09:00+01:00 en hiver).
+    Lot 18.5 : avec le fuseau du prestataire, ex. 9 h 00 à La Réunion → 09:00+04:00."""
+    return datetime.combine(jour, heure, tzinfo=fuseau)
 
 
 def ajouter_mois(jour: date, mois: int) -> date:
@@ -91,14 +94,14 @@ def remplacer_semaine(
         if not 1 <= plage.jour_semaine <= 7:
             raise ErreurRegle("Jour inconnu.")
         if plage.fin <= plage.debut:
-            raise ErreurRegle(f"Une plage doit finir après son début (ex. de 9 h 00 à 12 h 00), pas de {_hm(plage.debut)} à {_hm(plage.fin)}.")
+            raise ErreurRegle(f"Une plage doit finir après son début (ex. de 9 h à 12 h), pas de {_hm(plage.debut)} à {_hm(plage.fin)}.")
         precedente = triees[rang - 1] if rang else None
         if precedente and precedente.jour_semaine == plage.jour_semaine and plage.debut < precedente.fin:
             raise ErreurRegle(f"Deux plages se chevauchent le {JOURS[plage.jour_semaine]} : "
                               f"{_hm(precedente.debut)}-{_hm(precedente.fin)} et {_hm(plage.debut)}-{_hm(plage.fin)}.")
     ouvertures = ouvertures_a_venir(db, prestataire, metier_id, maintenant)
     hors = [r for r in _rendez_vous_du_metier(db, prestataire, metier_id, maintenant)
-            if not _dans_les_horaires(r, triees, ouvertures)]
+            if not _dans_les_horaires(r, triees, ouvertures, fuseaux.du_prestataire(db, prestataire))]
     _decider(db, prestataire, hors, rendez_vous, "en dehors de vos nouveaux horaires",
              "Le prestataire a changé ses horaires.", maintenant)
     avant = [_texte_plage(p) for p in plages_de(db, prestataire, metier_id)]
@@ -115,10 +118,10 @@ def remplacer_semaine(
     return plages_de(db, prestataire, metier_id)
 
 
-def _dans_les_horaires(rdv, plages: list, ouvertures: list[Ouverture]) -> bool:
+def _dans_les_horaires(rdv, plages: list, ouvertures: list[Ouverture], fuseau: ZoneInfo = PARIS) -> bool:
     """Le rendez-vous tient-il entièrement dans une plage de la semaine type (heure de Paris) ou dans une ouverture
     exceptionnelle ?"""
-    debut, fin = rdv.debut.astimezone(PARIS), rdv.fin.astimezone(PARIS)
+    debut, fin = rdv.debut.astimezone(fuseau), rdv.fin.astimezone(fuseau)
     return any(p.jour_semaine == debut.isoweekday() and p.debut <= debut.time() and fin.time() <= p.fin
                and debut.date() == fin.date() for p in plages) or any(o.debut <= rdv.debut and rdv.fin <= o.fin for o in ouvertures)
 
@@ -140,8 +143,8 @@ JOURS = {1: "lundi", 2: "mardi", 3: "mercredi", 4: "jeudi", 5: "vendredi", 6: "s
 
 
 def _hm(heure: time) -> str:
-    """09:00 → « 9 h 00 »"""
-    return f"{heure.hour} h {heure.minute:02d}"
+    """09:00 → « 9 h » ; 09:30 → « 9 h 30 »"""
+    return texte_heure(heure.hour, heure.minute)
 
 
 def _texte_plage(p: Plage | PlageHoraire) -> str:
@@ -158,9 +161,10 @@ def blocages_a_venir(db: Session, prestataire: Prestataire, metier_id: int, main
     ))
 
 
-def _periode(debut: datetime, fin: datetime, maintenant: datetime) -> tuple[datetime, datetime]:
-    """Une date sans fuseau est lue à l'heure de Paris. Refus : fin avant le début, période déjà passée."""
-    debut, fin = (d if d.tzinfo else d.replace(tzinfo=PARIS) for d in (debut, fin))
+def _periode(debut: datetime, fin: datetime, maintenant: datetime, fuseau: ZoneInfo = PARIS) -> tuple[datetime, datetime]:
+    """Une date sans fuseau est lue à l'heure du prestataire (Paris, sauf outre-mer). Refus : fin avant le début,
+    période déjà passée."""
+    debut, fin = (d if d.tzinfo else d.replace(tzinfo=fuseau) for d in (debut, fin))
     if fin <= debut:
         raise ErreurRegle("La fin doit être après le début.")
     if fin <= maintenant:
@@ -168,9 +172,9 @@ def _periode(debut: datetime, fin: datetime, maintenant: datetime) -> tuple[date
     return debut, fin
 
 
-def _minuit(moment: datetime) -> bool:
-    """Minuit à Paris (début ou fin d'un jour entier)."""
-    return moment.astimezone(PARIS).time() == time(0)
+def _minuit(moment: datetime, fuseau: ZoneInfo = PARIS) -> bool:
+    """Minuit chez le prestataire (début ou fin d'un jour entier)."""
+    return moment.astimezone(fuseau).time() == time(0)
 
 
 def bloquer(
@@ -182,12 +186,13 @@ def bloquer(
     « annuler » ou « garder » (sinon refus 409 avec la liste). Une ouverture exceptionnelle traversée est coupée."""
     verifier_modifiable(prestataire)
     metier_id = metier_du_calendrier(db, prestataire, metier_id)
-    debut, fin = _periode(debut, fin, maintenant)
+    fz = fuseaux.du_prestataire(db, prestataire)  # lot 18.5
+    debut, fin = _periode(debut, fin, maintenant, fz)
     motif = (motif or "").strip()[:120] or None
     # Jours entiers : une fermeture de jours entiers qui touche ou chevauche celle-ci (même motif) s'y fond, pour
     # n'avoir qu'une seule période. Ex. 20 au 24 déjà fermés, puis 23 au 31 → une seule fermeture du 20 au 31.
     absorbees = []
-    if _minuit(debut) and _minuit(fin):
+    if _minuit(debut, fz) and _minuit(fin, fz):
         from app.modeles.devis import Devis
 
         travaux = set(db.scalars(select(Devis.blocage_id).where(Devis.blocage_id.is_not(None))))
@@ -198,7 +203,7 @@ def bloquer(
                 Blocage.prestataire_id == prestataire.id, Blocage.metier_id == metier_id,
                 Blocage.debut <= fin, Blocage.fin >= debut,
             )).all():
-                if b in absorbees or b.id in travaux or b.motif != motif or not (_minuit(b.debut) and _minuit(b.fin)):
+                if b in absorbees or b.id in travaux or b.motif != motif or not (_minuit(b.debut, fz) and _minuit(b.fin, fz)):
                     continue
                 absorbees.append(b)
                 if b.debut < debut or b.fin > fin:
@@ -274,7 +279,8 @@ def ouvrir(
     (ex. fermeture 11 h-12 h → deux ouvertures). Rend les ouvertures créées."""
     verifier_modifiable(prestataire)
     metier_id = metier_du_calendrier(db, prestataire, metier_id)
-    debut, fin = _periode(debut, fin, maintenant)
+    fz = fuseaux.du_prestataire(db, prestataire)  # lot 18.5
+    debut, fin = _periode(debut, fin, maintenant, fz)
     morceaux = [(debut, fin)]
     for blocage in blocages_a_venir(db, prestataire, metier_id, maintenant):
         restes = []
@@ -314,7 +320,7 @@ def retirer_ouverture(db: Session, prestataire: Prestataire, ouverture_id: int, 
     plages = plages_de(db, prestataire, ouverture.metier_id)
     autres = [o for o in ouvertures_a_venir(db, prestataire, ouverture.metier_id, maintenant) if o.id != ouverture.id]
     touches = [r for r in _rendez_vous_du_metier(db, prestataire, ouverture.metier_id, maintenant)
-               if r.debut < ouverture.fin and r.fin > ouverture.debut and not _dans_les_horaires(r, plages, autres)]
+               if r.debut < ouverture.fin and r.fin > ouverture.debut and not _dans_les_horaires(r, plages, autres, fuseaux.du_prestataire(db, prestataire))]
     _decider(db, prestataire, touches, rendez_vous, "pendant cette ouverture",
              "Le prestataire n'est pas disponible à cette date.", maintenant)
     journal.noter(
@@ -351,8 +357,8 @@ def _verifier_plages(plages: list[Minutes], vide_permis: bool = False) -> list[M
     return triees
 
 
-def _moment(jour: date, minutes: int) -> datetime:
-    return a_paris(jour + timedelta(days=minutes // 1440), time(minutes % 1440 // 60, minutes % 60))
+def _moment(jour: date, minutes: int, fuseau: ZoneInfo = PARIS) -> datetime:
+    return a_paris(jour + timedelta(days=minutes // 1440), time(minutes % 1440 // 60, minutes % 60), fuseau)
 
 
 def fixer_jour(
@@ -377,7 +383,8 @@ def fixer_jour(
         raise ErreurRegle("Choisissez des heures ouvertes ou des heures fermées, pas les deux.")
     voulu = _verifier_plages(ouvert, vide_permis=True) if ouvert is not None else None  # [] : fermé toute la journée
     fermees = _verifier_plages(ferme) if ferme is not None else None
-    debut_jour, fin_jour = a_paris(jour, time(0)), a_paris(jour + timedelta(days=1), time(0))
+    fz = fuseaux.du_prestataire(db, prestataire)  # lot 18.5
+    debut_jour, fin_jour = a_paris(jour, time(0), fz), a_paris(jour + timedelta(days=1), time(0), fz)
     from app.modeles.devis import Devis
 
     travaux = set(db.scalars(select(Devis.blocage_id).where(Devis.blocage_id.is_not(None))))
@@ -427,10 +434,10 @@ def fixer_jour(
         db.delete(periode)
     db.flush()
     for (de, a), motif in fermetures:
-        db.add(Blocage(prestataire_id=prestataire.id, metier_id=metier_id, debut=_moment(jour, de), fin=_moment(jour, a),
+        db.add(Blocage(prestataire_id=prestataire.id, metier_id=metier_id, debut=_moment(jour, de, fz), fin=_moment(jour, a, fz),
                        motif=motif, cree_le=maintenant))
     for de, a in ouvertures:
-        db.add(Ouverture(prestataire_id=prestataire.id, metier_id=metier_id, debut=_moment(jour, de), fin=_moment(jour, a),
+        db.add(Ouverture(prestataire_id=prestataire.id, metier_id=metier_id, debut=_moment(jour, de, fz), fin=_moment(jour, a, fz),
                          motif=MOTIF_HORAIRES_DU_JOUR, cree_le=maintenant))
     db.flush()
     journal.noter(
@@ -496,12 +503,13 @@ def horaires_libres(
         return []
     au_plus_tot = maintenant + timedelta(minutes=prestataire.reservation_delai_min_minutes)
     pas = timedelta(minutes=prestataire.agenda_pas_minutes)
-    debut_jour, fin_jour = a_paris(jour, time(0)), a_paris(jour + timedelta(days=1), time(0))
+    fz = fuseaux.du_prestataire(db, prestataire)  # lot 18.5 : 8 h à La Réunion = 8 h heure de La Réunion
+    debut_jour, fin_jour = a_paris(jour, time(0), fz), a_paris(jour + timedelta(days=1), time(0), fz)
     autres_metiers = prestataire.rendez_vous_bloque_autres_metiers
 
     # Périodes ouvertes : la semaine type de ce jour + les ouvertures exceptionnelles (qui peuvent déborder sur le
     # lendemain : un service commencé à 23 h 30 dans une ouverture sans arrêt peut finir après minuit), fusionnées.
-    ouvertes = [(a_paris(jour, p.debut), a_paris(jour, p.fin))
+    ouvertes = [(a_paris(jour, p.debut, fz), a_paris(jour, p.fin, fz))
                 for p in plages_de(db, prestataire, metier_id) if p.jour_semaine == jour.isoweekday()]
     ouvertes += [(max(o.debut, debut_jour), o.fin) for o in db.scalars(select(Ouverture).where(
         Ouverture.prestataire_id == prestataire.id, Ouverture.metier_id == metier_id,

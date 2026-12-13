@@ -41,12 +41,12 @@ function confirmer() {
           Payer par carte
         </AppBouton>
       </div>
-      <p class="text-[13px] text-texte-doux">Clique sur « 🔒 Payer par carte » : une bulle explique pourquoi il est bloqué.</p>
+      <p class="text-[13px] text-texte-doux">Touchez « Payer par carte » : une bulle explique pourquoi il est bloqué.</p>
     </AppSection>
 
     <AppSection titre="Champs">
       <div class="grid gap-4 sm:grid-cols-2">
-        <AppChamp v-model="email" etiquette="Adresse mail" type="email" obligatoire aide="Exemple de donnée d'essai : @example.com" />
+        <AppChamp v-model="email" etiquette="Adresse e-mail" type="email" obligatoire aide="Exemple de donnée d'essai : @example.com" />
         <AppChamp
           v-model="motDePasse"
           etiquette="Mot de passe"

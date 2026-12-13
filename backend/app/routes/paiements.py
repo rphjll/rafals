@@ -63,7 +63,7 @@ class PaiementVisible(BaseModel):
 
 
 def visible(db: Base, paiement: Paiement, *, prestataire: bool) -> PaiementVisible:
-    """Un paiement de rendez-vous, ou les arrhes / le solde d'un devis (« titre » : « Muret de jardin — devis
+    """Un paiement de rendez-vous, ou les arrhes / le solde d'un devis (« titre » : « Muret de jardin · devis
     D-2026-0002 (arrhes) »)."""
     from app.services import rendez_vous as service_rdv
 
@@ -76,7 +76,7 @@ def visible(db: Base, paiement: Paiement, *, prestataire: bool) -> PaiementVisib
         avec = f"{client.prenom} {client.nom}" if visibles else "Client"
     else:
         avec = s.prestataire.nom_affiche
-    titre = s.titre if rdv is not None else f"{s.titre} — {s.quand}"
+    titre = s.titre if rdv is not None else f"{s.titre} · {s.quand}"
     debut = rdv.debut if rdv is not None else paiement.cree_le
     vu = PaiementVisible(id=paiement.id, rendez_vous_id=rdv.id if rdv else None, devis_id=paiement.devis_id, sorte=paiement.sorte,
                          titre=titre, debut=debut, avec=avec, statut=paiement.statut, montant_centimes=paiement.montant_centimes,

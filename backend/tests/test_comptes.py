@@ -53,7 +53,7 @@ def test_une_adresse_ne_sert_qu_une_fois(client, mails_envoyes) -> None:
     reponse = reponse_inscription(client, email)
 
     assert reponse.status_code == 409
-    assert reponse.json()["detail"] == "Un compte existe déjà avec cette adresse mail."
+    assert reponse.json()["detail"] == "Un compte existe déjà avec cette adresse e-mail."
 
 
 def test_mot_de_passe_trop_court_refuse(client, mails_envoyes) -> None:
@@ -68,17 +68,15 @@ def test_mot_de_passe_trop_court_refuse(client, mails_envoyes) -> None:
     assert simple_accepte.status_code == 201  # plus de refus des mots de passe « trop simples »
 
 
-def test_moins_de_16_ans_refuse(client, mails_envoyes) -> None:
+def test_plus_d_age_minimum_pour_creer_un_compte(client, mails_envoyes) -> None:
+    # Décision de Raphael du 11/12/2026 : Emma, 14 ans, peut créer son compte (il lui faudra 16 ans pour proposer ses services)
     aujourd_hui = datetime.now(UTC).date()
-    quinze_ans = date(aujourd_hui.year - 15, aujourd_hui.month, 1)
-    seize_ans_pile = aujourd_hui.replace(year=aujourd_hui.year - 16)
+    quatorze_ans = date(aujourd_hui.year - 14, aujourd_hui.month, 1)
 
-    refuse = reponse_inscription(client, email_essai(), date_naissance=quinze_ans.isoformat())
-    accepte = reponse_inscription(client, email_essai(), date_naissance=seize_ans_pile.isoformat())
+    accepte = reponse_inscription(client, email_essai(), date_naissance=quatorze_ans.isoformat())
 
-    assert refuse.status_code == 400
-    assert "au moins 16 ans" in refuse.json()["detail"]
-    assert accepte.status_code == 201
+    assert accepte.status_code == 201, accepte.text
+    assert accepte.json()["proposer_possible_le"] is not None
 
 
 # ---------- Vérification de l'adresse ----------
@@ -139,7 +137,7 @@ def test_mauvais_mot_de_passe_meme_message_qu_adresse_inconnue(client, mails_env
     inconnu = connexion(client, email_essai())
 
     assert mauvais.status_code == inconnu.status_code == 401
-    assert mauvais.json()["detail"] == inconnu.json()["detail"] == "Adresse mail ou mot de passe incorrect."
+    assert mauvais.json()["detail"] == inconnu.json()["detail"] == "Adresse e-mail ou mot de passe incorrect."
 
 
 def test_dix_erreurs_bloquent_1_minute_puis_plus_longtemps(client, mails_envoyes, base: Session) -> None:

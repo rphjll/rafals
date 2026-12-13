@@ -1,5 +1,8 @@
 # Choix d'un métier — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Aide du champ : « Écrivez quelques lettres, avec ou sans accents, puis choisissez dans la liste. » (plus de « Flèches ↑ ↓ au clavier »).
+
 > Fichiers : `frontend/src/components/AppChoixMetier.vue` (construit sur `AppRecherche` et `AppElementChoisi` depuis le lot 2.5), `frontend/src/composables/useMetiers.ts`. Construit au lot 2.2 (28/09/2026). Règles : `RM-METIERS.md`. Maquette : `maquette-lot-2.2-metiers.html`.
 > Composant réutilisé : page « Trouver un prestataire », fenêtre « Remplacer » de l'Administration ; puis « Proposer mes services » (lot 2.5) et la recherche (niveau 4).
 

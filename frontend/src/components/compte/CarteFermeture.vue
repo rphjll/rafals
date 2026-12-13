@@ -51,7 +51,7 @@ async function fermer() {
   <AppFenetre :ouverte="ouverte" titre="Fermer votre compte ?" @fermer="ouverte = false">
     <form class="flex flex-col gap-3" @submit.prevent="fermer">
       <p>
-        Votre nom, votre adresse mail, votre téléphone, votre date de naissance et votre adresse seront effacés, et vous
+        Votre nom, votre adresse e-mail, votre téléphone, votre date de naissance et votre adresse seront effacés, et vous
         serez déconnecté. C'est définitif.
       </p>
       <AppChamp v-model="motDePasse" etiquette="Votre mot de passe" obligatoire type="password" autocomplete="current-password" />

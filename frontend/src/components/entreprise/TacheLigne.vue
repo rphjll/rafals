@@ -28,7 +28,7 @@ const enRetard = computed(() => props.tache.groupe === 'en_retard' && !props.coc
     <button type="button" class="corps" @click="emit('ouvrir')">
       <span class="titre">{{ tache.titre }}</span>
       <span class="infos">
-        <span class="jour" :class="{ 'text-erreur': enRetard }">{{ texteEcheance(tache) }}</span>
+        <span class="quand" :class="{ 'text-erreur': enRetard }">{{ texteEcheance(tache) }}</span>
         <span v-if="tache.priorite === 'urgente' && !cochee" class="puce p-err">Urgent</span>
         <span v-if="tache.lien_texte" class="lien" :title="`${TEXTES_LIEN[tache.lien_sorte!]} : ${tache.lien_texte}`">
           <AppIcone :nom="tache.lien_sorte === 'devis' ? 'devis' : 'clients'" class="size-[15px]" />
@@ -112,11 +112,10 @@ const enRetard = computed(() => props.tache.groupe === 'en_retard' && !props.coc
 .titre {
   font-weight: 700;
   overflow-wrap: anywhere;
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1.5px;
-  transition: background-size 0.35s ease, color 0.35s;
+  transition: color 0.35s;
   width: fit-content;
 }
-.tache.cochee .titre { background-size: 100% 1.5px; color: var(--texte-doux); }
+.tache.cochee .titre { text-decoration: line-through; color: var(--texte-doux); }
 .infos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--texte-doux); }
 .lien {
   display: inline-flex;

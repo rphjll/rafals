@@ -15,6 +15,7 @@ import CarteCommission from './CarteCommission.vue'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 const { compte } = useCompte()
 const { profilFormule: profil, chargerFormule, choisirFormule } = useFormule()
@@ -124,10 +125,10 @@ async function resterEnPremium() {
               <td class="col" :class="{ actuelle: enPremium }" />
             </tr>
             <tr v-for="ligne in groupe.lignes" :key="ligne.texte">
-              <td class="fonction">· {{ ligne.texte }}</td>
+              <td class="fonction">{{ ligne.texte }}</td>
               <td v-for="(valeur, i) in [ligne.gratuit, ligne.premium]" :key="i" class="col valeur" :class="{ actuelle: i === 1 ? enPremium : !enPremium }">
-                <span v-if="valeur === true" class="oui" aria-label="Oui">✓</span>
-                <span v-else-if="valeur === false" class="non" aria-label="Non">✕</span>
+                <span v-if="valeur === true" class="oui" role="img" aria-label="Oui"><AppIcone nom="ok" /></span>
+                <span v-else-if="valeur === false" class="non" role="img" aria-label="Non"><AppIcone nom="croix" /></span>
                 <b v-else>{{ valeur }}</b>
               </td>
             </tr>
@@ -143,17 +144,19 @@ async function resterEnPremium() {
     >
       <form class="flex flex-col gap-4" @submit.prevent="valider">
         <p v-if="fenetre === 'premium'" class="doux">
-          Tout s'ouvre tout de suite. rafals prend 5 % sur chaque paiement, automatiquement. Pour les paiements en espèces, chèque ou virement, elle est prise sur votre carte bancaire : vous l'enregistrez une seule fois, sur la page sécurisée de Stripe. Ex. 50 € en espèces : 2,50 €. Chaque mois, une facture vous en donne la liste.
-          Vous pourrez revenir au gratuit quand vous voulez.
+          Tout s'ouvre tout de suite, sans abonnement. rafals prend 5 % sur chaque paiement, automatiquement : pour 50 €, c'est 2,50 €.
+          Si un client vous paye en espèces, par chèque ou par virement, ces 5 % sont pris sur votre carte bancaire, que vous enregistrez une seule fois sur la page sécurisée de Stripe.
+          Chaque mois, une facture vous en donne la liste. Vous pourrez revenir au gratuit quand vous voulez.
         </p>
         <p v-else class="doux">
           Vous gardez le prémium jusqu'au {{ finDuMois }}. Ensuite, plus de commission, et les fonctions prémium
           (Mes clients, carte de visite…) se ferment ; ce que vous y avez déjà fait est gardé.
         </p>
         <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
-        <AppBouton type="submit" pleine-largeur :occupe="enCours">
-          {{ fenetre === 'premium' ? 'Passer en prémium' : 'Revenir au gratuit' }}
-        </AppBouton>
+        <div class="f-btns">
+          <AppBouton variante="secondaire" @click="fenetre = null">Annuler</AppBouton>
+          <AppBouton type="submit" :occupe="enCours">{{ fenetre === 'premium' ? 'Passer en prémium' : 'Revenir au gratuit' }}</AppBouton>
+        </div>
       </form>
     </AppFenetre>
   </section>
@@ -264,11 +267,42 @@ async function resterEnPremium() {
   border-bottom-right-radius: 12px;
 }
 @media (max-width: 700px) {
+  /* Téléphone (12/12/2026) : les 3 colonnes tiennent dans l'écran, la colonne Prémium se voit en entier sans glisser */
+  .comparatif-carte {
+    padding: 18px 10px;
+  }
+  .comparatif {
+    table-layout: fixed;
+    font-size: 13px;
+  }
   .comparatif .nom {
-    font-size: 17px;
+    font-size: 16px;
+  }
+  .comparatif .col {
+    width: 32%;
+  }
+  .comparatif thead .col {
+    padding: 14px 5px;
+  }
+  .comparatif .action :deep(.btn) {
+    width: 100%;
+    padding: 8px 4px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .comparatif .action :deep(.puce) {
+    white-space: normal;
+    text-align: center;
+  }
+  .comparatif .groupe {
+    padding: 16px 8px 4px;
+    font-size: 14.5px;
   }
   .comparatif .fonction {
-    padding-left: 12px;
+    padding: 7px 6px 7px 8px;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 }
 </style>

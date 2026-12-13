@@ -3,20 +3,21 @@
 // la carte « Encaissé en 2026 » (prestataire), puis toutes les fonctions en tuiles rangées par groupe. Un prestataire en
 // voit plus qu'un client. Une fonction pas encore construite a une tuile grisée « Bientôt ».
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { appelerServeur } from '../api'
 import CarteAujourdhui from '../components/prestataire/CarteAujourdhui.vue'
 import CarteBarreTva from '../components/prestataire/CarteBarreTva.vue'
 import QuestionTvaSociete from '../components/prestataire/QuestionTvaSociete.vue'
 import ChiffresActivite from '../components/prestataire/ChiffresActivite.vue'
 import AppIcone from '../components/ui/AppIcone.vue'
+import AppSquelette from '../components/ui/AppSquelette.vue'
 import { useCompte } from '../composables/useCompte'
+import { useConnexionRequise } from '../composables/useConnexionRequise'
 import { useFormule } from '../composables/useFormule'
 import { type ActiviteChiffree, GROUPES_ACTIVITE, adresseDe, fonctionsPour } from '../outils/activite'
 import { ADRESSE_FORMULE } from '../outils/prestataires'
 
-const routeur = useRouter()
-const { compte, chargementFait } = useCompte()
+useConnexionRequise() // un visiteur est mené à « Se connecter », puis revient ici
+const { compte } = useCompte()
 // rafals gratuit : les tuiles prémium gardent leur place, avec 🔒, et mènent à « Paramètres › Ma formule » (RM-PAIEMENTS N15)
 const { profilFormule, premium, formuleConnue, aMonEntreprise, chargerFormule } = useFormule()
 
@@ -75,9 +76,6 @@ watch(
   },
   { immediate: true },
 )
-watch([chargementFait, compte], () => {
-  if (chargementFait.value && !compte.value) routeur.replace({ path: '/connexion', query: { retour: '/mon-activite' } })
-})
 </script>
 
 <template>
@@ -95,6 +93,7 @@ watch([chargementFait, compte], () => {
       <!-- Encaissé dans l'année et barre de la TVA : auto-entreprise seulement (Raphael, 10/12/2026) -->
       <CarteBarreTva v-else-if="chiffres?.prestataire && premium && !societe" :chiffres="chiffres.prestataire" @maj="chargerChiffres" />
 
+      <AppSquelette v-if="!tuilesPretes" forme="bloc" :nombre="2" hauteur="150px" etiquette="Chargement de vos outils" />
       <section v-for="groupe in tuilesPretes ? groupes : []" :key="groupe.cle" class="section">
         <h2>{{ groupe.titre }}</h2>
         <div class="tuiles">
@@ -105,7 +104,7 @@ watch([chargementFait, compte], () => {
               <span
                 v-if="t.verrou"
                 class="puce p-neutre"
-              >🔒 Prémium</span>
+              ><AppIcone nom="cadenas" class="size-4" />Prémium</span>
               <span
                 v-else-if="pastilles[t.fonction.cle]"
                 class="badge"

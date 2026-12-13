@@ -33,6 +33,13 @@ Demande de Raphael : « exactement pareil que la maquette » (`.doc/ihm/maquette
 | Principale très claire | `primaire-doux` | `#E2EEE7` | `#1C3024` | Survol, avatar, ligne sélectionnée |
 | **Touche** | `accent` | `#D9793A` (orange) | `#F0955A` | Étoiles des avis, point du logo « rafals. », contour de focus clavier |
 
+**Ajouté le 12/12/2026 (audit)** : l'orange vif se lisait mal en petit texte.
+| Rôle | Nom technique | Clair | Sombre | Sert à |
+|---|---|---|---|---|
+| Orange des dessins | `--accent` | `#E0773A` | `#F0955A` | Points, barres, cadres ; jamais du texte |
+| Orange du texte | `--accent-texte` | `#9C430F` | `#F5A673` | Mots en orange, ex. « Nouveau » |
+| Orange plein | `--accent-fort` | `#B85413` | `#F0955A` | Bouton [Chercher], pastille de nombre, étoiles |
+
 ## Couleurs d'état (identiques quelle que soit l'ambiance)
 
 | État | Texte clair / fond clair | Texte sombre / fond sombre | Exemples |
@@ -114,6 +121,11 @@ Deux signes seulement, choisis sur la maquette https://claude.ai/artifact/JqHs8f
 - Bouton occupé (`AppBouton :occupe`) : ses mots s'effacent, les 3 petits points sautent à leur place, le bouton garde sa largeur.
 - « Réduire les animations » demandé par l'appareil : les points clignotent sur place au lieu de sauter, le reflet du squelette s'arrête.
 - On n'écrit plus « Chargement… » seul à l'écran.
+
+## Icônes (12/12/2026)
+- Une icône au trait (`AppIcone`, dessins dans `outils/icones.ts`), jamais un emoji : cadenas au lieu de 🔒, éclair au lieu de ⚡, agenda au lieu de 📅. Seules les étoiles ★ ☆ des notes restent des caractères.
+- Dans une phrase : `class="i-t"` (taille du texte). Un lien de retour : `class="retour"` avec l'icône `retour`.
+- Un état commence toujours par une majuscule (« Payé », « À répondre ») : `AppBadge` s'en occupe.
 
 ## Mode sombre
 Chaque couleur a sa valeur sombre (tableau ci-dessus), écrite une seule fois dans `style.css`, sous `:root.sombre`.

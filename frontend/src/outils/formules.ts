@@ -23,7 +23,7 @@ export const COMPARATIF: { titre: string; lignes: LigneComparatif[] }[] = [
       { texte: 'Messages', gratuit: true, premium: true },
       { texte: 'Agenda et rendez-vous', gratuit: true, premium: true },
       { texte: 'Avis', gratuit: true, premium: true },
-      { texte: '⚡ Réservation immédiate', gratuit: false, premium: true },
+      { texte: 'Réservation immédiate', gratuit: false, premium: true },
     ],
   },
   {

@@ -25,6 +25,9 @@ export interface CarteResultat {
   abonne: boolean
   /** Prix de l'heure du métier de la carte, en centimes (« 45 €/h ») ; null s'il n'est pas donné */
   prix_centimes: number | null
+  /** Lot 18.4 : sa réduction en cours sur le métier de la carte, et le prix de l'heure réduit */
+  reduction?: string | null
+  prix_reduit_centimes?: number | null
   /** Centre de sa ville de départ (jamais son adresse) : son repère sur le plan de « Trouver », 26/11/2026 */
   latitude: number
   longitude: number
@@ -66,7 +69,16 @@ export interface PrestatairePublic {
   lieu: LieuService
   /** reservable : [Réserver] possible pour ce métier (prix de l'heure + agenda ; réservation directe, 26/11/2026) */
   /** diplome_id : diplôme attesté sur l'honneur (sans SIRET) → [Signaler un faux diplôme] (10/12/2026) */
-  metiers: { id: number; nom: string; prix_centimes: number | null; reservable: boolean; diplome_id: number | null }[]
+  metiers: {
+    id: number
+    nom: string
+    prix_centimes: number | null
+    reservable: boolean
+    diplome_id: number | null
+    /** Lot 18.4 : sa réduction en cours, ex. « −20 % · jusqu'au 31/12 », et le prix de l'heure réduit */
+    reduction?: string | null
+    prix_reduit_centimes?: number | null
+  }[]
   siret_verifie: boolean
   note: number | null
   nombre_avis: number

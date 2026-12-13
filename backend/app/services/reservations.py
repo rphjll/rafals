@@ -19,7 +19,7 @@ from app.modeles.comptes import Compte
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Prestataire
 from app.modeles.rendez_vous import RendezVous
-from app.services import agenda, clients, droits, formules, locaux, particuliers, recherche, suspensions
+from app.services import agenda, clients, droits, formules, fuseaux, promotions, locaux, particuliers, recherche, suspensions
 from app.services import rendez_vous as service_rendez_vous
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
@@ -72,12 +72,17 @@ def _verifier_duree(duree_minutes: int) -> None:
 def reserver(
     db: Session, client: Compte, prestataire_id: int, *, metier_id: int, debut: datetime, duree_minutes: int,
     lieu: str, mode_paiement: str, maintenant: datetime, risques_acceptes: bool = False,
+    prix_propose_centimes: int | None = None,
 ) -> RendezVous:
     """[Réserver] / [Envoyer la demande]. Ex. Marion réserve Karim (⚡ Immédiat) mardi 01/12 à 14 h, 2 h, chez elle,
-    espèces → rendez-vous confirmé, 110 €. Sophie « Sur demande » → en attente jusqu'à demain même heure."""
+    espèces → rendez-vous confirmé, 110 €. Sophie « Sur demande » → en attente jusqu'à demain même heure.
+    Avec `prix_propose_centimes` (décision de Raphael du 11/12/2026, [Proposer un rendez-vous] dans « Messages ») : le
+    client choisit librement le jour, l'heure et son prix, pour un prestataire sans prix de l'heure ou sans horaires.
+    Toujours « Sur demande » : le prestataire accepte, refuse ou propose un autre prix. Ex. Marion propose à Julien,
+    chauffagiste sans prix, jeudi à 15 h, 2 h, 80 € → en attente."""
     suspensions.exiger_libre(db, client.id)  # compte suspendu (lot 19.13)
     if not droits.peut_reserver_ou_publier(db, client, maintenant):
-        raise ErreurRegle("Vérifiez d'abord votre adresse mail (ou l'accord de vos parents) pour réserver.", 403)
+        raise ErreurRegle("Vérifiez d'abord votre adresse e-mail (ou l'accord de vos parents) pour réserver.", 403)
     # Plus de mois sans réserver après 3 absences (lot 19.12, décision de Raphael du 03/12/2026)
     # Verrou sur le prestataire : deux clients ne peuvent pas prendre la même heure en même temps
     prestataire = db.scalar(select(Prestataire).where(Prestataire.id == prestataire_id).with_for_update())
@@ -85,21 +90,43 @@ def reserver(
         raise ErreurRegle("Ce prestataire n'est pas disponible en ce moment.", 404)
     if prestataire.compte_id == client.id:
         raise ErreurRegle("Vous ne pouvez pas vous réserver vous-même.")
+    fz = fuseaux.du_prestataire(db, prestataire)  # lot 18.5 : son agenda est à son heure (Paris, ou outre-mer)
+    if debut.tzinfo is None:  # heure sans fuseau : celle du prestataire (l'écran envoie d'habitude l'heure avec son fuseau)
+        debut = debut.replace(tzinfo=fz)
     _verifier_duree(duree_minutes)
-    jour_de = debut.astimezone(PARIS).date()
-    if not metier_reservable(db, prestataire, metier_id, aujourd_hui(maintenant)):
-        raise ErreurRegle("Ce prestataire ne prend pas de réservation directe pour ce métier : écrivez-lui.")
-    # L'heure doit être un créneau libre de son agenda pour cette durée (même calcul que la fenêtre)
-    libres = agenda.horaires_libres(db, prestataire, metier_id, timedelta(minutes=duree_minutes), jour_de, maintenant)
-    if debut not in libres:
-        raise ErreurRegle("Ce créneau n'est plus libre : choisissez-en un autre.", 409)
+    jour_de = debut.astimezone(fz).date()
     fin = debut + timedelta(minutes=duree_minutes)
+    libre_choix = prix_propose_centimes is not None
+    if libre_choix:
+        if metier_id not in recherche.metiers_montres(db, prestataire, aujourd_hui(maintenant)):
+            raise ErreurRegle("Ce prestataire ne propose pas ce métier : choisissez-en un autre.")
+        prix_mini, prix_maxi = reglages.PROPOSITION_PRIX_CENTIMES
+        if not prix_mini <= prix_propose_centimes <= prix_maxi:
+            raise ErreurRegle(f"Proposez un prix entre {prix_mini // 100} € et {prix_maxi // 100:,} €.".replace(",", " "))
+        if debut < maintenant + reglages.PROPOSITION_CLIENT_DELAI_MIN:
+            raise ErreurRegle("Choisissez une heure au moins 1 h après maintenant.")
+        if db.scalar(select(RendezVous.id).where(
+                RendezVous.prestataire_id == prestataire.id, RendezVous.statut.in_(communs.ACTIFS),
+                RendezVous.debut < fin, RendezVous.fin > debut).limit(1)) is not None:
+            raise ErreurRegle(f"{prestataire.nom_affiche} a déjà un rendez-vous à cette heure-là : choisissez-en une autre.", 409)
+    else:
+        if not metier_reservable(db, prestataire, metier_id, aujourd_hui(maintenant)):
+            raise ErreurRegle("Ce prestataire ne prend pas de réservation directe pour ce métier : écrivez-lui.")
+        # L'heure doit être un créneau libre de son agenda pour cette durée (même calcul que la fenêtre)
+        libres = agenda.horaires_libres(db, prestataire, metier_id, timedelta(minutes=duree_minutes), jour_de, maintenant)
+        if debut not in libres:
+            raise ErreurRegle("Ce créneau n'est plus libre : choisissez-en un autre.", 409)
     if db.scalar(select(RendezVous.id).where(
             RendezVous.client_id == client.id, RendezVous.statut.in_(communs.ACTIFS),
             RendezVous.debut < fin, RendezVous.fin > debut).limit(1)) is not None:
         raise ErreurRegle("Vous avez déjà un rendez-vous à cette heure-là : choisissez une autre heure.", 409)
 
-    montant = prix(prix_du_metier(db, prestataire, metier_id) or 0, duree_minutes)
+    montant = prix_propose_centimes if prix_propose_centimes is not None else prix(prix_du_metier(db, prestataire, metier_id) or 0, duree_minutes)
+    # Lot 18.4 : sa réduction en cours sur ce métier (pas sur un prix proposé par le client), comptée au moment de réserver
+    promotion = None if libre_choix else promotions.en_cours(db, prestataire.id, metier_id, aujourd_hui(maintenant))
+    prix_avant = montant if promotion else None
+    if promotion:
+        montant = promotions.prix_reduit(montant, promotion)
     # Particulier sans SIRET : les mêmes limites qu'une proposition (métier permis, 100 € au plus, 2 000 € par an)
     particuliers.verifier_proposition(db, prestataire, metier_id, montant, maintenant)
     if particuliers.est_particulier(prestataire) and \
@@ -113,7 +140,7 @@ def reserver(
     if lieu == "chez_client":
         adresse = clients.adresse_de(db, client)
         if adresse is None:
-            raise ErreurRegle("Indiquez d'abord votre adresse dans « Mon profil » : le prestataire vient chez vous.")
+            raise ErreurRegle("Indiquez d'abord votre adresse dans « Mon profil › Mon compte » : le prestataire vient chez vous.")
         ligne, complement, commune_id, code_postal = adresse.ligne, adresse.complement, adresse.commune_id, adresse.code_postal
     else:
         local = locaux.local_de(db, prestataire)
@@ -123,10 +150,11 @@ def reserver(
     if mode_paiement not in modes_possibles(prestataire):
         raise ErreurRegle("Ce mode de paiement n'est pas accepté par ce prestataire.")
 
-    immediat = est_immediat(prestataire)
+    immediat = est_immediat(prestataire) and not libre_choix  # un prix ou une heure choisis par le client : à accepter
     rdv = RendezVous(
         client_id=client.id, prestataire_id=prestataire.id, proposition_id=None, metier_id=metier_id,
         commune_id=commune_id, debut=debut, fin=fin, titre=db.get_one(Metier, metier_id).nom, prix_centimes=montant,
+        promotion_id=promotion.id if promotion else None, prix_avant_reduction_centimes=prix_avant,
         heures=None, lieu=lieu, adresse_ligne=ligne, adresse_complement=complement, code_postal=code_postal,
         mode_paiement=mode_paiement, statut="confirme" if immediat else "en_attente",
         # 24 h pour répondre, ou jusqu'à l'heure du rendez-vous si elle arrive avant
@@ -143,6 +171,15 @@ def reserver(
     if mode_paiement != "carte":  # par carte : les mails partent quand Stripe confirme le paiement
         service_rendez_vous.annoncer_reservation(db, rdv, maintenant)
     return rdv
+
+
+def de_la_conversation(db: Session, client_id: int, prestataire_id: int) -> list[RendezVous]:
+    """Les réservations directes entre ce client et ce prestataire, la plus ancienne d'abord : les cartes du fil de
+    « Messages » (11/12/2026). Une réservation par carte pas encore payée n'y est pas (le prestataire ne la voit pas)."""
+    rdvs = db.scalars(select(RendezVous).where(
+        RendezVous.client_id == client_id, RendezVous.prestataire_id == prestataire_id, RendezVous.proposition_id.is_(None),
+    ).order_by(RendezVous.cree_le)).all()
+    return [r for r in rdvs if not service_rendez_vous.pas_encore_paye(db, r.id)]
 
 
 def est_immediat(prestataire: Prestataire) -> bool:
@@ -186,6 +223,8 @@ def accepter(db: Session, prestataire: Prestataire, rdv_id: int, maintenant: dat
     communs.prevenir(db, rdv, sujet=f"rafals : réservation acceptée, {quand}",
                      client=f"{prestataire.nom_affiche} a accepté votre réservation « {rdv.titre} » : {quand}.",
                      prestataire=f"Vous avez accepté « {rdv.titre} », {quand}.")
+    service_rendez_vous.ecrire_dans_la_conversation(db, rdv, prestataire.compte_id,
+                                                    f"Réservation acceptée : {rdv.titre}, {quand}.", maintenant)
     return rdv
 
 
@@ -198,4 +237,7 @@ def refuser(db: Session, prestataire: Prestataire, rdv_id: int, motif: str | Non
     communs.prevenir(db, rdv, sujet="rafals : réservation refusée",
                      client=f"{prestataire.nom_affiche} ne peut pas « {rdv.titre} », {communs.texte_moment(rdv.debut)}"
                             f"{f' (« {motif} »)' if motif else ''}. Choisissez un autre horaire ou un autre prestataire.")
+    service_rendez_vous.ecrire_dans_la_conversation(
+        db, rdv, prestataire.compte_id,
+        f"Réservation refusée : {rdv.titre}, {communs.texte_moment(rdv.debut)}{f' (« {motif} »)' if motif else ''}.", maintenant)
     return rdv

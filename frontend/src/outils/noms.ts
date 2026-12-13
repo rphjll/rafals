@@ -16,9 +16,10 @@ export function initialeDe(nom: string): string {
 }
 
 /** Couleur pleine du rond d'une personne (grande maquette) : une des 10 couleurs --av1 à --av10 de style.css,
- * toujours la même pour un même nom (ex. « Julie M. » : toujours la même couleur, partout) */
+ * toujours la même pour une même personne. Seul le premier mot compte (12/12/2026) : « Julie », « Julie M. » et
+ * « Julie Martin » ont la même couleur, alors que le nom n'est pas écrit pareil d'une page à l'autre. */
 export function couleurDe(nom: string): string {
   let somme = 0
-  for (const lettre of nom.replace(/^ZZTEST\s+/, '')) somme = (somme * 31 + lettre.charCodeAt(0)) % 997
+  for (const lettre of nom.replace(/^ZZTEST\s+/, '').trim().split(/\s+/)[0] ?? '') somme = (somme * 31 + lettre.charCodeAt(0)) % 997
   return `var(--av${(somme % 10) + 1})`
 }

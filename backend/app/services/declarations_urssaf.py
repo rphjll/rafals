@@ -137,7 +137,7 @@ def _pret(db: Session, prestataire: Prestataire, ailleurs_centimes: int, mainten
     if mandat is None:
         raise ErreurRegle("Donnez d'abord votre accord à rafals.")
     if prestataire.declaration_periodicite is None:
-        raise ErreurRegle("Dites d'abord si vous déclarez chaque mois ou chaque trimestre (« Rappels par mail »).")
+        raise ErreurRegle("Dites d'abord si vous déclarez chaque mois ou chaque trimestre (« Rappels par e-mail »).")
     periode = a_declarer(db, prestataire, maintenant)
     if periode is None:
         raise ErreurRegle(f"Il n'y a rien à déclarer depuis rafals pour le moment (période déjà déclarée, ou date limite passée : voyez {SITE}).")

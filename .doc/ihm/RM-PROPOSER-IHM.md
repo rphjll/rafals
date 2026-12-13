@@ -21,7 +21,7 @@ Entrée de menu « Proposer mes services », qui devient « Mon activité » qua
 
 ## Sans profil : « Proposer mes services »
 1. Titre « Proposer mes services ».
-2. (adresse non vérifiée) bandeau orange « Vérifiez d'abord votre adresse mail (lien reçu par mail), puis revenez proposer vos services. » — pas de formulaire.
+2. (adresse non vérifiée) bandeau orange « Vérifiez d'abord votre adresse e-mail (lien reçu par mail), puis revenez proposer vos services. » — pas de formulaire.
 3. (16-17 ans sans accord accepté) bandeau orange « Il faut d'abord que l'accord de tes parents soit accepté. » + [Mon compte] — pas de formulaire.
 4. Sinon : « Créez votre profil de prestataire : les clients vous trouveront dès que vous publierez votre première annonce. » puis le formulaire.
 

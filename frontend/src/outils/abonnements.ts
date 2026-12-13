@@ -33,7 +33,7 @@ export interface AbonnementVisible {
 
 /** Les 3 cases, avec un exemple (Karim → le nom du prestataire) */
 export const CASES_NOTIFICATIONS: { cle: keyof NotificationsAbonnement; titre: string; exemple: string }[] = [
-  { cle: 'creneau', titre: 'Un créneau se libère', exemple: '« {nom} est libre jeudi à 14 h 00 »' },
+  { cle: 'creneau', titre: 'Un créneau se libère', exemple: '« {nom} est libre jeudi à 14 h »' },
   { cle: 'nouveaute', titre: 'Un nouveau métier', exemple: '« {nom} propose maintenant : Chauffagiste »' },
   { cle: 'retour', titre: 'Retour après une absence', exemple: '« {nom} reprend ce lundi »' },
 ]

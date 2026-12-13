@@ -10,6 +10,7 @@ import { useMessage } from '../../composables/useMessage'
 import { formaterDate, formaterDateHeure } from '../../outils/dates'
 import { ADRESSE_NOTES, type NoteEchange, type Personne, cibleNote, parametresNotes } from '../../outils/entreprise_prospects'
 import { montant } from '../../outils/paiements'
+import { formaterTelephone } from '../../outils/telephone'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppIcone from '../ui/AppIcone.vue'
@@ -90,8 +91,8 @@ async function effacer(note: NoteEchange) {
   <div class="histo">
     <!-- Coordonnées et actions : on joint la personne en un clic -->
     <div class="btns">
-      <a v-if="personne.telephone" class="btn btn-2 btn-petit" :href="`tel:${personne.telephone.replace(/[^\d+]/g, '')}`"><AppIcone nom="telephone" />{{ personne.telephone }}</a>
-      <a v-if="personne.email" class="btn btn-2 btn-petit" :href="`mailto:${personne.email}`"><AppIcone nom="envoyer" />{{ personne.email }}</a>
+      <a v-if="personne.telephone" class="btn btn-2 btn-petit" :href="`tel:${personne.telephone.replace(/[^\d+]/g, '')}`"><AppIcone nom="telephone" />{{ formaterTelephone(personne.telephone) }}</a>
+      <a v-if="personne.email" class="btn btn-2 btn-petit" :href="`mailto:${personne.email}`"><AppIcone nom="mail" /><span style="overflow-wrap: anywhere">{{ personne.email }}</span></a>
       <AppBouton v-if="personne.client_id !== null && personne.peut_ecrire" petit :occupe="enCours === personne.client_id" @click="ecrire(personne.client_id!)"><AppIcone nom="messages" />Écrire sur rafals</AppBouton>
       <AppBouton v-if="personne.client_id !== null" variante="secondaire" petit @click="routeur.push(`/clients/${personne.client_id}`)">Voir sa fiche client</AppBouton>
     </div>

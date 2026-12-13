@@ -1,5 +1,8 @@
 # Connexion — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Après la connexion, on revient à la page demandée, avec une phrase qui le dit (ex. « Connectez-vous pour lire vos messages. »). Plus de « Bon retour ! ».
+
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
 
 Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que la maquette et tu fais l'agenda pareil que la maquette ». Maquette : `.doc/ihm/maquette-site-complet.html`. Les styles de la maquette sont recopiés dans `frontend/src/style.css` ; les sections plus bas décrivent le fonctionnement, qui ne change pas sauf mention ici.
@@ -14,9 +17,9 @@ Carte centrée (460 px au maximum).
 
 **Ordre des éléments :**
 1. Titre « Se connecter ».
-2. Rubriques : Adresse mail *, Mot de passe *.
+2. Rubriques : Adresse e-mail *, Mot de passe *.
 3. (erreur) bandeau rouge avec le message du serveur, juste au-dessus du bouton :
-   - « Adresse mail ou mot de passe incorrect. » (adresse inconnue ou mauvais mot de passe : même message)
+   - « Adresse e-mail ou mot de passe incorrect. » (adresse inconnue ou mauvais mot de passe : même message)
    - « 5 erreurs de suite : connexion bloquée jusqu'à 14 h 15. » puis « Trop d'erreurs de mot de passe : réessayez après 14 h 15. »
 4. Bouton principal [Se connecter] (inactif pendant l'envoi) → accueil + message vert « Bonjour Marie ! ».
 5. Bouton secondaire [Mot de passe oublié ?] → `/mot-de-passe-oublie`.
@@ -42,3 +45,6 @@ Sur un appareil nouveau, quand la double authentification est activée (par déf
 6. [Recevoir un nouveau code] (secondaire) : renvoie l'adresse et le mot de passe déjà tapés ; message « Un nouveau code vient de partir. » ; l'ancien code ne sert plus.
 7. [Se connecter avec un autre compte] (secondaire) : revient au formulaire, mot de passe effacé.
 Ensuite, ce navigateur est reconnu pendant 1 an : plus de code. Exemples : Julie sur son téléphone habituel → directement « Bonjour Julie ! » ; sur l'ordinateur de la médiathèque → l'étape du code.
+
+## Titre de l'onglet (11/12/2026)
+- « Se connecter | rafals ». Rien d'autre ne change.

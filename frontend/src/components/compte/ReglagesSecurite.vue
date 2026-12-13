@@ -89,7 +89,7 @@ function valider() {
     <!-- Une ligne courte par réglage (08/12/2026) ; les explications longues sont dans les fenêtres -->
     <div class="carte py-1 px-[18px]">
       <div class="ligne-reglage">
-        <span class="ico-rond"><AppIcone nom="messages" /></span>
+        <span class="ico-rond"><AppIcone nom="mail" /></span>
         <div class="txt"><b>Adresse e-mail</b><span>{{ compte.email }}</span></div>
         <AppBouton variante="secondaire" petit @click="ouvrir('email')">Changer</AppBouton>
       </div>

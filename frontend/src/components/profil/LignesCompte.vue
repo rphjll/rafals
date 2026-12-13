@@ -3,6 +3,7 @@
 // (RM-COMPTE-IHM.md), chacune en ligne qui se déplie. Les mêmes pour un prestataire et pour un client.
 import { computed, ref } from 'vue'
 import type { CompteVisible } from '../../composables/useCompte'
+import { formaterTelephone } from '../../outils/telephone'
 import CarteAdresse from '../CarteAdresse.vue'
 import CarteNotifications from '../alertes/CarteNotifications.vue'
 import CarteAccordParental from '../compte/CarteAccordParental.vue'
@@ -17,12 +18,11 @@ const lignes = ref<InstanceType<typeof AppListeLignes> | null>(null)
 defineExpose({ ouvrir: (cle: string) => lignes.value?.ouvrir(cle) })
 
 const resumes = computed(() => ({
-  'Mes informations': [props.compte.email, props.compte.telephone].filter(Boolean).join(' · '),
-  'Accord de tes parents': 'Obligatoire avant 18 ans pour réserver ou proposer vos services',
+  'Mes informations': [props.compte.email, formaterTelephone(props.compte.telephone ?? '')].filter(Boolean).join(' · '),
+  'Accord de tes parents': 'Ton parent signe en ligne, depuis un lien reçu par e-mail',
   'Mon adresse': props.prestataire
     ? 'Aussi celle de votre local ; les clients voient seulement la ville'
     : 'Demandée quand vous réservez un service à domicile',
-  Absences: 'Rendez-vous manqués sans prévenir',
   'Notifications sur cet appareil': "Quand on vous écrit ou qu'on vous fait une proposition",
   'Mes paiements par carte': 'Vos paiements et vos remboursements',
   'Mes données': 'Télécharger tout ce que rafals sait de vous',

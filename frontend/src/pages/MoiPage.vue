@@ -8,6 +8,7 @@ import { appelerServeur, messageErreur } from '../api'
 import AppIcone from '../components/ui/AppIcone.vue'
 import AvatarCompte from '../components/compte/AvatarCompte.vue'
 import { useCompte } from '../composables/useCompte'
+import { useConnexionRequise } from '../composables/useConnexionRequise'
 import { useInstallation } from '../composables/useInstallation'
 import { useMessage } from '../composables/useMessage'
 import { useRetour } from '../composables/useRetour'
@@ -15,7 +16,7 @@ import type { NomIcone } from '../outils/icones'
 import type { ProfilPrestataire } from '../outils/prestataires'
 
 const routeur = useRouter()
-const { compte, chargementFait, seDeconnecter } = useCompte()
+const { compte, seDeconnecter } = useCompte()
 const { afficherMessage } = useMessage()
 const { retourOuvert } = useRetour()
 const { facon: faconInstaller, installer } = useInstallation()
@@ -32,9 +33,7 @@ const sousTitre = computed(() => {
   const p = profil.value
   return [p.metier_principal.nom, ...p.metiers_secondaires.map((m) => m.nom), p.commune.nom].join(' · ')
 })
-watch([chargementFait, compte], () => {
-  if (chargementFait.value && !compte.value) routeur.replace('/connexion')
-})
+useConnexionRequise()
 
 const lignes = computed<{ vers: string; icone: NomIcone; texte: string; detail: string }[]>(() => [
   { vers: '/profil', icone: 'moi', texte: 'Mon profil', detail: compte.value?.prestataire_id ? 'Mes métiers, ma zone' : 'Mes informations, proposer mes services' },

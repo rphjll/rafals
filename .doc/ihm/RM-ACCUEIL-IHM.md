@@ -1,5 +1,11 @@
 # Accueil et « Bientôt disponible » — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Prestataire : sa journée d'abord (prochain rendez-vous, puis « devis en attente » et « encaissés en … »), ensuite « Les métiers les plus demandés », et la recherche en bas (« Besoin d'un autre prestataire ? »).
+> - Pendant le chargement du prochain rendez-vous : un squelette ; « Aucun rendez-vous à venir » seulement une fois la réponse arrivée.
+> - Métiers demandés : refait en plus simple le même jour (section « Souvent demandé près de chez vous », plus bas).
+> - La ville déjà connue (compte ou dernière recherche) est reprise sans la redemander.
+
 > **Changé le 26/11/2026** : Page vide (26/11/2026, demande de Raphael : « 6 fait le mtn ») : un titre, une phrase au plus, et le bouton de ce qu'il y a à faire (composant `components/ui/AppVide.vue`). Aucun rendez-vous à venir : client [Trouver un prestataire], prestataire [Voir les demandes].
 
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)
@@ -27,7 +33,7 @@ Demande de Raphael, mot pour mot : « je veux que ca soit exactement pareil que 
 ## Page Accueil (`/`)
 **Ordre des éléments, de haut en bas :**
 
-0. (connecté, adresse pas encore vérifiée) bandeau orange « Vérifiez votre adresse mail pour pouvoir réserver. » avec un bouton secondaire [Renvoyer le lien] → message vert « Si un compte non vérifié existe… ».
+0. (connecté, adresse pas encore vérifiée) bandeau orange « Vérifiez votre adresse e-mail pour pouvoir réserver. » avec un bouton secondaire [Renvoyer le lien] → message vert « Si un compte non vérifié existe… ».
 1. **Bonjour, la barre, les demandes** (demande de Raphael du 05/10/2026, mot pour mot : « sur la page d'acceuille je veux que y'ai ecrit bonjour avec le prénom de la personne puis une barre de recherche ou y'a ecrit de quoi avez vous besoin ? et en dessous toute les demandes faites par des clients ») :
    1. Titre « Bonjour Julie ! » (le prénom du compte) ; personne n'est connecté : « Bonjour ! ». 30 à 44 px selon l'écran.
    2. La barre : un champ sur toute la largeur (petite étiquette « Chercher dans les demandes », texte gris dans le champ « De quoi avez-vous besoin ? », 80 caractères au plus). **Elle filtre la liste du dessous à chaque lettre tapée** (choix « b » de Raphael le 05/10/2026) : ne restent que les demandes dont le titre ou la description contient le texte, sans tenir compte des majuscules. Ex. « pelouse » → « Tondre ma pelouse » reste, « Fuite sous l'évier » disparaît.
@@ -72,3 +78,17 @@ Puis un bouton principal [Retour à l'accueil].
 ## Écrans : changements décidés le 03/12/2026 (pas construits)
 > Rien n'a changé à l'écran. Ces changements sont décidés par Raphael mais pas développés ; règles dans les fichiers cités.
 - La liste des demandes de l'accueil doit devenir (ou rejoindre) la page publique « Demandes » classée par pertinence (`RM-DEMANDES.md`, 03/12/2026) : place exacte À DÉCIDER.
+
+## « Vous êtes prestataire ? » (11/12/2026) — CONSTRUIT, À VÉRIFIER
+- Sous « Près de chez vous », pour un visiteur ou un client sans profil de prestataire : encadré orangé doux (`AppEncart`) « Vous êtes prestataire ? », une phrase (« … Gratuit, sans commission de rafals. ») et [Proposer mes services].
+- Visiteur → `/inscription?pour=prestataire` ; client connecté → `/profil?proposer=1` (le formulaire s'ouvre). Caché pour un prestataire.
+- Titre de l'onglet et résumé pour Google : ceux de rafals (`RM-RECHERCHE.md`, « Référencement »).
+
+## Souvent demandé près de chez vous (lot 18.6, 11/12/2026)
+Refait le 12/12/2026 (Raphael : « créé ca mais en plus simple car on ne comprend pas bien la »). 🔎 à vérifier par Raphael. Composant `components/recherche/SouventDemande.vue`. La section n'apparaît que si la ville est connue et qu'au moins un métier a 3 demandes.
+- **Client ou visiteur** : titre « Souvent demandé près de chez vous », des boutons avec le nom du métier seul (« Électricien », « Promeneur de chiens »), sans chiffre. Un bouton ouvre « Trouver » sur ce métier et cette ville.
+- **Prestataire** : titre « Les métiers les plus demandés », phrase « Par les clients autour de Pessac, ces 2 derniers mois. », puis un classement de 3 lignes : le rang dans un rond, le métier, « 23 fois ». Son métier porte la pastille « Votre métier » et un rond vert ; s'il est 4e, 5e ou 6e, il s'ajoute sous les 3 premiers.
+- Les lignes du prestataire ne se touchent pas : avant, elles l'envoyaient vers ses concurrents dans « Trouver ». En bas : « Vous en faites un autre ? Ajouter un métier », qui ouvre « Modifier mon profil ».
+
+## Heure de l'autre personne (lot 18.5, 11/12/2026)
+- « Prochain rendez-vous » : sous le jour, si l'autre personne n'a pas la même heure, une ligne pas en gras « 18 h 00 pour Karim B. (heure de La Réunion) » (`components/ui/AppHeureAutre.vue`).

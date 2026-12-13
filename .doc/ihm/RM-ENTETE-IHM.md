@@ -1,5 +1,11 @@
 # En-tête commun et sous-menu — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - 13/12/2026 : la barre du bas dit de nouveau « Moi », et la pastille des appareils connectés est revenue dans l'en-tête (Raphael : « remete comme avant »).
+> - Barre du bas : une entrée est allumée sur chaque page, y compris connexion et inscription.
+> - Tablette : le menu tient sur une ligne (sans icônes).
+> - Chaque page a son titre dans l'onglet du navigateur, ex. « Mon agenda | rafals ».
+
 > **Changé le 26/11/2026** (demande de Raphael : « ok fait mtn la 2 ») : « Mes abonnements » quitte la liste sous le prénom et la page **/moi**. Liste : **Mon profil · Paramètres · (Administration) · Un problème ? Une idée ? · (Installer rafals) · — · Se déconnecter** ; page Moi : Mon profil, Paramètres, (Administration). On ouvre « Mes abonnements » en touchant le chiffre « 4 abonnements » de Mon profil (`RM-PROFIL-IHM.md`). Les mentions plus bas de « Mes abonnements » dans ces listes sont dépassées.
 
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)

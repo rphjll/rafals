@@ -6,6 +6,9 @@ export interface Disponibilites {
   /** « ⚡ Immédiat » (vrai) ou « Sur demande » (faux) */
   immediat: boolean
   prix_heure_centimes: number
+  /** Lot 18.4 : avec une réduction, le prix d'avant (barré) et son texte « −20 % · jusqu'au 31/12 » */
+  prix_avant_reduction_centimes?: number | null
+  reduction?: string | null
   /** Pour la durée choisie : 2 h × 55 € → 11 000 */
   prix_centimes: number
   lieux: ('chez_client' | 'chez_moi')[]
@@ -20,6 +23,8 @@ export interface Reservee {
   reponse_avant: string | null
   /** Par carte : la page de paiement de Stripe */
   adresse_paiement: string | null
+  /** La conversation où la réservation est écrite (11/12/2026) ; par carte : null (écrite une fois payée) */
+  conversation_id: number | null
 }
 
 /** Les durées proposées, en minutes (comme reglages.RESERVATION_DUREES_MINUTES du serveur) */

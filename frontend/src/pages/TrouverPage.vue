@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// Trouver un prestataire (.doc/ihm/RM-TROUVER-IHM.md ; cahier des charges de Raphael du 26/11/2026) : la liste à
-// gauche, le plan à droite (fixé à l'écran ; seule la liste défile). Tout est dans l'adresse de la page, pour
+// Trouver un prestataire (.doc/ihm/RM-TROUVER-IHM.md ; cahier des charges de Raphael du 26/11/2026, simplifié le
+// 08/12/2026 sur le modèle de Getaround) : en haut « Quoi ? » + « Où ? », [Filtres] et les services ; la liste à
+// gauche (clic = la fiche), le plan à droite (fixé à l'écran ; seule la liste défile). Tout est dans l'adresse de la page, pour
 // recharger, partager un lien ou revenir en arrière : /trouver?ville=12575&cat=menage-entretien&dist=10&type=pro
 // &note=4&dispo=jour&tri=note&q=vitres (outils/trouver.ts).
 // - Sans ville connue : on la demande d'abord (rafals cherche toujours autour d'une ville).
 // - /trouver?metier=3&ville=12768 (anciens liens) : les résultats d'un métier, avec tri et filtres (inchangés).
-// - Téléphone : la liste prend tout l'écran ; [🗺 Carte] / [☰ Liste] en bas ; une épingle ouvre un panneau en bas.
+// - Téléphone : la liste prend tout l'écran ; [Carte] / [Liste] en bas ; une épingle ouvre un panneau en bas.
 import AppSquelette from '../components/ui/AppSquelette.vue'
 import AppChargement from '../components/ui/AppChargement.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -20,18 +21,26 @@ import CartePrestataire from '../components/trouver/CartePrestataire.vue'
 import FiltresTrouver from '../components/trouver/FiltresTrouver.vue'
 import PanneauApercu from '../components/trouver/PanneauApercu.vue'
 import AppAlerte from '../components/ui/AppAlerte.vue'
+import AppIcone from '../components/ui/AppIcone.vue'
 import { useAbonnement } from '../composables/useAbonnement'
 import { useCompte } from '../composables/useCompte'
+import { useReferencement } from '../composables/useReferencement'
 import type { CommuneVisible } from '../outils/prestataires'
+import { trouverMaVille } from '../composables/useMaVille'
 import { retenirVille, villeRetenue } from '../outils/recherche'
 import {
-  type CarteAutour, type Dossier, type Filtres, type MetierDeLaCarte, type PageAutour, ecrireFiltres, filtrerEtTrier,
-  filtresVides, lireFiltres, metierMontre, moinsDAnimations, prixMinimum,
+  type CarteAutour, type Dossier, type Filtres, type MetierDeLaCarte, type PageAutour, TRIS, ecrireFiltres,
+  filtrerEtTrier, filtresVides, lireFiltres, metierMontre, moinsDAnimations, prixMinimum,
 } from '../outils/trouver'
 
 const PAR_PAQUET = 20 // cartes ajoutées en arrivant en bas de la liste
 
 const route = useRoute()
+// Titre et résumé pour Google (11/12/2026, RM-RECHERCHE.md « Référencement »)
+useReferencement(() => ({
+  titre: 'Trouver un prestataire près de chez vous | rafals',
+  description: 'Les prestataires autour de chez vous sur un plan : ménage, jardinage, plomberie, coiffure, cours… Comparez les notes et les prix, puis réservez.',
+}))
 const routeur = useRouter()
 const { compte } = useCompte()
 const { basculer } = useAbonnement()
@@ -39,15 +48,16 @@ const { basculer } = useAbonnement()
 const commune = ref<CommuneVisible | null>(null)
 const changerVille = ref(false)
 const ville = computed(() => (typeof route.query.ville === 'string' ? route.query.ville : ''))
-const parMetier = computed(() => !!route.query.metier && !!ville.value)
+const parMetier = computed(() => /^\d+$/.test(String(route.query.metier ?? '')) && !!ville.value)
 const filtres = computed(() => lireFiltres(route.query))
 
-// Ville déjà donnée lors d'une visite précédente : pas besoin de la redemander
+// Ville déjà connue (visite précédente, adresse ou profil) : pas besoin de la redemander
 watch(
-  ville,
-  (v) => {
-    const retenue = villeRetenue()
-    if (!v && retenue) routeur.replace({ query: { ...route.query, ville: String(retenue.id) } })
+  [ville, compte],
+  async ([v]) => {
+    if (v) return
+    const connue = await trouverMaVille(compte.value)
+    if (connue && !ville.value && route.path === '/trouver') routeur.replace({ query: { ...route.query, ville: String(connue.id) } })
   },
   { immediate: true },
 )
@@ -147,7 +157,6 @@ watch(bas, (el) => {
 // ---------- Lien entre la liste et la carte ----------
 const survol = ref<number | null>(null)
 const choisi = ref<number | null>(null)
-const plan = ref<InstanceType<typeof PlanPrestataires> | null>(null)
 
 // Téléphone (760 px ou moins) : liste ou carte en plein écran
 const requeteTelephone = window.matchMedia('(max-width: 760px)')
@@ -165,12 +174,10 @@ onBeforeUnmount(() => {
 function ouvrir(id: number) {
   routeur.push(`/prestataires/${id}`)
 }
-// Clic sur une carte de la liste : sur ordinateur la carte vole jusqu'à lui ; sur téléphone sa fiche s'ouvre
+// Clic sur une carte de la liste : sa fiche, tout de suite (refonte du 08/12/2026 ; avant : 1er clic = la carte
+// volait jusqu'à lui, 2e clic = la fiche, ce qui n'était pas compris)
 function choisirDansLaListe(id: number) {
-  if (telephone.value) return ouvrir(id)
-  if (choisi.value === id) return ouvrir(id) // 2e clic sur la carte déjà choisie : sa fiche
-  choisi.value = id
-  plan.value?.voler(id)
+  ouvrir(id)
 }
 // Clic sur une épingle : la liste défile jusqu'à sa carte (ordinateur) ou le panneau monte (téléphone)
 async function choisirSurLaCarte(id: number | null) {
@@ -201,41 +208,57 @@ const centre = computed(() => {
   return v ? { nom: v.nom, latitude: v.latitude, longitude: v.longitude } : null
 })
 const modePlan = computed(() => !!ville.value && !parMetier.value)
-const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Trouver un prestataire'))
+const nomVille = computed(() => page.value?.ville.nom ?? villeRetenue()?.nom ?? '')
+function trier(e: Event) {
+  changer({ tri: (e.target as HTMLSelectElement).value as Filtres['tri'] })
+}
 </script>
 
 <template>
   <div v-if="modePlan" class="page trouver-plein" :class="{ 'vue-carte': telephone && vueTelephone === 'carte' }">
     <section class="tp-liste" aria-label="Liste des prestataires">
-      <div class="tete">
-        <h1>{{ titreListe }}</h1>
-        <p v-if="zone">
-          Seulement les prestataires visibles sur la carte.
-          <button type="button" class="lien" @click="zone = null">Revenir à toute la ville</button>
-        </p>
-        <p v-else-if="page && !changerVille">
-          Autour de {{ page.ville.nom }}, triés du plus proche au plus loin.
-          <button type="button" class="lien" @click="changerVille = true">Changer de ville</button>
-        </p>
-      </div>
-      <Transition name="tp-deroule">
-        <div v-if="changerVille" class="tp-ville">
-          <AppChoixCommune v-model="commune" etiquette="Nouvelle ville" />
-          <button type="button" class="btn btn-2 btn-petit" @click="changerVille = false">Annuler</button>
-        </div>
-      </Transition>
-
-      <!-- Collé en haut de la liste pendant le défilement -->
+      <!-- Collé en haut de la liste pendant le défilement : « Quoi ? » + « Où ? », puis les filtres -->
       <div class="tp-colle">
-        <BarreRecherche :model-value="filtres.q" @update:model-value="(q) => changer({ q })" />
-        <FiltresTrouver :filtres="filtres" :dossiers="dossiers" @changer="changer" @effacer="toutEffacer" />
+        <div class="tp-recherche">
+          <div class="tp-quoi">
+            <span class="tp-etiq">Quoi ?</span>
+            <BarreRecherche :model-value="filtres.q" @update:model-value="(q) => changer({ q })" />
+          </div>
+          <button type="button" class="tp-ou" :aria-expanded="changerVille" @click="changerVille = !changerVille">
+            <span class="tp-etiq">Où ?</span>
+            <b>{{ nomVille || 'Choisir' }}</b>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        </div>
+        <Transition name="tp-deroule">
+          <div v-if="changerVille" class="tp-ville">
+            <AppChoixCommune v-model="commune" etiquette="Autour de quelle ville ?" />
+            <button type="button" class="btn btn-2 btn-petit" @click="changerVille = false">Annuler</button>
+          </div>
+        </Transition>
+        <FiltresTrouver :filtres="filtres" :dossiers="dossiers" :nombre="resultats.length" @changer="changer" @effacer="toutEffacer" />
       </div>
 
       <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
       <!-- Chargement : des cartes grises qui brillent -->
       <AppSquelette v-else-if="chargement && !page" forme="carte" :nombre="6" :empile="false" class="tp-cartes" etiquette="Chargement des prestataires" />
       <template v-else-if="page">
-        <p class="doux petit tp-compte" aria-live="polite">{{ resultats.length }} prestataire{{ resultats.length > 1 ? 's' : '' }}</p>
+        <div class="tp-compte">
+          <h1 aria-live="polite">
+            {{ resultats.length }} prestataire{{ resultats.length > 1 ? 's' : '' }}
+            <span>{{ zone ? 'dans la zone de la carte' : `autour de ${page.ville.nom}` }}</span>
+          </h1>
+          <label class="tp-tri">
+            Trier
+            <select :value="filtres.tri" @change="trier">
+              <option v-for="t in TRIS" :key="t.valeur" :value="t.valeur">{{ t.texte }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="zone" class="tp-zone-info">
+          Seulement ceux visibles sur la carte.
+          <button type="button" class="lien" @click="zone = null">Revoir tout {{ page.ville.nom }}</button>
+        </p>
         <TransitionGroup v-if="resultats.length" tag="div" name="tp-liste-anim" class="tp-cartes">
           <CartePrestataire
             v-for="(c, i) in affichees"
@@ -254,11 +277,12 @@ const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Tr
         </TransitionGroup>
         <div v-if="nombreAffiche < resultats.length" ref="bas" class="tp-encore"><AppChargement taille="petit" texte="Chargement de la suite" /></div>
         <div v-if="!resultats.length" class="carte vide tp-vide">
-          <h3>Personne pour l’instant dans cette zone 🙁</h3>
-          <p>Essayez plus loin ou retirez des filtres. Vous pouvez aussi <RouterLink to="/demandes/nouvelle">publier une demande</RouterLink> : les prestataires viendront à vous.</p>
+          <h3>Personne ne correspond pour l’instant</h3>
+          <p>Publiez une demande : les prestataires viennent à vous. Ou cherchez autrement.</p>
           <div class="tp-vide-btns">
-            <button type="button" class="btn" @click="elargir">Élargir à 20 km</button>
+            <RouterLink class="btn btn-1" to="/demandes/nouvelle">Publier une demande</RouterLink>
             <button type="button" class="btn btn-2" @click="toutEffacer">Effacer les filtres</button>
+            <button v-if="filtres.dist && filtres.dist < 20" type="button" class="btn btn-2" @click="elargir">Chercher jusqu’à 20 km</button>
           </div>
         </div>
       </template>
@@ -266,14 +290,12 @@ const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Tr
 
     <PlanPrestataires
       v-if="centre"
-      ref="plan"
       class="tp-plan"
       :centre="centre"
       :points="resultats"
       :metier-de="metierDe"
       :survol="survol"
       :choisi="choisi"
-      :rayon-km="filtres.dist"
       :chargement="chargement"
       :telephone="telephone"
       :zone-active="!!zone"
@@ -287,7 +309,7 @@ const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Tr
 
     <!-- Téléphone : passer de la liste à la carte -->
     <button v-if="telephone" type="button" class="tp-bascule" @click="vueTelephone = vueTelephone === 'liste' ? 'carte' : 'liste'; choisi = null">
-      {{ vueTelephone === 'liste' ? '🗺 Carte' : '☰ Liste' }}
+      <AppIcone :nom="vueTelephone === 'liste' ? 'plan' : 'liste'" />{{ vueTelephone === 'liste' ? 'Carte' : 'Liste' }}
     </button>
     <Transition name="tp-monte">
       <PanneauApercu
@@ -308,9 +330,10 @@ const titreListe = computed(() => (zone.value ? 'Dans la zone de la carte' : 'Tr
   <div v-else class="page tp-centre">
     <div class="tete">
       <h1>Trouver un prestataire</h1>
-      <p v-if="!parMetier">Indiquez votre ville : rafals vous montre les prestataires autour, du plus proche au plus loin.</p>
+      <p v-if="!parMetier">Dans quelle ville cherchez-vous ? rafals vous montre tous les prestataires autour, sur une liste et sur une carte.</p>
     </div>
     <div v-if="!parMetier" class="carte form p-[18px]">
+      <p v-if="filtres.q">Vous cherchez : <b>« {{ filtres.q }} »</b>. Il ne manque que votre ville.</p>
       <AppChoixCommune v-model="commune" etiquette="Votre ville" />
     </div>
     <ResultatsRecherche v-else />

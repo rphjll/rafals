@@ -14,6 +14,7 @@ import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
 import AppSection from '../ui/AppSection.vue'
 import LignePapier from './LignePapier.vue'
+import AppIcone from '../ui/AppIcone.vue'
 
 const props = defineProps<{ dossier: DossierCreation; aUnProfil: boolean }>()
 const emit = defineEmits<{ enregistre: [situation: Situation]; corrigerReponses: []; recommencer: [] }>()
@@ -95,7 +96,7 @@ async function faire(chemin: string, reussite: string) {
             class="grid h-7 w-7 flex-none place-items-center rounded-full"
             :class="etape.etat === 'faite' ? 'bg-ok-doux text-ok' : etape.etat === 'ici' ? 'bg-attente-doux text-attente' : 'bg-neutre-doux text-neutre'"
           >
-            {{ etape.etat === 'faite' ? '✓' : etape.etat === 'ici' ? '…' : '' }}
+            <AppIcone v-if="etape.etat === 'faite'" nom="ok" class="i-t" /><AppIcone v-else-if="etape.etat === 'ici'" nom="horloge" class="i-t" />
           </b>
           <div>
             <strong>{{ etape.titre }}</strong>

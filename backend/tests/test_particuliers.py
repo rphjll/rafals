@@ -102,7 +102,7 @@ def test_metiers_ranges_par_la_liste(base: Session) -> None:
     assert obligatoire["Plombier"] and obligatoire["Coiffeur / Coiffeuse"] and obligatoire["Coach sportif"] and obligatoire["Autre"]
     assert not obligatoire["Promeneur de chiens"] and not obligatoire["Jardinier"] and not obligatoire["Repassage"]
     assert not obligatoire["Garde d'enfants / Baby-sitting"] and not obligatoire["Montage de meubles"]
-    assert sum(1 for oui in obligatoire.values() if not oui) == 50
+    assert sum(1 for oui in obligatoire.values() if not oui) == 49  # 50 moins « Location matériel de fête », retiré le 11/12/2026 (lot 18.3)
 
 
 def test_un_metier_ajoute_plus_tard_demande_un_siret(base: Session) -> None:

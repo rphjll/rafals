@@ -14,7 +14,7 @@ from app.services import avis as service_avis
 from app.services import avis_clients
 from app.services import messagerie as service
 from app.services import messages_tout_faits as tout_faits
-from app.services import stockage
+from app.services import fuseaux, stockage
 from app.services.erreurs import ErreurRegle
 
 routeur = APIRouter(prefix="/api")
@@ -75,6 +75,8 @@ class ConversationVisible(ConversationResumee):
     bloquee_par_moi: bool
     coordonnees_masquees: bool
     messages: list[MessageVisible]
+    # Lot 18.5 : l'heure de la personne en face, pour montrer « 4 h 00 pour Karim (heure de La Réunion) »
+    fuseau_autre: dict
 
 
 def _texte(message: Message, masque: bool) -> str:
@@ -133,7 +135,14 @@ def _visible(db: Base, compte: Compte, conversation: Conversation) -> Conversati
         **_resumee(db, compte, conversation).model_dump(),
         bloquee_par_moi=conversation.bloquee_par_id == compte.id, coordonnees_masquees=masque,
         messages=[_message_visible(db, compte, conversation, m, masque, repondues, quand) for m in messages],
+        fuseau_autre=fuseaux.visible(_fuseau_de_l_autre(db, compte, conversation)),
     )
+
+
+def _fuseau_de_l_autre(db: Base, compte: Compte, conversation: Conversation):
+    if service.cote(db, compte, conversation) == "prestataire":
+        return fuseaux.du_compte(db, db.get_one(Compte, conversation.client_id))
+    return fuseaux.du_prestataire(db, db.get_one(Prestataire, conversation.prestataire_id))
 
 
 # ---------- Mes conversations ----------

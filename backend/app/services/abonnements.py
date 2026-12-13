@@ -17,7 +17,7 @@ from app.modeles.comptes import Compte
 from app.modeles.journal import JournalAction
 from app.modeles.metiers import Metier
 from app.modeles.prestataires import Prestataire
-from app.services import journal, notifications
+from app.services import droits, journal, notifications
 from app.services.erreurs import ErreurRegle
 from app.services.rendez_vous_communs import PARIS, texte_moment
 
@@ -36,13 +36,14 @@ def abonnement_de(db: Session, compte_id: int, prestataire_id: int) -> Abonnemen
 
 def abonner(db: Session, compte: Compte, prestataire_id: int, maintenant: datetime) -> Abonnement:
     """[S'abonner] : pas muet au départ (les cases de « Paramètres » s'appliquent). Déjà abonné : rien ne change."""
+    droits.exiger_accord_avant_15_ans(db, compte, maintenant)  # 11/12/2026
     prestataire = db.get(Prestataire, prestataire_id)
     if prestataire is None or not _visible(prestataire):
         raise ErreurRegle("Ce prestataire n'existe pas.", 404)
     if prestataire.compte_id == compte.id:
         raise ErreurRegle("Vous ne pouvez pas vous abonner à votre propre profil.")
     if compte.email_verifie_le is None:  # audit du 14/11/2026 (D3) : pas de mails vers une adresse jamais vérifiée
-        raise ErreurRegle("Vérifiez d'abord votre adresse mail (lien reçu par mail) pour vous abonner.", 403)
+        raise ErreurRegle("Vérifiez d'abord votre adresse e-mail (lien reçu par e-mail) pour vous abonner.", 403)
     abonnement = abonnement_de(db, compte.id, prestataire_id)
     if abonnement is None:
         abonnement = Abonnement(compte_id=compte.id, prestataire_id=prestataire_id, muet=False, cree_le=maintenant)

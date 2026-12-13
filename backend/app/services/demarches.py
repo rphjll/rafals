@@ -161,7 +161,7 @@ def periode_a_declarer(periodicite: str, aujourd_hui: date) -> tuple[date, date,
 
 
 def envoyer_rappels(db: Session, maintenant: datetime) -> dict[str, int]:
-    """Lancé toutes les heures : un mail 7 jours avant la date limite, un autre la veille, jamais deux fois le même.
+    """Lancé toutes les heures : un e-mail 7 jours avant la date limite, un autre la veille, jamais deux fois le même.
     Ex. « Déclaration URSSAF d'octobre 2026 : 1 250,00 € à déclarer avant le 30/11/2026. »"""
     from app.services import paiements  # (import ici : même raison que dans factures)
 
@@ -219,7 +219,7 @@ def total_barre_tva(db: Session, prestataire: Prestataire, annee: int, maintenan
 
 def _franchir_seuils(db: Session, prestataire: Prestataire, avant: int, apres: int, annee: int, maintenant: datetime) -> None:
     """Le total de la barre passe de « avant » à « apres ». Barre pleine (le seuil atteint) : la TVA s'active seule,
-    avec une notification et un mail. Passage de 80 % : une notification et un mail pour prévenir.
+    avec une notification et un e-mail. Passage de 80 % : une notification et un e-mail pour prévenir.
     Ex. 1 : seuil 37 500 € ; Karim passe de 29 800 € à 30 050 € → « Vous approchez du seuil de TVA ».
     Ex. 2 : il passe de 37 400 € à 37 600 € → « TVA activée », ses prochains devis et factures portent la TVA."""
     if prestataire.facture_tva or est_societe(prestataire):  # la barre ne concerne que les auto-entreprises (10/12/2026)

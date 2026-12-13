@@ -7,7 +7,8 @@ import { useRouter } from 'vue-router'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { formaterDateHeure } from '../../outils/dates'
-import { badgeProposition, prix, type PropositionVisible, quandEtOu, textePaiement, AVERTISSEMENT_PARTICULIER, ETIQUETTE_PARTICULIER } from '../../outils/messagerie'
+import AppHeureAutre from '../ui/AppHeureAutre.vue'
+import { badgeProposition, prix, type Fuseau, type PropositionVisible, quandEtOu, textePaiement, AVERTISSEMENT_PARTICULIER, ETIQUETTE_PARTICULIER } from '../../outils/messagerie'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import AppBouton from '../ui/AppBouton.vue'
@@ -16,7 +17,8 @@ import AppChamp from '../ui/AppChamp.vue'
 import AppChoix from '../ui/AppChoix.vue'
 import AppFenetre from '../ui/AppFenetre.vue'
 
-const props = defineProps<{ proposition: PropositionVisible; cote: 'client' | 'prestataire'; avec: string }>()
+// fuseauAutre : l'heure de la personne en face, montrée sous la mienne si elle diffère (lot 18.5)
+const props = defineProps<{ proposition: PropositionVisible; cote: 'client' | 'prestataire'; avec: string; fuseauAutre?: Fuseau }>()
 const emit = defineEmits<{ change: [] }>()
 const routeur = useRouter()
 const { afficherMessage } = useMessage()
@@ -96,7 +98,10 @@ const repondreAuPrix = (oui: boolean) =>
     </div>
     <div v-if="proposition.particulier"><AppBadge etat="attente">{{ ETIQUETTE_PARTICULIER }}</AppBadge></div>
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <b class="text-[17px]">{{ quandEtOu(proposition, cote) }}</b>
+      <div class="flex flex-col">
+        <b class="text-[17px]">{{ quandEtOu(proposition, cote) }}</b>
+        <AppHeureAutre :iso="proposition.debut" :fuseau="fuseauAutre" :avec="avec" />
+      </div>
       <b class="rounded-full bg-primaire px-4 py-1 text-xl whitespace-nowrap text-primaire-texte tabular-nums">{{ prix(proposition.prix_centimes) }}</b>
     </div>
     <span class="text-[13px]">Paiement : {{ textePaiement(proposition) }}</span>

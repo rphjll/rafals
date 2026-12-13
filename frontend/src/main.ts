@@ -6,7 +6,9 @@ import App from './App.vue'
 import { routeur } from './router'
 // Thème clair ou sombre de « Paramètres » : suit l'appareil en « Automatique », sur toutes les pages
 import './composables/useTheme'
+import { surveillerLesChampsOublies } from './outils/champs_oublies'
 
+surveillerLesChampsOublies()
 createApp(App).use(routeur).mount('#app')
 
 // Application à installer (RM-APPLICATION.md) : le petit programme qui montre « Pas de connexion » sans réseau

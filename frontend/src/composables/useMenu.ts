@@ -24,11 +24,11 @@ export const PAGE_ACTIVITE = '/mon-activite'
 const estDans = (chemin: string, vers: string) => chemin === vers || chemin.startsWith(`${vers}/`)
 // Les pages rangées dans « Mon activité » : l'entrée « Mon activité » reste allumée sur elles
 const PAGES_DE_L_ACTIVITE = [
-  PAGE_ACTIVITE, '/mon-agenda', '/devis', '/factures', '/mes-clients', '/clients', '/mes-avis-recus', '/ma-carte-de-visite',
+  PAGE_ACTIVITE, '/mon-entreprise', '/agences', '/mon-agenda', '/devis', '/factures', '/mes-clients', '/clients', '/mes-avis-recus', '/ma-carte-de-visite',
   '/demarches', '/creer-mon-auto-entreprise',
 ]
 // Les pages du compte : « Moi » (barre du bas) reste allumé sur elles
-const PAGES_DU_COMPTE = ['/moi', '/profil', '/mes-abonnements', '/parametres', '/administration']
+const PAGES_DU_COMPTE = ['/moi', '/profil', '/mes-abonnements', '/mes-abonnes', '/parametres', '/administration']
 
 export function useMenu() {
   const route = useRoute()
@@ -50,17 +50,22 @@ export function useMenu() {
         ]
       : []),
   ])
-  // Téléphone : les mêmes entrées + « Moi » (la page du compte) ; sans compte, elles mènent à « Se connecter »
+  // Téléphone : les mêmes entrées + « Moi » (la page du compte) ; sans compte, elles mènent à « Se connecter »,
+  // qui ramène ensuite à la page voulue (12/12/2026)
   const entreesBas = computed<EntreeMenu[]>(() => {
     const connecte = !!compte.value
+    const demandee = estSur('/connexion') ? String(route.query.retour ?? '/moi') : ''
     const toutes: EntreeMenu[] = connecte
       ? entrees.value
       : [
           ...entrees.value,
-          { vers: '/connexion', texte: 'Messages', court: 'Messages', icone: 'messages', actif: false },
-          { vers: '/connexion', texte: 'Mon activité', court: 'Activité', icone: 'activite', actif: false },
+          { vers: '/connexion?retour=/messages', texte: 'Messages', court: 'Messages', icone: 'messages', actif: demandee.startsWith('/messages') },
+          { vers: `/connexion?retour=${PAGE_ACTIVITE}`, texte: 'Mon activité', court: 'Activité', icone: 'activite', actif: PAGES_DE_L_ACTIVITE.some((p) => estDans(demandee, p)) },
         ]
-    return [...toutes, { vers: connecte ? '/moi' : '/connexion', texte: 'Moi', court: 'Moi', icone: 'moi', actif: PAGES_DU_COMPTE.some(estSur) || estSur('/connexion') }]
+    return [...toutes, {
+      vers: connecte ? '/moi' : '/connexion?retour=/moi', texte: 'Moi', court: 'Moi', icone: 'moi',
+      actif: PAGES_DU_COMPTE.some(estSur) || estSur('/inscription') || (!!demandee && !demandee.startsWith('/messages') && !PAGES_DE_L_ACTIVITE.some((p) => estDans(demandee, p))),
+    }]
   })
 
   return { estPrestataire, estSur, entrees, entreesBas }

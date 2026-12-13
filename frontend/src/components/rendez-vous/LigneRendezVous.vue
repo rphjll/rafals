@@ -3,20 +3,18 @@
 // (et son téléphone quand c'est permis), lieu, prix ; les boutons viennent de la page (slot « actions »).
 import { computed } from 'vue'
 import { euros } from '../../outils/prix'
-import { jourCourt, aParis } from '../../outils/agenda'
+import { aParis, heure, jourCourt } from '../../outils/agenda'
 import { MOYENS_DIRECTS } from '../../outils/devis'
 import { prixPayeClient, prixPayePrestataire } from '../../outils/paiements'
 import { type RendezVousVisible, badgeRendezVous, momentCourt, plage } from '../../outils/rendez_vous'
+import { formaterTelephone, lienTelephone } from '../../outils/telephone'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppBadge from '../ui/AppBadge.vue'
 import PastillesComportement from '../avis/PastillesComportement.vue'
 
 const props = defineProps<{ rdv: RendezVousVisible; libelleAutre: 'Avec' | 'Client' }>()
 // « 14 h », « 9 h 30 »
-const heureDebut = computed(() => {
-  const [h, m] = aParis(props.rdv.debut).heure.split(':')
-  return `${Number(h)} h${m === '00' ? '' : ` ${m}`}`
-})
+const heureDebut = computed(() => heure(aParis(props.rdv.debut).heure))
 
 // L'absence vue par chacun (RM-RENDEZ-VOUS) : « moi » = celui qui regarde
 const moi = computed(() => (props.libelleAutre === 'Avec' ? 'client' : 'prestataire'))
@@ -43,6 +41,7 @@ const absence = computed(() => {
   let suite = ''
   if (a.decision) suite = a.decision === 'compte' ? "Décision de rafals : l'absence compte." : "Décision de rafals : l'absence ne compte pas."
   else if (a.contestee_le) suite = `Contestée : « ${a.contestation} ». rafals va trancher.`
+  else if (new Date() >= new Date(a.contestable_jusqu_au)) suite = visee ? "Le délai pour contester est passé : l'absence compte." : "Pas de contestation : l'absence compte."
   else if (visee) suite = `Si c'est faux, contestez avant le ${momentCourt(a.contestable_jusqu_au)}.`
   else suite = `Elle comptera le ${momentCourt(a.contestable_jusqu_au)}, sauf contestation.`
   return { visee, texte: `${signalement} ${suite}` }
@@ -55,16 +54,20 @@ const absence = computed(() => {
     <span class="heure">{{ heureDebut }}</span>
     <div class="txt">
       <b>{{ rdv.titre }}<template v-if="rdv.heures"> · {{ rdv.heures }} h</template></b>
-      <span class="whitespace-normal!">
-        {{ plage(rdv) }} ·
+      <!-- Une information par ligne (audit du 12/12/2026) : quand, avec qui, où, combien -->
+      <span class="info">{{ plage(rdv) }}</span>
+      <span class="info">
         <RouterLink v-if="rdv.autre.prestataire_id" :to="`/prestataires/${rdv.autre.prestataire_id}`" class="lien">{{ rdv.autre.nom }}</RouterLink>
-        <template v-else>{{ libelleAutre === 'Client' ? '' : 'avec ' }}{{ rdv.autre.nom }}</template><template v-if="rdv.autre.telephone"> · {{ rdv.autre.telephone }}</template>
-        <template v-if="rdv.adresse"> · {{ rdv.lieu === 'chez_client' && libelleAutre === 'Avec' ? 'chez vous : ' : '' }}{{ rdv.adresse }}</template>
-        · {{ prix }}<template v-if="rdv.motif"> · motif « {{ rdv.motif }} »</template>
+        <template v-else>{{ libelleAutre === 'Client' ? '' : 'avec ' }}{{ rdv.autre.nom }}</template>
+        <template v-if="rdv.autre.telephone"> · <a :href="lienTelephone(rdv.autre.telephone)" class="lien">{{ formaterTelephone(rdv.autre.telephone) }}</a></template>
       </span>
-      <PastillesComportement class="mt-1" :pastilles="rdv.autre.pastilles" />
+      <span v-if="rdv.adresse" class="info">{{ rdv.lieu === 'chez_client' && libelleAutre === 'Avec' ? 'Chez vous : ' : '' }}{{ rdv.adresse }}</span>
+      <span class="info">{{ prix }}</span>
+      <span v-if="rdv.motif" class="info">Motif : « {{ rdv.motif }} »</span>
+      <!-- Les qualités du client aident à décider : seulement sur une demande à accepter -->
+      <PastillesComportement v-if="rdv.statut === 'en_attente'" class="mt-1" :pastilles="rdv.autre.pastilles" />
     </div>
-    <span class="fin flex-wrap">
+    <span class="fin">
       <AppBadge :etat="badgeRendezVous(rdv).etat">{{ badgeRendezVous(rdv).texte }}</AppBadge>
       <slot name="actions" />
     </span>

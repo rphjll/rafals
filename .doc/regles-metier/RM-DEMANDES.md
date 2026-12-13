@@ -257,3 +257,7 @@ Trois façons possibles (étude de Claude, **pas une décision**) :
 ### 7. Demande directe — DÉCIDÉ (à construire)
 - Le client peut envoyer une demande **directement à un prestataire** depuis sa fiche.
 - Aujourd'hui : [Écrire à …] (conversation libre), [📅 Réserver] et [Demander un devis] existent (DÉJÀ DÉVELOPPÉ). Sans texte libre, la forme de la « demande directe » est **À ÉTUDIER** (formulaire de demande adressé à un seul prestataire ?).
+
+## Métier deviné par l'IA du sens — CONSTRUIT (lots 12.1 et 12.2, 11/12/2026)
+- Quand les mots-clés ne reconnaissent pas le métier, une IA libre devine d'après le sens (détail : `RM-IA.md` § 2.3). Sûre : « Métier trouvé ». Pas sûre : « C'est peut-être : » et jusqu'à 3 boutons. IA en panne : le client choisit le métier, rien n'est bloqué.
+- Ex. « l'eau ne descend plus dans la douche » → boutons Pisciniste · Plombier · Carreleur ; « laver l'intérieur de ma voiture » → mots-clés ou IA : Lavage / Nettoyage auto.

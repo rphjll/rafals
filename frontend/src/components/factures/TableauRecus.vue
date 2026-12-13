@@ -13,7 +13,7 @@ const MOYENS: Record<string, string> = { carte: 'carte', especes: 'espèces', ch
 
 <template>
   <div class="liste">
-    <div v-for="r in recus" :key="r.rendez_vous_id" class="ligne">
+    <div v-for="r in recus" :key="r.rendez_vous_id" class="ligne argent">
       <span class="ico-rond"><AppIcone nom="devis" /></span>
       <div class="txt">
         <b>{{ r.service }} · {{ r.client }}</b>

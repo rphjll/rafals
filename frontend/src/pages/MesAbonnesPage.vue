@@ -32,8 +32,8 @@ onMounted(async () => {
 
 <template>
   <div class="page">
+    <RouterLink to="/profil" class="retour"><AppIcone nom="retour" />Mon profil</RouterLink>
     <div class="tete">
-      <RouterLink to="/profil" class="retour">‹ Mon profil</RouterLink>
       <h1>Mes abonnés<template v-if="abonnes?.length"> · {{ abonnes.length }}</template></h1>
       <p>Les personnes qui vous suivent. Elles sont prévenues quand vous avez un créneau libre.</p>
     </div>

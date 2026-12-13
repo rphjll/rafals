@@ -18,6 +18,6 @@ const { compte } = useCompte()
       class="av object-cover"
       :class="taille"
     />
-    <AppInitiales v-else :nom="compte.prenom" :taille="taille" />
+    <AppInitiales v-else :nom="`${compte.prenom} ${compte.nom}`" :taille="taille" />
   </template>
 </template>

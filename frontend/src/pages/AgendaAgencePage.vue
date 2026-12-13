@@ -11,7 +11,8 @@ import AppBadge from '../components/ui/AppBadge.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppChamp from '../components/ui/AppChamp.vue'
 import { useMessage } from '../composables/useMessage'
-import { aujourdhuiIso, formaterDateHeure } from '../outils/dates'
+import { aujourdhuiIso, formaterDateHeure, monFuseau } from '../outils/dates'
+import AppIcone from '../components/ui/AppIcone.vue'
 
 interface RendezVousAgence { id: number; debut: string; fin: string; statut: string; client: string }
 interface CreneauFerme { id: number; debut: string; fin: string; motif: string | null }
@@ -28,7 +29,7 @@ const a = ref('16:00')
 const motif = ref('')
 const enCours = ref(false)
 
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
+const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: monFuseau() })
 // « 2026-12-12 » + « 14:00 » → le moment, à l'heure de Paris (le navigateur est en France)
 const moment = (j: string, h: string) => new Date(`${j}T${h}:00`).toISOString()
 
@@ -57,7 +58,7 @@ async function fermer() {
 
 <template>
   <div class="page">
-    <RouterLink class="retour" to="/parametres?onglet=agences">‹ Mes agences</RouterLink>
+    <RouterLink class="retour" to="/parametres?onglet=agences"><AppIcone nom="retour" />Mes agences</RouterLink>
     <div class="tete"><h1>Agenda · {{ agenda?.agence ?? '…' }}</h1></div>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
     <template v-if="agenda">

@@ -27,7 +27,7 @@ routeur = APIRouter(prefix="/api")
 
 
 class DemandeVisible(BaseModel):
-    """Ce que tout le monde lit sur l'accueil : jamais le nom complet, le téléphone, le mail ni la rue."""
+    """Ce que tout le monde lit sur l'accueil : jamais le nom complet, le téléphone, l’e-mail ni la rue."""
 
     id: int
     titre: str
@@ -173,7 +173,7 @@ async def publier(
     jointes = [Photo(nom_fichier=p.filename or "photo", type_mime=p.content_type or "", contenu=await p.read())
                for p in photos or []]
     demande = service.publier(db, compte, saisie, jointes, maintenant())
-    alertes.prevenir_nouvelle_demande(db, demande, maintenant())  # RM-ALERTES : un mail aux prestataires concernés
+    alertes.prevenir_nouvelle_demande(db, demande, maintenant())  # RM-ALERTES : un e-mail aux prestataires concernés
     db.commit()
     return _mienne(db, compte, demande)
 

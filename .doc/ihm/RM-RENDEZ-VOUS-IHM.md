@@ -1,5 +1,10 @@
 # Rendez-vous — Interface
 
+> **Changé le 12/12/2026 (audit des 70 points, `.doc/AUDIT-2026-12-12.md`)** 🔎 à vérifier par Raphael :
+> - Une ligne par information : quand, avec qui (téléphone qu'on touche pour appeler), où, prix. Badges avec une majuscule.
+> - « Contestez avant le … » disparaît une fois la date passée.
+> - « Passés et annulés » : repliés, 10 par 10. Squelette pendant le chargement ; la liste de 52 rendez-vous demande 143 lectures à la base au lieu de 890.
+
 > **Changé le 11/12/2026** (chargement, choix de Raphael, `CHARTE-VISUELLE.md` § Chargement) : fenêtre « Réserver » : « Recherche des créneaux libres… » a les 3 points qui sautent.
 
 ## Depuis le 10/11/2026 : identique à la grande maquette (lots 14.5 et 14.6)

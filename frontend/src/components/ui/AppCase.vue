@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// Case à cocher avec son texte (zone cliquable de 42 px de haut). Verrouillée : 🔒 et la raison dessous.
+// Case à cocher avec son texte (zone cliquable de 42 px de haut). Verrouillée : un cadenas et la raison dessous.
+import AppIcone from './AppIcone.vue'
+
 defineProps<{ texte: string; raisonVerrou?: string }>()
 const cochee = defineModel<boolean>({ default: false })
 </script>
@@ -11,7 +13,7 @@ const cochee = defineModel<boolean>({ default: false })
       :class="raisonVerrou ? 'cursor-not-allowed text-texte-doux' : 'cursor-pointer'"
     >
       <input v-model="cochee" type="checkbox" :disabled="!!raisonVerrou" class="size-5 accent-primaire" />
-      <span><span v-if="raisonVerrou" aria-hidden="true">🔒 </span>{{ texte }}</span>
+      <span><AppIcone v-if="raisonVerrou" nom="cadenas" class="mr-1 size-4 align-[-3px]" />{{ texte }}</span>
     </label>
     <p v-if="raisonVerrou" class="text-[13px] text-texte-doux">{{ raisonVerrou }}</p>
   </div>

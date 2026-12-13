@@ -36,7 +36,7 @@ def metiers_coupes(db: Session, prestataire: Prestataire) -> set[int]:
 def regler(db: Session, prestataire: Prestataire, alerte_mail: str, coupes: list[int], maintenant: datetime) -> None:
     """Ex. Karim : « Me prévenir » pour Plombier, « Ne pas me prévenir » pour Jardinier, un seul mail le soir."""
     if alerte_mail not in MAILS:
-        raise ErreurRegle("Choisissez : un mail à chaque demande, un seul mail le soir, ou aucun mail.")
+        raise ErreurRegle("Choisissez : un e-mail à chaque demande, un seul e-mail le soir, ou aucun.")
     jour = maintenant.astimezone(PARIS).date()
     exerces = set(service_prestataires.metiers_exerces(db, prestataire, jour))
     if not set(coupes) <= exerces:
@@ -71,7 +71,7 @@ def _texte(db: Session, prestataire: Prestataire, demande: Demande) -> str:
 
 
 def prevenir_nouvelle_demande(db: Session, demande: Demande, maintenant: datetime) -> int:
-    """À la publication : un mail aux prestataires concernés qui ont choisi « un mail à chaque demande », dans la limite
+    """À la publication : un e-mail aux prestataires concernés qui ont choisi « un e-mail à chaque demande », dans la limite
     de 20 par jour (les suivants vont dans le résumé de 18 h). Rend le nombre de mails envoyés.
     En plus, une notification sur les appareils de chaque prestataire concerné, quel que soit son choix de mail
     (lot 8.7) : « Nouvelle demande : Fuite sous l'évier, Talence (5 km) »."""

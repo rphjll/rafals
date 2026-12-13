@@ -10,10 +10,12 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
 import { useMessage } from '../../composables/useMessage'
 import { aParis, heure, jourLisible } from '../../outils/agenda'
+import { texteHeure } from '../../outils/dates'
 import { texteDuree } from '../../outils/reservations'
 import { type MoyenDirect, messagePaye } from '../../outils/factures'
 import { montant } from '../../outils/paiements'
 import { type RendezVousVisible, encaissable } from '../../outils/rendez_vous'
+import { formaterTelephone, lienTelephone } from '../../outils/telephone'
 import FenetrePayeDirect from '../FenetrePayeDirect.vue'
 import AppIcone from '../ui/AppIcone.vue'
 
@@ -41,7 +43,7 @@ const enAttente = computed(() =>
 /** « reste 23 h 05 » ; « reste 12 min » */
 function reste(r: RendezVousVisible): string {
   const minutes = Math.max(0, Math.floor((new Date(r.reponse_avant ?? 0).getTime() - maintenant.value.getTime()) / 60_000))
-  return minutes >= 60 ? `reste ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}` : `reste ${minutes} min`
+  return minutes >= 60 ? `reste ${texteHeure(Math.floor(minutes / 60), minutes % 60)}` : `reste ${minutes} min`
 }
 const dureeDe = (r: RendezVousVisible) => texteDuree(Math.round((new Date(r.fin).getTime() - new Date(r.debut).getTime()) / 60_000))
 const occupe = ref<number | null>(null)
@@ -101,8 +103,8 @@ async function encaisser(moyen: MoyenDirect) {
 </script>
 
 <template>
-  <div v-if="duJour.length || plusTard || enAttente.length" class="carte jour">
-    <div class="jour-tete">
+  <div v-if="duJour.length || plusTard || enAttente.length" class="carte journee">
+    <div class="journee-tete">
       <h2 v-if="duJour.length">Aujourd’hui · {{ duJour.length }} rendez-vous</h2>
       <h2 v-else-if="plusTard">Rien de prévu aujourd’hui</h2>
       <h2 v-else>Réservations à accepter</h2>
@@ -133,9 +135,9 @@ async function encaisser(moyen: MoyenDirect) {
       <a
         v-if="prochain.autre.telephone"
         class="btn btn-2 btn-petit rond"
-        :href="`tel:${prochain.autre.telephone.replace(/\s/g, '')}`"
-        :aria-label="`Appeler le ${prochain.autre.telephone}`"
-        :title="prochain.autre.telephone"
+        :href="lienTelephone(prochain.autre.telephone)"
+        :aria-label="`Appeler le ${formaterTelephone(prochain.autre.telephone)}`"
+        :title="formaterTelephone(prochain.autre.telephone)"
       ><AppIcone nom="telephone" /></a>
     </div>
 
@@ -167,13 +169,14 @@ async function encaisser(moyen: MoyenDirect) {
 </template>
 
 <style scoped>
-.jour{display:flex;flex-direction:column;padding:0;overflow:hidden}
-.jour-tete{padding:14px 18px;background:var(--primaire-doux)}
-.jour-tete h2{color:var(--primaire);font-size:19px}
+.journee{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.journee-tete{padding:14px 18px;background:var(--primaire-doux)}
+.journee-tete h2{color:var(--primaire);font-size:19px}
 .jl{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--bord)}
 .h{font-family:var(--titre);font-weight:800;font-variant-numeric:tabular-nums;width:62px;flex:none}
 .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rond{width:38px;padding:0}
+.rond{width:42px;min-height:42px;padding:0}
+@media(max-width:640px){.txt{white-space:normal;text-overflow:clip}.jl{flex-wrap:wrap}.jl .txt{flex:1 1 60%}}
 .jl-plus{display:block;border-top:1px solid var(--bord);padding:10px 18px;font-weight:600;color:var(--primaire);text-decoration:none}
 .jl-plus:hover{text-decoration:underline}
 .attente{flex-wrap:wrap;background:color-mix(in srgb,var(--attente) 6%,transparent)}

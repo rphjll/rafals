@@ -105,7 +105,7 @@ def effacer_adresse(db: Session, compte: Compte, maintenant: datetime) -> None:
 
 
 def modifier_informations(db: Session, compte: Compte, *, prenom: str, nom: str, telephone: str, maintenant: datetime) -> Compte:
-    """Prénom, nom, téléphone. (Changer d'adresse mail demandera une nouvelle vérification : plus tard.)"""
+    """Prénom, nom, téléphone. (Changer d'adresse e-mail demandera une nouvelle vérification : plus tard.)"""
     valeurs = {"prénom": prenom.strip(), "nom": nom.strip(), "téléphone": telephone.strip()}
     for libelle, valeur in valeurs.items():
         if not valeur:
@@ -357,7 +357,7 @@ def fermer(db: Session, compte: Compte, mot_de_passe: str, maintenant: datetime)
 
 
 def traiter_inactifs(db: Session, maintenant: datetime) -> tuple[int, int]:
-    """1) Prévient par mail les comptes sans connexion depuis 3 ans ; 2) ferme ceux prévenus il y a 30 jours ou plus
+    """1) Prévient par e-mail les comptes sans connexion depuis 3 ans ; 2) ferme ceux prévenus il y a 30 jours ou plus
     et toujours absents. Ex. dernière connexion le 10/01/2027 → mail le 10/01/2030 → fermé le 09/02/2030.
     Renvoie (prévenus, fermés)."""
     limite = maintenant - reglages.INACTIVITE_DUREE
