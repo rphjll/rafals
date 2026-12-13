@@ -19,6 +19,8 @@ const paiements = ref<PaiementVisible[] | null>(null)
 /** Commission encore due sur les paiements en direct (espèces, chèque, virement), en centimes */
 const directe = ref<CommissionEnDirect | null>(null)
 const erreur = ref('')
+/** En gratuit, rafals ne prend rien : pas de colonne « Pour rafals » (Raphael, 13/12/2026), sauf s'il reste des paiements faits en prémium */
+const avecCommission = computed(() => (paiements.value ?? []).some((p) => (p.commission_centimes ?? 0) > 0))
 onMounted(async () => {
   try {
     const [recus, enDirect] = await Promise.all([
@@ -76,7 +78,7 @@ function jourDuRendezVous(iso: string): string {
                 <th>Rendez-vous</th>
                 <th>État</th>
                 <th class="droite">Payé</th>
-                <th class="droite">Pour rafals</th>
+                <th v-if="avecCommission" class="droite">Pour rafals</th>
                 <th class="droite">Frais de paiement</th>
                 <th class="droite">Pour vous</th>
               </tr>
@@ -89,7 +91,7 @@ function jourDuRendezVous(iso: string): string {
                 </td>
                 <td data-nom="État"><AppBadge :etat="badgePaiement(p).etat">{{ badgePaiement(p).texte }}</AppBadge></td>
                 <td class="droite" data-nom="Payé">{{ montant(p.montant_centimes) }}</td>
-                <td class="droite" data-nom="Pour rafals">
+                <td v-if="avecCommission" class="droite" data-nom="Pour rafals">
                   {{ p.statut === 'rembourse' ? '—' : montant(p.commission_centimes ?? 0) }}
                   <span v-if="p.statut !== 'rembourse' && p.commission_directe_centimes" class="block text-[13px] text-texte-doux">
                     dont {{ montant(p.commission_directe_centimes) }} en direct
@@ -98,7 +100,7 @@ function jourDuRendezVous(iso: string): string {
                 <td class="droite" data-nom="Frais de paiement">{{ p.frais_stripe_centimes === null ? '—' : montant(p.frais_stripe_centimes) }}</td>
                 <td class="droite font-bold" data-nom="Pour vous">{{ montant(pourLePrestataire(p)) }}</td>
               </tr>
-              <tr v-if="!lignes.length"><td colspan="6" class="text-texte-doux">Aucun paiement ne correspond à « {{ recherche }} ».</td></tr>
+              <tr v-if="!lignes.length"><td :colspan="avecCommission ? 6 : 5" class="text-texte-doux">Aucun paiement ne correspond à « {{ recherche }} ».</td></tr>
             </tbody>
           </table>
         </div>

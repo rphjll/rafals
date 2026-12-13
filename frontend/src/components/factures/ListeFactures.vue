@@ -2,9 +2,11 @@
 // Onglet « Factures » de « Devis et factures » (.doc/ihm/RM-FACTURES-IHM.md ; RM-FACTURES.md). Depuis le 25/11/2026,
 // l'ancienne page « Mes factures » est rangée ici (demande de Raphael : « Devis » et « Factures » réunis).
 // Client : ses factures reçues. Prestataire : 3 vues, « Émises » (faites par rafals à son nom), « Reçues » et
-// « Commission de rafals ». Prestataire sans SIRET (sansSiret, 10/12/2026) : « Reçus de paiement » au lieu de « Émises ».
-import { computed, onMounted, ref } from 'vue'
+// « Commission de rafals » (seulement en prémium, ou s'il en a déjà reçu une). Prestataire sans SIRET (sansSiret, 10/12/2026) : « Reçus de paiement » au lieu de « Émises ».
+import { computed, onMounted, ref, watch } from 'vue'
 import { appelerServeur, messageErreur } from '../../api'
+import { useCompte } from '../../composables/useCompte'
+import { useFormule } from '../../composables/useFormule'
 import type { FactureVisible, RecuVisible } from '../../outils/factures'
 import AppAlerte from '../ui/AppAlerte.vue'
 import AppSection from '../ui/AppSection.vue'
@@ -18,6 +20,9 @@ const recusDePaiement = ref<RecuVisible[]>([])
 const recues = ref<FactureVisible[] | null>(null)
 const duPrestataire = ref<FactureVisible[]>([])
 const erreur = ref('')
+const { compte } = useCompte()
+const { premium, chargerFormule } = useFormule()
+watch(() => compte.value?.prestataire_id ?? null, (id) => chargerFormule(id), { immediate: true })
 
 onMounted(async () => {
   try {
@@ -29,11 +34,11 @@ onMounted(async () => {
   }
 })
 
-const vues = [
+const vues = computed(() => [
   { valeur: 'emises' as const, texte: props.sansSiret ? 'Reçus de paiement' : 'Émises' },
   { valeur: 'recues' as const, texte: 'Reçues' },
-  { valeur: 'commission' as const, texte: 'Commission de rafals' },
-]
+  ...(premium.value || commissions.value.length ? [{ valeur: 'commission' as const, texte: 'Commission de rafals' }] : []),
+])
 const emises = computed(() => duPrestataire.value.filter((f) => f.sorte !== 'commission'))
 const commissions = computed(() => duPrestataire.value.filter((f) => f.sorte === 'commission'))
 </script>

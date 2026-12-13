@@ -3,7 +3,8 @@
 // - rafals gratuit : le nécessaire pour travailler, aucune commission ;
 // - rafals prémium : tout rafals, sans abonnement, avec une commission mensuelle sur ce qui est encaissé.
 // Passer en prémium compte tout de suite ; revenir au gratuit compte le 1er du mois suivant.
-// Tant que le prémium n'est pas ouvert (lancement), la ligne prémium dit « Bientôt ».
+// Tant que le prémium n'est pas ouvert (PREMIUM_OUVERT=false, lancement) : tout le monde est en gratuit, la colonne prémium
+// dit « Bientôt » et les 5 % ne sont écrits nulle part (Raphael, 13/12/2026).
 import { computed, ref, watch } from 'vue'
 import { messageErreur } from '../../api'
 import { useCompte } from '../../composables/useCompte'
@@ -27,10 +28,12 @@ const carteCommission = ref<InstanceType<typeof CarteCommission> | null>(null)
 
 watch(() => compte.value?.prestataire_id ?? null, (id) => chargerFormule(id, true), { immediate: true })
 
-const enPremium = computed(() => profil.value?.formule === 'premium')
-const retour = computed(() => profil.value?.retour_gratuit_le ?? null)
+const enPremium = computed(() => profil.value?.premium ?? false) // (faux pour tous tant que le prémium est fermé)
+const retour = computed(() => (enPremium.value ? (profil.value?.retour_gratuit_le ?? null) : null))
 
-// Le tableau comparatif gratuit / prémium (une ligne par fonction) : outils/formules.ts
+// Le tableau comparatif gratuit / prémium (une ligne par fonction) : outils/formules.ts. Sa partie « Le prix » (0 % / 5 %)
+// n'apparaît que si le prémium est ouvert.
+const comparatif = computed(() => COMPARATIF.filter((g) => profil.value?.premium_ouvert || g.titre !== 'Le prix'))
 
 // Le dernier jour du mois en cours, pour « Vous gardez le prémium jusqu'au 31/05 »
 const finDuMois = computed(() => {
@@ -108,8 +111,10 @@ async function resterEnPremium() {
               </th>
               <th class="col premium" :class="{ actuelle: enPremium }">
                 <span class="nom">Prémium</span>
-                <span class="prix">0 € / mois · 5 % de commission</span>
-                <span class="sous">Sans engagement</span>
+                <template v-if="profil.premium_ouvert">
+                  <span class="prix">0 € / mois · 5 % de commission</span>
+                  <span class="sous">Sans engagement</span>
+                </template>
                 <span class="action">
                   <span v-if="enPremium" class="puce p-ok">Votre formule</span>
                   <span v-else-if="!profil.premium_ouvert" class="puce p-neutre">Bientôt</span>
@@ -118,7 +123,7 @@ async function resterEnPremium() {
               </th>
             </tr>
           </thead>
-          <tbody v-for="groupe in COMPARATIF" :key="groupe.titre">
+          <tbody v-for="groupe in comparatif" :key="groupe.titre">
             <tr>
               <td class="groupe">{{ groupe.titre }}</td>
               <td class="col" :class="{ actuelle: !enPremium }" />

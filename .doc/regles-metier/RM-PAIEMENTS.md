@@ -549,6 +549,16 @@ Demande de Raphael, mot pour mot : « dès qu'un prestataire […] veut mettre d
 - **À vérifier avec le vrai Stripe (lot 17.3)** : la reprise des informations d'un compte existant, et les versements manuels acceptés sur ces comptes.
 - Code : `services/paiements.py` (`relier`, `page_de_stripe`, `etape`, `_delier`, `_compte_de`), `CartePaiementCarte.vue`, tests `test_liaison_stripe.py` (14).
 
+## N18. Les 5 % ne sont écrits qu'en prémium — CONSTRUIT le 13/12/2026, 🔎 à vérifier par Raphael
+
+Demande de Raphael, mot pour mot : « quand il y a un compte gratuit, il ne faut pas qu'il y ait écrit ce rafale vous prendra 5%. […] quand il passe en premium, c'est que là il y a écrit le 5% ».
+
+- **Prémium fermé** (`PREMIUM_OUVERT=false` dans `.env`, au lancement) : tout le monde est en gratuit, même un compte enregistré en prémium. « 5 % » n'est écrit nulle part ; dans « Ma formule », la colonne Prémium dit « Bientôt », sans prix ni partie « Le prix ».
+- **Prémium ouvert, compte gratuit** : pas de 5 % dans son travail (prix, carte, factures, paiements). Seule exception, « Ma formule », qui compare les deux : il doit connaître le prix avant de choisir.
+- **Compte prémium** : les 5 % sont écrits partout où il en paie.
+- **Anciens paiements faits en prémium** : la vue « Commission de rafals » et la colonne « Pour rafals » restent s'il y a eu une commission ; sinon elles n'apparaissent pas.
+- Ex. 1 : Emma, gratuit, coupe à 50 € par carte → « rafals ne garde rien, Stripe 1,00 € de frais, vous recevez 49,00 € ». Ex. 2 : Karim, prémium → « rafals garde 2,50 € (5 %)… 46,50 € ».
+
 ## Simulation du 13/12/2026 : paiements par carte (🔎 à vérifier par Raphael)
 
 Demande mot pour mot : « tu vas simuler un payement par carte enfin meme plusieurs pour voir si il peut y avoir un probleme par exemple une facture non automatique qui ne s'envoie pas ». Faux Stripe, base de test (`tests/test_paiements_simulation.py`, 12 tests).

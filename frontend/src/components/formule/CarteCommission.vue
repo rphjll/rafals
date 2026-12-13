@@ -65,7 +65,7 @@ defineExpose({ demanderLaCarte })
     <h2 class="text-[18px] font-bold">Ma carte pour la commission</h2>
     <AppAlerte v-if="etat.refusee">Votre carte {{ etat.carte }} a été refusée par votre banque.</AppAlerte>
     <p v-else-if="etat.carte"><b>{{ etat.carte }}</b></p>
-    <p class="doux">
+    <p v-if="premium" class="doux">
       Quand un client vous paie en espèces, chèque ou virement, rafals prend ses 5 % sur cette carte. Ex. 50 € en espèces : 2,50 €.
     </p>
     <p v-if="etat.reste_du_centimes">Reste à payer : <b>{{ montant(etat.reste_du_centimes) }}</b></p>
