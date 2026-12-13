@@ -525,6 +525,15 @@ Met en œuvre N14.2 (« Tout en fin de mois ») et N14.3, avec le taux de N15 (0
 - Écrans : Porte-monnaie › Paiements, colonne « Commission » (au lieu de « Pour rafals »), « Pour vous » = prix − frais de Stripe ; Paramètres › Paiement par carte : « Coupe à 50 € : Stripe 1,00 € de frais, vous recevez 49,00 € ; le 1er du mois, rafals vous facture 2,50 € (5 %) ».
 - Code : `services/factures.py` `facturer_les_commissions`, `services/paiements.py` (`_page_de_paiement`, `net`, `_rembourser`). Tests : `test_factures.py::test_commission_aussi_sur_ce_qui_est_paye_en_direct`, `test_paiements.py`.
 
+## N16. Quand créer le compte Stripe de rafals — DÉCIDÉ (Raphael, 13/12/2026 : « A »)
+
+- **La carte est ouverte dès la sortie du site, à 0 %** (confirme N15.5, point 3). Raphael active son compte Stripe juste avant la sortie ; en attendant, un compte en mode test suffit.
+- **Pourquoi pas plus tard** : le compte Stripe d'un prestataire se relie à celui de rafals ; sans lui, rien à relier. Et chaque prestataire doit donner son accord lui-même sur la page de Stripe : impossible de les relier tous d'un coup.
+- **Quand le prémium ouvrira** : les prestataires déjà reliés n'ont rien à relier de nouveau ; la commission s'ajoute à chaque paiement par carte (`application_fee_amount`) de ceux qui ont choisi le prémium. Pour les paiements en direct, ils enregistrent leur carte une fois (lot 19.5).
+- **Rappel** : en gratuit, 0 % pour rafals sur tous les moyens de paiement, facture faite normalement ; les frais de carte de Stripe restent payés par le prestataire.
+- Ex. 1 : Karim se relie à la sortie, reçoit 100 € par carte en gratuit → rafals 0 €. Ex. 2 : il passe en prémium des mois après (5 %) → 100 € par carte, rafals 5 €, sans nouvelle page à remplir.
+- **À demander à Stripe** : le SIRET de rafals est-il obligatoire pour activer le compte ? (pas trouvé dans leur documentation)
+
 ## Simulation du 13/12/2026 : paiements par carte (🔎 à vérifier par Raphael)
 
 Demande mot pour mot : « tu vas simuler un payement par carte enfin meme plusieurs pour voir si il peut y avoir un probleme par exemple une facture non automatique qui ne s'envoie pas ». Faux Stripe, base de test (`tests/test_paiements_simulation.py`, 12 tests).
