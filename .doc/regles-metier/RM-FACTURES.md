@@ -1,5 +1,7 @@
 # Factures — Règles métier (sujet 11)
 
+> **Ajouté le 13/12/2026** 🔎 à vérifier par Raphael : payé par carte → le client reçoit un mail « rafals : votre facture F-2026-0012 » avec le lien vers ses factures ; une facture qui plante est refaite toute seule (détail : `RM-PAIEMENTS.md` § « Simulation du 13/12/2026 »). En espèces, la facture est créée mais pas envoyée par mail.
+
 > ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
 
 > Rédigé au lot 5.0, à partir des réponses de Raphael. En cours d'écriture. TVA : voir `RM-DEVIS.md` § « TVA » (vaut aussi pour les factures).

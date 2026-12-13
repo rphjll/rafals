@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Header, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -196,6 +197,11 @@ async def evenement_stripe(requete: Request, db: Base, stripe_signature: str = H
         evenement = stripe_api.lire_evenement(corps, stripe_signature)
     except ValueError as erreur:
         raise ErreurRegle("Message refusé : il ne vient pas de Stripe.", 400) from erreur
-    resultat = service.recevoir(db, evenement, maintenant())
-    db.commit()
-    return {"resultat": resultat}
+
+    def traiter() -> str:
+        resultat = service.recevoir(db, evenement, maintenant())
+        db.commit()
+        return resultat
+
+    # À part : attendre Stripe ou la base ici ne fige pas le site pour les autres visiteurs
+    return {"resultat": await run_in_threadpool(traiter)}

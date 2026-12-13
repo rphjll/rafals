@@ -524,3 +524,25 @@ Met en œuvre N14.2 (« Tout en fin de mois ») et N14.3, avec le taux de N15 (0
 - **Exemple 2** : Karim est en gratuit → commission 0 → pas de facture.
 - Écrans : Porte-monnaie › Paiements, colonne « Commission » (au lieu de « Pour rafals »), « Pour vous » = prix − frais de Stripe ; Paramètres › Paiement par carte : « Coupe à 50 € : Stripe 1,00 € de frais, vous recevez 49,00 € ; le 1er du mois, rafals vous facture 2,50 € (5 %) ».
 - Code : `services/factures.py` `facturer_les_commissions`, `services/paiements.py` (`_page_de_paiement`, `net`, `_rembourser`). Tests : `test_factures.py::test_commission_aussi_sur_ce_qui_est_paye_en_direct`, `test_paiements.py`.
+
+## Simulation du 13/12/2026 : paiements par carte (🔎 à vérifier par Raphael)
+
+Demande mot pour mot : « tu vas simuler un payement par carte enfin meme plusieurs pour voir si il peut y avoir un probleme par exemple une facture non automatique qui ne s'envoie pas ». Faux Stripe, base de test (`tests/test_paiements_simulation.py`, 12 tests).
+
+**Ce qui marchait déjà** : 8 clients, 8 prix de 10,00 € à 499,99 € → 8 factures qui se suivent, 5 % de commission, comptes justes au centime, tout versé ; solde d'un devis de 1 190 € ; même message de Stripe reçu deux fois de suite.
+
+**Règles ajoutées (8 problèmes corrigés)** :
+1. **La facture est envoyée au client par mail** (avant : créée, mais jamais annoncée). Lien vers « Factures ». Ex. « rafals : votre facture F-2026-0012 ».
+2. **Facture qui plante** : le paiement est gardé, la facture est refaite toutes les 5 minutes (30 jours au plus). Jamais pour un prestataire dont le SIRET a été vérifié après le paiement (il a un reçu).
+3. **Mail en panne** : le paiement et la facture sont gardés ; ce mail-là est perdu (noté dans le journal du serveur).
+4. **Message de Stripe en retard ou perdu** : avant d'annuler au bout de 30 minutes, rafals demande à Stripe si c'est payé. Ex. Paul paie 50 € pendant que le serveur est éteint 1 h → son rendez-vous est confirmé (avant : annulé). Stripe ne répond pas → nouvel essai 5 minutes après, pendant 24 h au plus.
+5. **Pas payé** : la page est fermée chez Stripe, on ne peut plus y payer après l'annulation.
+6. **Payé deux fois** (ancienne page, puis nouvelle) : le second paiement est rendu en entier, avec un mail. Ex. solde de 1 190 € payé deux fois → 1 190 € rendus.
+7. **Deux messages à la même seconde** : un seul est traité (avant : 4 mails de confirmation). Une ancienne page qui se ferme n'annule plus la nouvelle.
+8. **Carte seulement** sur la page de Stripe : un prélèvement bancaire arrive des jours après, la réservation serait déjà annulée.
+
+Sans clé de Stripe, le serveur ne lui demande plus rien.
+
+**Pas corrigé, à faire avec le vrai Stripe en mode test** (déjà prévu, § N8) : contestation du client auprès de sa banque ; versement refusé par la banque du prestataire (rafals affiche « versé » quand même) ; remboursement fait par le prestataire directement chez Stripe (rafals ne le sait pas, pas d'avoir).
+
+Base : `db/schema_v61.sql` (`paiement.stripe_page`, vide pour les paiements d'avant).

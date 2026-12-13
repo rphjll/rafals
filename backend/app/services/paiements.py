@@ -17,15 +17,17 @@ l'a payé après avoir vérifié le travail) ; si le prestataire annule un devis
 
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app import config, reglages
 from app.modeles.comptes import Compte
 from app.modeles.devis import DemandeDevis, Devis
+from app.modeles.factures import Facture
+from app.modeles.journal import JournalAction
 from app.modeles.metiers import Metier
 from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Prestataire
@@ -244,13 +246,14 @@ def commencer_devis(db: Session, devis: Devis, sorte: str, montant: int, client:
 
 def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestataire, libelle: str, retour: str,
                       maintenant: datetime) -> str:
-    """La page de paiement de Stripe, sur le compte du prestataire, avec la commission de rafals."""
+    """La page de paiement de Stripe, sur le compte du prestataire, avec la commission de rafals. Seulement la carte :
+    un prélèvement bancaire n'arrive que des jours après, quand la réservation est déjà annulée."""
     page = f"{config.ADRESSE_SITE}{retour}"
     # Stripe garde sa page ouverte au moins 30 minutes : une minute de plus que notre délai (un paiement arrivé
     # après l'annulation est remboursé en entier, voir marquer_paye). La clé change si la page est reprise.
     fin = int((maintenant + reglages.PAIEMENT_DELAI).timestamp()) + 60
     session = _stripe(lambda: stripe_api.appeler("POST", "/v1/checkout/sessions", {
-        "mode": "payment", "customer_email": client.email, "expires_at": fin,
+        "mode": "payment", "payment_method_types": ["card"], "customer_email": client.email, "expires_at": fin,
         "line_items": [{"quantity": 1, "price_data": {
             "currency": "eur", "unit_amount": paiement.montant_centimes, "product_data": {"name": libelle},
         }}],
@@ -261,6 +264,7 @@ def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestatai
         "metadata": {"paiement_id": paiement.id},
         "success_url": f"{page}fait", "cancel_url": f"{page}annule",
     }, compte=prestataire.stripe_compte, cle_unique=f"page-paiement-{paiement.id}-{int(maintenant.timestamp())}"))
+    paiement.stripe_page = session["id"]  # pour demander à Stripe s'il est payé avant d'annuler (_abandonner_ou_payer)
     return session["url"]
 
 
@@ -275,11 +279,42 @@ def _frais(prestataire: Prestataire, paiement_stripe: str) -> tuple[int, str | N
     return frais, commission_rafals if isinstance(commission_rafals, str) else (commission_rafals or {}).get("id")
 
 
+def _verrouiller(db: Session, paiement: Paiement) -> None:
+    """Un seul travail à la fois sur un paiement (deux messages de Stripe à la même seconde, ou un message pendant la
+    tâche de fond), puis relecture. D'abord le prestataire, comme partout : les deux travaux ne s'attendent jamais l'un l'autre."""
+    db.scalar(select(Prestataire.id).where(Prestataire.id == sujet(db, paiement).prestataire.id).with_for_update())
+    db.refresh(paiement, with_for_update=True)
+
+
+def _rendre_le_double(db: Session, paiement: Paiement, paiement_stripe: str, maintenant: datetime) -> None:
+    """Le client a payé deux fois la même chose (une ancienne page de Stripe, puis la nouvelle) : le second paiement est
+    rendu en entier ; le premier et sa facture ne changent pas. Ex. solde de 1 190 € payé deux fois → 1 190 € rendus."""
+    if db.scalar(select(JournalAction.id).where(
+            JournalAction.action == "rembourser_double_paiement", JournalAction.ligne_id == paiement.id,
+            JournalAction.apres["stripe_paiement"].astext == paiement_stripe)) is not None:
+        return  # message reçu de nouveau : déjà rendu
+    s = sujet(db, paiement)
+    stripe_api.appeler("POST", "/v1/refunds", {"payment_intent": paiement_stripe, "metadata": {"paiement_id": paiement.id}},
+                       compte=s.prestataire.stripe_compte, cle_unique=f"remboursement-double-{paiement_stripe}")
+    commission_rafals = _frais(s.prestataire, paiement_stripe)[1]
+    if commission_rafals:
+        stripe_api.appeler("POST", f"/v1/application_fees/{commission_rafals}/refunds", {},
+                           cle_unique=f"commission-rendue-double-{paiement_stripe}")
+    journal.noter(db, auteur_id=None, action="rembourser_double_paiement", table_cible="paiement", ligne_id=paiement.id,
+                  apres={"stripe_paiement": paiement_stripe, "rembourse_centimes": paiement.montant_centimes}, maintenant=maintenant)
+    _prevenir(db, s, objet="rafals : vous avez payé deux fois, vous êtes remboursé",
+              client=f"« {s.titre} », {s.quand}, a été payé deux fois. Le second paiement de {euros(paiement.montant_centimes)} "
+                     "vous est rendu en entier ; l'argent revient sur votre carte sous 5 à 10 jours.")
+
+
 def marquer_paye(db: Session, paiement: Paiement, paiement_stripe: str, maintenant: datetime) -> None:
     """Stripe confirme le paiement : la réservation (ou l'acceptation du devis, ou le solde) est enregistrée et les
     mails partent. Payé trop tard (réservation déjà annulée, devis plus acceptable) : remboursé en entier."""
-    if paiement.statut not in ("a_payer", "abandonne"):
-        return  # déjà traité (Stripe peut prévenir deux fois)
+    _verrouiller(db, paiement)
+    if paiement.statut not in ("a_payer", "abandonne"):  # déjà traité : Stripe peut prévenir deux fois
+        if paiement.stripe_paiement != paiement_stripe:
+            _rendre_le_double(db, paiement, paiement_stripe, maintenant)
+        return
     s = sujet(db, paiement)
     deja_abandonne = paiement.statut == "abandonne"
     paiement.statut, paiement.stripe_paiement, paiement.paye_le = "paye", paiement_stripe, maintenant
@@ -310,10 +345,28 @@ def marquer_paye(db: Session, paiement: Paiement, paiement_stripe: str, maintena
 
 
 def _facturer(db: Session, paiement: Paiement, maintenant: datetime) -> None:
-    """Après chaque paiement par carte, rafals crée la facture au nom du prestataire (RM-FACTURES)."""
+    """Après chaque paiement par carte, rafals crée la facture au nom du prestataire (RM-FACTURES). Si elle plante, le
+    paiement est gardé et la facture est refaite au passage suivant (`_factures_manquantes`)."""
     from app.services import factures  # (import ici : factures dépend des devis, qui dépendent de ce module)
 
-    factures.pour_paiement(db, paiement, maintenant)
+    try:
+        with db.begin_nested():
+            factures.pour_paiement(db, paiement, maintenant)
+    except Exception:
+        journal_serveur.exception("Paiement n° %s : facture pas créée, nouvel essai dans 5 minutes", paiement.id)
+
+
+def _factures_manquantes(db: Session, maintenant: datetime) -> None:
+    """Toutes les 5 minutes : un paiement par carte des 30 derniers jours sans facture, chez un prestataire qui avait déjà
+    son SIRET vérifié ce jour-là. (SIRET vérifié après : le client a un « Reçu de paiement », pas de facture.)"""
+    sans_facture = _avec_leur_sujet().join(
+        Prestataire, Prestataire.id == func.coalesce(RendezVous.prestataire_id, DemandeDevis.prestataire_id)).where(
+        Paiement.statut.in_(("paye", "verse")), Paiement.paye_le >= maintenant - timedelta(days=30),
+        Prestataire.siret_statut == "verifie",
+        or_(Prestataire.siret_verifie_le.is_(None), Prestataire.siret_verifie_le <= Paiement.paye_le),
+        ~exists().where(Facture.paiement_id == Paiement.id, Facture.sorte == "vente"))
+    for paiement in db.scalars(sans_facture.order_by(Paiement.id)).all():
+        _facturer(db, paiement, maintenant)
 
 
 def _abandonner(db: Session, paiement: Paiement, rdv: RendezVous | None, maintenant: datetime) -> None:
@@ -328,11 +381,37 @@ def _abandonner(db: Session, paiement: Paiement, rdv: RendezVous | None, mainten
                                 "le paiement n'a pas été terminé. Rien n'a été pris sur votre carte.")
 
 
+def _abandonner_ou_payer(db: Session, paiement: Paiement, rdv: RendezVous | None, maintenant: datetime) -> str:
+    """Avant d'annuler une réservation pas payée, rafals demande à Stripe : le client a peut-être payé sans que le
+    message soit arrivé (serveur éteint, réseau coupé). Payé → réservation confirmée, comme si le message était arrivé.
+    Pas payé → la page est fermée chez Stripe (on ne peut plus y payer), puis la réservation est annulée.
+    Stripe ne répond pas : on redemande 5 minutes après, pendant 24 h au plus."""
+    if paiement.stripe_page:
+        page, compte = f"/v1/checkout/sessions/{paiement.stripe_page}", sujet(db, paiement).prestataire.stripe_compte
+        try:
+            session = stripe_api.appeler("GET", page, compte=compte)
+            if session.get("payment_status") == "paid" and session.get("payment_intent"):
+                marquer_paye(db, paiement, session["payment_intent"], maintenant)
+                return "payes"
+            if session.get("status") == "open":
+                stripe_api.appeler("POST", f"{page}/expire", compte=compte)
+        except StripeIndisponible:
+            if maintenant < paiement.cree_le + timedelta(hours=24):
+                raise
+    _abandonner(db, paiement, rdv, maintenant)
+    return "abandonnes"
+
+
 # ---------- Messages de Stripe (webhook) ----------
 
 
 def recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> str:
     """Stripe prévient rafals : paiement terminé, page de paiement expirée, compte d'un prestataire vérifié."""
+    with mails.sans_bloquer():  # un mail en panne ne fait jamais perdre un paiement
+        return _recevoir(db, evenement, maintenant)
+
+
+def _recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> str:
     sorte, objet = evenement.get("type", ""), (evenement.get("data") or {}).get("object") or {}
     if sorte in ("checkout.session.completed", "checkout.session.expired"):
         if objet.get("mode") == "setup":  # le prestataire a enregistré sa carte pour ses commissions
@@ -345,7 +424,11 @@ def recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> st
         if sorte == "checkout.session.completed" and objet.get("payment_status") == "paid":
             marquer_paye(db, paiement, objet["payment_intent"], maintenant)
             return "payé"
-        if sorte == "checkout.session.expired" and paiement.statut == "a_payer":
+        # (une ancienne page qui se ferme ne touche pas à la nouvelle)
+        if sorte == "checkout.session.expired" and paiement.stripe_page in (None, objet.get("id")):
+            _verrouiller(db, paiement)
+            if paiement.statut != "a_payer":
+                return "ignoré"
             _abandonner(db, paiement, sujet(db, paiement).rdv, maintenant)
             return "abandonné"
     elif sorte == "account.updated":
@@ -459,8 +542,8 @@ def _regler(db: Session, paiement: Paiement, maintenant: datetime) -> str | None
     if paiement.statut == "a_payer":
         delai_fini = maintenant >= paiement.cree_le + reglages.PAIEMENT_DELAI
         if delai_fini or (s.rdv is not None and s.rdv.statut not in communs.ACTIFS):
-            _abandonner(db, paiement, s.rdv, maintenant)
-            return "abandonnes"
+            _verrouiller(db, paiement)
+            return _abandonner_ou_payer(db, paiement, s.rdv, maintenant) if paiement.statut == "a_payer" else None
         return None
     if s.rdv is None:
         return _regler_devis(db, paiement, s, maintenant)
@@ -486,10 +569,15 @@ def _regler(db: Session, paiement: Paiement, maintenant: datetime) -> str | None
 
 
 def traiter(db: Session, maintenant: datetime | None = None) -> dict[str, int]:
-    """Lancé toutes les 5 minutes. Ex. Paul a annulé → remboursé de 49,00 € ; rendez-vous de Léa fini depuis 48 h →
+    """Lancé toutes les 5 minutes (voir `_traiter`) ; un mail en panne n'arrête rien."""
+    with mails.sans_bloquer():
+        return _traiter(db, maintenant or datetime.now(UTC))
+
+
+def _traiter(db: Session, maintenant: datetime) -> dict[str, int]:
+    """Ex. Paul a annulé → remboursé de 49,00 € ; rendez-vous de Léa fini depuis 48 h →
     46,50 € versés ; page de paiement fermée depuis 30 minutes → réservation annulée."""
-    maintenant = maintenant or datetime.now(UTC)
-    compte = {"abandonnes": 0, "rembourses": 0, "verses": 0, "pannes_stripe": 0, "erreurs": 0}
+    compte = {"abandonnes": 0, "payes": 0, "rembourses": 0, "verses": 0, "pannes_stripe": 0, "erreurs": 0}
     try:
         with db.begin_nested():
             commission_directe.noter(db, maintenant)  # espèces, chèque, virement : commission due (lot 19.5)…
@@ -501,7 +589,8 @@ def traiter(db: Session, maintenant: datetime | None = None) -> dict[str, int]:
     arrhes_a_rendre = select(Paiement.id).join(Devis, Devis.id == Paiement.devis_id).where(
         Paiement.sorte == "arrhes", Paiement.statut == "verse", Devis.statut == "annule_prestataire")
     a_suivre = select(Paiement).where(or_(Paiement.statut.in_(EN_COURS), Paiement.id.in_(arrhes_a_rendre))).order_by(Paiement.id)
-    for paiement in db.scalars(a_suivre).all():
+    # Sans clé de Stripe (paiement par carte fermé) : rien à lui demander (ex. les faux paiements du compte de démonstration)
+    for paiement in db.scalars(a_suivre).all() if stripe_api.disponible() else []:
         try:
             with db.begin_nested():  # une panne sur un paiement n'annule pas ce qui est fait pour les autres
                 fait = _regler(db, paiement, maintenant)
@@ -515,4 +604,5 @@ def traiter(db: Session, maintenant: datetime | None = None) -> dict[str, int]:
             continue
         if fait:
             compte[fait] += 1
+    _factures_manquantes(db, maintenant)
     return compte

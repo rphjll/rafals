@@ -52,14 +52,14 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
 <div class="page">
   <div>
     <h1>Suivi de rafals<i>.</i></h1>
-    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 13/12/2026. 129 lots, du niveau 0 au niveau 20, et 41 tâches hors lot.</p>
+    <p class="doux">D'après <code>.doc/SUIVI-DEV.md</code>, au 13/12/2026. 129 lots, du niveau 0 au niveau 20, et 42 tâches hors lot.</p>
   </div>
-  <div class="barre" role="img" aria-label="64 faits, 84 à vérifier, 0 en cours, 22 à faire">
-    <span class="fait" style="width:37.64705882352941%"></span><span class="verifier" style="width:49.411764705882355%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:12.941176470588237%"></span>
+  <div class="barre" role="img" aria-label="65 faits, 84 à vérifier, 0 en cours, 22 à faire">
+    <span class="fait" style="width:38.01169590643275%"></span><span class="verifier" style="width:49.122807017543856%"></span><span class="cours" style="width:0%"></span><span class="faire" style="width:12.865497076023392%"></span>
   </div>
   <div class="filtres" role="group" aria-label="Montrer seulement un état">
-    <button type="button" data-f="tout" aria-pressed="true">Tout <b>170</b></button>
-    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>22</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>84</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>64</b></button>
+    <button type="button" data-f="tout" aria-pressed="true">Tout <b>171</b></button>
+    <button type="button" data-f="faire" aria-pressed="false"><span class="point faire"></span>À faire <b>22</b></button><button type="button" data-f="cours" aria-pressed="false"><span class="point cours"></span>En cours <b>0</b></button><button type="button" data-f="verifier" aria-pressed="false"><span class="point verifier"></span>À vérifier <b>84</b></button><button type="button" data-f="fait" aria-pressed="false"><span class="point fait"></span>Fait <b>65</b></button>
   </div>
   <p class="doux" id="vide" hidden>Aucun lot dans cet état.</p>
   <section><header><h2><span>Hors lot</span>Travail en cours</h2></header><div class="defile"><table><thead><tr><th>Lot</th><th>Titre</th><th>État</th></tr></thead><tbody><tr data-etat="fait">
@@ -72,8 +72,12 @@ code{font-size:.92em;background:var(--fond);border-radius:5px;padding:0 4px;over
   <td class="etat"><span class="badge fait">Fait</span></td>
 </tr><tr data-etat="verifier">
   <td class="lot">—</td>
-  <td><span class="titre">Agenda : pastille des rendez-vous sur téléphone</span><span class="type">Écrans</span><p>Demande du 13/12/2026 : « juste un petit 1 ou 2 ou 3 […] si on clic dessus ca nous montre ce ou ces rdv ». Fait le 13/12/2026 : rond avec le nombre ; le toucher montre les rendez-vous de ce jour dans l’onglet « Rendez-vous ».</p></td>
+  <td><span class="titre">Paiements par carte : simulation, 8 problèmes corrigés</span><span class="type">Serveur</span><p>Demande du 13/12/2026 : « simuler un payement par carte enfin meme plusieurs pour voir si il peut y avoir un probleme ». Fait le 13/12/2026, avec un faux Stripe : le client reçoit sa facture par mail, un paiement n’est plus perdu si un message, un mail ou une facture plante, un double paiement est rendu.</p></td>
   <td class="etat"><span class="badge verifier">À vérifier</span></td>
+</tr><tr data-etat="fait">
+  <td class="lot">—</td>
+  <td><span class="titre">Agenda : pastille des rendez-vous sur téléphone</span><span class="type">Écrans</span><p>Demande du 13/12/2026 : « juste un petit 1 ou 2 ou 3 […] si on clic dessus ca nous montre ce ou ces rdv ». Fait le 13/12/2026 : rond avec le nombre ; le toucher montre les rendez-vous de ce jour dans l’onglet « Rendez-vous ». Validé par Raphael le 13/12/2026.</p></td>
+  <td class="etat"><span class="badge fait">Fait</span></td>
 </tr><tr data-etat="fait">
   <td class="lot">—</td>
   <td><span class="titre">Mon activité, Mon entreprise et comptes : comme avant</span><span class="type">Écrans</span><p>Demande du 13/12/2026 : « tu me remete comme avant […] les meme regles qu’avant ». Fait le 13/12/2026 : avec un SIRET vérifié et le prémium, « Mon entreprise » et pas de Porte-monnaie ; sinon le Porte-monnaie et pas de « Mon entreprise ». Mon profil, Paramètres et l’en-tête comme avant l’audit. Validé par Raphael le 13/12/2026.</p></td>

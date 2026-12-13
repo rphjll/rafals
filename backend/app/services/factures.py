@@ -21,7 +21,7 @@ from app.modeles.paiements import Paiement
 from app.modeles.prestataires import Commune, Prestataire
 from app.modeles.rendez_vous import RendezVous
 from app.services import devis as service_devis
-from app.services import journal
+from app.services import journal, mails
 from app.services import rendez_vous_communs as communs
 from app.services.erreurs import ErreurRegle
 
@@ -127,7 +127,21 @@ def _creer(db: Session, prestataire: Prestataire, *, sorte: str, objet: str, lig
         from app.services import demarches  # demarches lit les factures : import ici pour ne pas tourner en rond
 
         demarches.prevenir_seuil_tva(db, prestataire, facture, maintenant)
+        if moyen == "carte" and client is not None:
+            _envoyer_au_client(facture, client, totaux(db, facture).ttc)
     return facture
+
+
+def _envoyer_au_client(facture: Facture, client: Compte, ttc: int) -> None:
+    """Payé par carte : le client reçoit sa facture par mail, avec le lien pour l'ouvrir (Raphael, 13/12/2026).
+    Ex. « Votre facture F-2026-0012 de Karim Benali : 50,00 €, payé par carte. »"""
+    from app.services import paiements  # (import ici : paiements appelle ce module)
+
+    with mails.sans_bloquer():
+        mails.envoyer_mail(
+            client.email, f"rafals : votre facture {numero(facture)}",
+            f"Votre facture {numero(facture)} de {facture.vendeur_nom} est prête : {facture.objet}, {paiements.euros(ttc)}, "
+            f"payé par carte. Pour l'ouvrir ou la télécharger (PDF) : {config.ADRESSE_SITE}/devis?onglet=factures")
 
 
 # ---------- Ventes ----------

@@ -1,10 +1,17 @@
 """Envoi des mails. Sur le PC, ils arrivent dans Mailpit (http://localhost:8025) ; en ligne, ils partiront par Brevo
 (.doc/technique/HEBERGEMENT.md § « Envoi des mails en ligne »)."""
 
+import logging
 import smtplib
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from email.message import EmailMessage
 
 from app import config
+
+journal_serveur = logging.getLogger("rafals")
+_panne_toleree: ContextVar[bool] = ContextVar("panne_toleree", default=False)
 
 DOMAINES_DE_TEST = ("example.com", "example.org", "example.net")
 
@@ -15,9 +22,29 @@ def est_adresse_de_test(adresse: str) -> bool:
     return any(domaine == d or domaine.endswith("." + d) for d in DOMAINES_DE_TEST)
 
 
+@contextmanager
+def sans_bloquer() -> Iterator[None]:
+    """Pendant ce travail, un mail qui ne part pas est noté dans le journal du serveur et n'arrête rien. Pour l'argent :
+    ex. Paul a payé 50 €, le service de mails est en panne → son paiement et sa facture sont gardés quand même."""
+    avant = _panne_toleree.set(True)
+    try:
+        yield
+    finally:
+        _panne_toleree.reset(avant)
+
+
 def envoyer_mail(destinataire: str, sujet: str, texte: str) -> None:
     if destinataire.startswith("compte-ferme-"):  # adresse inventée à la fermeture d'un compte : rien à envoyer
         return
+    try:
+        _envoyer(destinataire, sujet, texte)
+    except (OSError, smtplib.SMTPException):
+        if not _panne_toleree.get():
+            raise
+        journal_serveur.exception("Mail non envoyé : %s", sujet)
+
+
+def _envoyer(destinataire: str, sujet: str, texte: str) -> None:
     message = EmailMessage()
     message["From"] = config.MAIL_EXPEDITEUR
     message["To"] = destinataire

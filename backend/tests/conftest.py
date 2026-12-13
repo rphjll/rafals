@@ -333,6 +333,9 @@ class FauxStripe:
         if chemin == "/v1/customers":
             return {"id": self._id("cus")}
         if morceaux[:3] == ["v1", "checkout", "sessions"] and methode == "GET":
+            return self.sessions.get(morceaux[3], {"id": morceaux[3], "status": "expired"})  # (d'un test d'avant)
+        if morceaux[:3] == ["v1", "checkout", "sessions"] and morceaux[-1] == "expire":
+            self.sessions[morceaux[3]]["status"] = "expired"
             return self.sessions[morceaux[3]]
         if chemin == "/v1/payment_intents" and methode == "POST":  # commission prise sur la carte du prestataire
             from app.services.stripe_api import StripeRefus
@@ -345,7 +348,7 @@ class FauxStripe:
             return {"data": [p for p in self.prelevements if p["customer"] == donnees["customer"]]}
         if chemin == "/v1/checkout/sessions":
             identifiant = self._id("cs")
-            self.sessions[identifiant] = {"id": identifiant, "compte": compte, **donnees}
+            self.sessions[identifiant] = {"id": identifiant, "compte": compte, "status": "open", "payment_status": "unpaid", **donnees}
             return {"id": identifiant, "url": f"https://checkout.stripe.com/c/pay/{identifiant}"}
         if morceaux[:2] == ["v1", "payment_intents"]:
             pi = self.intents.get(morceaux[2], {"id": morceaux[2], "frais": 0, "commission": 0})  # (d'un test d'avant)
@@ -353,8 +356,10 @@ class FauxStripe:
                 "fee_details": [{"type": "stripe_fee", "amount": pi["frais"]},
                                 {"type": "application_fee", "amount": pi["commission"]}]}}}
         if chemin == "/v1/refunds":
-            self.soldes[compte or ""]["available"] -= int(donnees["amount"])
-            return {"id": self._id("re"), "amount": donnees["amount"]}
+            # Sans montant précisé : tout le paiement, comme le vrai Stripe
+            montant = int(donnees.get("amount") or self.intents[donnees["payment_intent"]]["montant"])
+            self.soldes[compte or ""]["available"] -= montant
+            return {"id": self._id("re"), "amount": montant}
         if morceaux[:2] == ["v1", "application_fees"]:
             pi = self.intents.get(morceaux[2].removeprefix("fee_"), {"compte": "", "commission": 0})
             self.soldes[pi["compte"]]["available"] += pi["commission"]
@@ -380,6 +385,7 @@ class FauxStripe:
         self.intents[pi] = {"id": pi, "compte": session["compte"], "montant": montant, "commission": commission,
                             "frais": self.frais(montant)}
         self.soldes[session["compte"]]["pending" if en_attente else "available"] += montant - commission - self.frais(montant)
+        session.update(status="complete", payment_status="paid", payment_intent=pi)
         return self.evenement("checkout.session.completed", {
             "id": session["id"], "payment_status": "paid", "payment_intent": pi, "metadata": session["metadata"]})
 
