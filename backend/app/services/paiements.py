@@ -41,7 +41,7 @@ journal_serveur = logging.getLogger("rafals")
 
 EN_COURS = ("a_payer", "paye")  # paiements que la tâche de fond suit encore
 CACHES_AU_PRESTATAIRE = ("a_payer", "abandonne")  # réservation pas encore payée (ou jamais) : le prestataire ne la voit pas
-PAGE_PROFIL = "/profil"
+PAGE_PROFIL = "/profil?onglet=activite"  # la ligne « Paiement par carte »
 PAGE_RENDEZ_VOUS = "/rendez-vous"
 PAGE_DEVIS = "/devis"
 
@@ -150,13 +150,15 @@ def _stripe(appel: Any) -> Any:
 # ---------- Le prestataire active le paiement par carte ----------
 
 
-def activer(db: Session, prestataire: Prestataire, compte: Compte, mandat: bool, maintenant: datetime) -> str:
-    """Crée son compte Stripe (la première fois) et renvoie l'adresse de la page de Stripe où il donne son identité et
-    son RIB, et son accord pour que rafals fasse ses factures (mandat de facturation). Depuis le 25/11/2026 (demande de
+def relier(db: Session, prestataire: Prestataire, compte: Compte, mandat: bool, maintenant: datetime) -> None:
+    """Crée son compte Stripe, relié à rafals dès cette seconde (la première fois seulement), et garde son accord pour que
+    rafals fasse ses factures (mandat de facturation). Il a déjà un compte Stripe ? Rien de plus à faire : sur la page de
+    Stripe il se connecte avec, et Stripe peut reprendre son identité et son RIB (RM-PAIEMENTS N17). Depuis le 25/11/2026 (demande de
     Raphael), le SIRET n'est plus demandé : un particulier peut aussi relier son compte Stripe ; il n'a pas de facture
     de vente tant qu'il n'a pas de SIRET vérifié, et rafals prend ses 5 % comme pour tout le monde (choix « A »)."""
     if not stripe_api.disponible():
         raise ErreurRegle("Le paiement par carte n'est pas encore ouvert sur rafals.")
+    db.refresh(prestataire, with_for_update=True)  # deux clics à la fois : un seul compte créé
     if prestataire.mandat_facturation_le is None:
         if not mandat:
             raise ErreurRegle("Cochez la case : vous acceptez que rafals fasse vos factures à votre place.")
@@ -164,6 +166,9 @@ def activer(db: Session, prestataire: Prestataire, compte: Compte, mandat: bool,
         journal.noter(db, auteur_id=compte.id, action="accepter_mandat_facturation", table_cible="prestataire",
                       ligne_id=prestataire.id, apres={"mandat_facturation_le": maintenant.isoformat()}, maintenant=maintenant)
     if prestataire.stripe_compte is None:
+        # Même demande refaite après une panne : Stripe renvoie le même compte. Après une liaison coupée : un nouveau.
+        deja = db.scalar(select(func.count()).select_from(JournalAction).where(
+            JournalAction.action == "creer_compte_stripe", JournalAction.ligne_id == prestataire.id))
         cree = _stripe(lambda: stripe_api.appeler("POST", "/v1/accounts", {
             "country": "FR", "email": compte.email,
             # « Stripe gère la tarification » : le prestataire paie les frais de Stripe, Stripe vérifie son identité
@@ -173,11 +178,16 @@ def activer(db: Session, prestataire: Prestataire, compte: Compte, mandat: bool,
             # rafals décide quand l'argent part vers la banque du prestataire (48 h après le rendez-vous)
             "settings": {"payouts": {"schedule": {"interval": "manual"}}},
             "metadata": {"prestataire_id": prestataire.id},
-        }, cle_unique=f"compte-prestataire-{prestataire.id}"))
+        }, cle_unique=f"compte-prestataire-{prestataire.id}-{deja}"))
         prestataire.stripe_compte = cree["id"]
         journal.noter(db, auteur_id=compte.id, action="creer_compte_stripe", table_cible="prestataire", ligne_id=prestataire.id,
                       apres={"stripe_compte": cree["id"]}, maintenant=maintenant)
-    retour = f"{config.ADRESSE_SITE}{PAGE_PROFIL}?stripe="
+
+
+def page_de_stripe(prestataire: Prestataire) -> str:
+    """L'adresse de la page de Stripe où il donne son identité et son RIB. Elle ne sert qu'une fois et expire vite :
+    « recommencer » → l'écran en redemande une tout seul."""
+    retour = f"{config.ADRESSE_SITE}{PAGE_PROFIL}&stripe="
     lien = _stripe(lambda: stripe_api.appeler("POST", "/v1/account_links", {
         "account": prestataire.stripe_compte, "type": "account_onboarding",
         "refresh_url": f"{retour}recommencer", "return_url": f"{retour}retour",
@@ -185,16 +195,57 @@ def activer(db: Session, prestataire: Prestataire, compte: Compte, mandat: bool,
     return lien["url"]
 
 
-def actualiser(db: Session, prestataire: Prestataire) -> Prestataire:
-    """Demande à Stripe si le prestataire peut être payé (identité vérifiée, RIB donné). Stripe le dit aussi tout seul
+def etape(infos: dict[str, Any]) -> str:
+    """Où en est un compte chez Stripe. Ex. Karim a fermé la page avant son RIB → « a_finir » ; tout est donné, Stripe
+    vérifie → « verification » ; sa pièce d'identité est floue → « piece_demandee »."""
+    if infos.get("charges_enabled") and infos.get("payouts_enabled"):
+        return "pret"
+    demandes = infos.get("requirements") or {}
+    if str(demandes.get("disabled_reason") or "").startswith("rejected"):
+        return "refuse"
+    if not infos.get("details_submitted"):
+        return "a_finir"
+    return "piece_demandee" if demandes.get("currently_due") or demandes.get("past_due") else "verification"
+
+
+def actualiser(prestataire: Prestataire) -> str:
+    """Renvoie son étape. Demande à Stripe si le prestataire peut être payé (identité vérifiée, RIB donné). Stripe le dit aussi tout seul
     (message « account.updated ») ; ceci sert quand il revient de la page de Stripe."""
-    if prestataire.stripe_compte and stripe_api.disponible():
+    if prestataire.stripe_compte is None:
+        return "a_activer"
+    if stripe_api.disponible():
         try:
             infos = stripe_api.appeler("GET", f"/v1/accounts/{prestataire.stripe_compte}")
-            prestataire.stripe_pret = bool(infos.get("charges_enabled") and infos.get("payouts_enabled"))
+            ou_il_en_est = etape(infos)
+            prestataire.stripe_pret = ou_il_en_est == "pret"
+            return ou_il_en_est
         except StripeIndisponible as erreur:
             journal_serveur.warning("Stripe : %s", erreur)
-    return prestataire
+    return "pret" if prestataire.stripe_pret else "verification"
+
+
+def _delier(db: Session, stripe_compte: str, maintenant: datetime) -> bool:
+    """Le prestataire a coupé la liaison chez Stripe, ou fermé son compte : plus de carte pour lui, il est prévenu et peut
+    en relier un autre. Ses anciens paiements gardent leur compte (`paiement.stripe_compte`)."""
+    agences = list(db.scalars(select(Prestataire).where(Prestataire.stripe_compte == stripe_compte)))
+    for prestataire in agences:
+        prestataire.stripe_compte, prestataire.stripe_pret = None, False
+        journal.noter(db, auteur_id=None, action="delier_compte_stripe", table_cible="prestataire", ligne_id=prestataire.id,
+                      avant={"stripe_compte": stripe_compte}, apres={"stripe_compte": None}, maintenant=maintenant)
+        mails.envoyer_mail(
+            db.get_one(Compte, prestataire.compte_id).email, "rafals : votre compte Stripe n'est plus relié",
+            f"Le compte Stripe de {prestataire.nom_affiche} n'est plus relié à rafals : vos clients ne peuvent plus vous payer "
+            f"par carte. Pour en relier un : {config.ADRESSE_SITE}{PAGE_PROFIL}, ligne « Paiement par carte ».")
+    return bool(agences)
+
+
+def _compte_de(paiement: Paiement, prestataire: Prestataire) -> str:
+    """Le compte Stripe qui a reçu ce paiement. Sans lui, on n'appelle jamais Stripe : la demande partirait sur le compte
+    de rafals."""
+    compte = paiement.stripe_compte or prestataire.stripe_compte
+    if not compte:
+        raise StripeIndisponible(f"paiement n° {paiement.id} : le compte Stripe du prestataire n'est plus relié")
+    return compte
 
 
 # ---------- Le client paie ----------
@@ -264,14 +315,15 @@ def _page_de_paiement(paiement: Paiement, client: Compte, prestataire: Prestatai
         "metadata": {"paiement_id": paiement.id},
         "success_url": f"{page}fait", "cancel_url": f"{page}annule",
     }, compte=prestataire.stripe_compte, cle_unique=f"page-paiement-{paiement.id}-{int(maintenant.timestamp())}"))
+    paiement.stripe_compte = prestataire.stripe_compte
     paiement.stripe_page = session["id"]  # pour demander à Stripe s'il est payé avant d'annuler (_abandonner_ou_payer)
     return session["url"]
 
 
-def _frais(prestataire: Prestataire, paiement_stripe: str) -> tuple[int, str | None]:
+def _frais(compte: str, paiement_stripe: str) -> tuple[int, str | None]:
     """Les frais pris par Stripe sur ce paiement (ex. 100 = 1,00 €), et le numéro de la commission de rafals."""
     infos = stripe_api.appeler("GET", f"/v1/payment_intents/{paiement_stripe}",
-                               {"expand": ["latest_charge.balance_transaction"]}, compte=prestataire.stripe_compte)
+                               {"expand": ["latest_charge.balance_transaction"]}, compte=compte)
     charge = infos.get("latest_charge") or {}
     details = (charge.get("balance_transaction") or {}).get("fee_details") or []
     frais = sum(d["amount"] for d in details if d.get("type") == "stripe_fee")
@@ -295,8 +347,8 @@ def _rendre_le_double(db: Session, paiement: Paiement, paiement_stripe: str, mai
         return  # message reçu de nouveau : déjà rendu
     s = sujet(db, paiement)
     stripe_api.appeler("POST", "/v1/refunds", {"payment_intent": paiement_stripe, "metadata": {"paiement_id": paiement.id}},
-                       compte=s.prestataire.stripe_compte, cle_unique=f"remboursement-double-{paiement_stripe}")
-    commission_rafals = _frais(s.prestataire, paiement_stripe)[1]
+                       compte=_compte_de(paiement, s.prestataire), cle_unique=f"remboursement-double-{paiement_stripe}")
+    commission_rafals = _frais(_compte_de(paiement, s.prestataire), paiement_stripe)[1]
     if commission_rafals:
         stripe_api.appeler("POST", f"/v1/application_fees/{commission_rafals}/refunds", {},
                            cle_unique=f"commission-rendue-double-{paiement_stripe}")
@@ -319,7 +371,7 @@ def marquer_paye(db: Session, paiement: Paiement, paiement_stripe: str, maintena
     deja_abandonne = paiement.statut == "abandonne"
     paiement.statut, paiement.stripe_paiement, paiement.paye_le = "paye", paiement_stripe, maintenant
     try:
-        paiement.frais_stripe_centimes = _frais(s.prestataire, paiement_stripe)[0]
+        paiement.frais_stripe_centimes = _frais(_compte_de(paiement, s.prestataire), paiement_stripe)[0]
     except StripeIndisponible as erreur:  # connus plus tard (au remboursement ou au versement)
         journal_serveur.warning("Stripe : %s", erreur)
     journal.noter(db, auteur_id=s.client_id, action=f"payer_{paiement.sorte}", table_cible="paiement", ligne_id=paiement.id,
@@ -387,8 +439,9 @@ def _abandonner_ou_payer(db: Session, paiement: Paiement, rdv: RendezVous | None
     Pas payé → la page est fermée chez Stripe (on ne peut plus y payer), puis la réservation est annulée.
     Stripe ne répond pas : on redemande 5 minutes après, pendant 24 h au plus."""
     if paiement.stripe_page:
-        page, compte = f"/v1/checkout/sessions/{paiement.stripe_page}", sujet(db, paiement).prestataire.stripe_compte
+        page = f"/v1/checkout/sessions/{paiement.stripe_page}"
         try:
+            compte = _compte_de(paiement, sujet(db, paiement).prestataire)
             session = stripe_api.appeler("GET", page, compte=compte)
             if session.get("payment_status") == "paid" and session.get("payment_intent"):
                 marquer_paye(db, paiement, session["payment_intent"], maintenant)
@@ -435,9 +488,12 @@ def _recevoir(db: Session, evenement: dict[str, Any], maintenant: datetime) -> s
         # Un compte Stripe peut être commun à plusieurs agences (lot 19.18) : toutes sont mises à jour
         agences = list(db.scalars(select(Prestataire).where(Prestataire.stripe_compte == objet.get("id"))))
         for prestataire in agences:
-            prestataire.stripe_pret = bool(objet.get("charges_enabled") and objet.get("payouts_enabled"))
+            prestataire.stripe_pret = etape(objet) == "pret"
         if agences:
             return "compte à jour"
+    elif sorte == "account.application.deauthorized":  # (« account » : le compte du prestataire, à côté du message)
+        if _delier(db, str(evenement.get("account") or ""), maintenant):
+            return "compte délié"
     return "ignoré"
 
 
@@ -452,9 +508,9 @@ def _rembourser(db: Session, paiement: Paiement, s: Sujet, montant: int, raison:
     pi = paiement.stripe_paiement or ""
     rembourse = stripe_api.appeler("POST", "/v1/refunds", {"payment_intent": pi, "amount": montant,
                                                           "metadata": {"paiement_id": paiement.id}},
-                                   compte=s.prestataire.stripe_compte, cle_unique=f"remboursement-{paiement.id}")
+                                   compte=_compte_de(paiement, s.prestataire), cle_unique=f"remboursement-{paiement.id}")
     if pour_rafals(paiement):  # tout est rendu : la part des paiements en direct redevient due
-        commission_rafals = _frais(s.prestataire, pi)[1]
+        commission_rafals = _frais(_compte_de(paiement, s.prestataire), pi)[1]
         if commission_rafals:
             stripe_api.appeler("POST", f"/v1/application_fees/{commission_rafals}/refunds", {},
                                cle_unique=f"commission-rendue-{paiement.id}")
@@ -475,12 +531,14 @@ def _verser(db: Session, paiement: Paiement, s: Sujet, maintenant: datetime) -> 
     est en dessous de ce qu'il devrait contenir), ils sont retirés de ce versement.
     False : l'argent n'est pas encore disponible chez Stripe (quelques jours après le paiement) → on réessaiera."""
     prestataire = s.prestataire
+    compte = _compte_de(paiement, prestataire)
     if paiement.frais_stripe_centimes is None:
-        paiement.frais_stripe_centimes = _frais(prestataire, paiement.stripe_paiement or "")[0]
-    solde = stripe_api.appeler("GET", "/v1/balance", compte=prestataire.stripe_compte)
+        paiement.frais_stripe_centimes = _frais(compte, paiement.stripe_paiement or "")[0]
+    solde = stripe_api.appeler("GET", "/v1/balance", compte=compte)
     disponible = sum(x["amount"] for x in solde.get("available", []) if x.get("currency") == "eur")
     en_route = sum(x["amount"] for x in solde.get("pending", []) if x.get("currency") == "eur")
-    bloques = du_prestataire(db, prestataire.id, ("paye",))
+    bloques = [p for p in du_prestataire(db, prestataire.id, ("paye",))
+               if (p.stripe_compte or prestataire.stripe_compte) == compte]
     manque = max(0, sum(net(p) for p in bloques) - disponible - en_route)
     montant = net(paiement) - manque
     if 0 < montant and disponible < montant:
@@ -488,7 +546,7 @@ def _verser(db: Session, paiement: Paiement, s: Sujet, maintenant: datetime) -> 
     if montant > 0:
         versement = stripe_api.appeler("POST", "/v1/payouts", {"amount": montant, "currency": "eur",
                                                               "metadata": {"paiement_id": paiement.id}},
-                                       compte=prestataire.stripe_compte, cle_unique=f"versement-{paiement.id}")
+                                       compte=compte, cle_unique=f"versement-{paiement.id}")
         paiement.stripe_versement = versement.get("id")
     paiement.statut, paiement.verse_le = "verse", maintenant
     journal.noter(db, auteur_id=None, action="verser_paiement", table_cible="paiement", ligne_id=paiement.id,
@@ -562,7 +620,7 @@ def _regler(db: Session, paiement: Paiement, maintenant: datetime) -> str | None
     if sorte == "verser":
         return "verses" if _verser(db, paiement, s, maintenant) else None
     if paiement.frais_stripe_centimes is None:
-        paiement.frais_stripe_centimes = _frais(s.prestataire, paiement.stripe_paiement or "")[0]
+        paiement.frais_stripe_centimes = _frais(_compte_de(paiement, s.prestataire), paiement.stripe_paiement or "")[0]
     montant = paiement.montant_centimes - (paiement.frais_stripe_centimes if sorte == "moins_frais" else 0)
     _rembourser(db, paiement, s, montant, raison, maintenant)
     return "rembourses"

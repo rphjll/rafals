@@ -1,4 +1,4 @@
-"""Miroir exact des tables paiement (db/schema_v12.sql, v13, v59, v61), commission_directe (v59), carte_commission et prelevement_commission (v60). Aucun calcul ici."""
+"""Miroir exact des tables paiement (db/schema_v12.sql, v13, v59, v61, v62), commission_directe (v59), carte_commission et prelevement_commission (v60). Aucun calcul ici."""
 
 from datetime import datetime
 
@@ -29,6 +29,7 @@ class Paiement(Base):
     rembourse_centimes: Mapped[int | None] = mapped_column(Integer)
     stripe_remboursement: Mapped[str | None] = mapped_column(Text)
     stripe_page: Mapped[str | None] = mapped_column(Text)  # schema_v61
+    stripe_compte: Mapped[str | None] = mapped_column(Text)  # schema_v62
 
 
 class CommissionDirecte(Base):

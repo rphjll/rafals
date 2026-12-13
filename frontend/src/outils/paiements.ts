@@ -45,6 +45,8 @@ export interface EtatCarte {
   siret_verifie: boolean
   mandat_facturation_le: string | null
   compte_cree: boolean
+  /** Où en est son compte chez Stripe (RM-PAIEMENTS N17) */
+  etape: 'a_activer' | 'a_finir' | 'verification' | 'piece_demandee' | 'refuse' | 'pret'
   pret: boolean
 }
 

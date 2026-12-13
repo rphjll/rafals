@@ -28,6 +28,7 @@ class EtatCarte(BaseModel):
     siret_verifie: bool
     mandat_facturation_le: datetime | None
     compte_cree: bool  # il a commencé chez Stripe
+    etape: str  # a_activer · a_finir · verification · piece_demandee · refuse · pret
     pret: bool  # Stripe a vérifié son identité et son RIB : ses propositions peuvent accepter la carte
 
 
@@ -94,10 +95,10 @@ def visible(db: Base, paiement: Paiement, *, prestataire: bool) -> PaiementVisib
     return vu
 
 
-def _etat(prestataire: Prestataire) -> EtatCarte:
+def _etat(prestataire: Prestataire, etape: str) -> EtatCarte:
     return EtatCarte(ouvert=stripe_api.disponible(), siret_verifie=prestataire.siret_statut == "verifie",
                      mandat_facturation_le=prestataire.mandat_facturation_le, compte_cree=prestataire.stripe_compte is not None,
-                     pret=prestataire.stripe_pret)
+                     etape=etape, pret=prestataire.stripe_pret)
 
 
 # ---------- Le prestataire active la carte ----------
@@ -106,17 +107,20 @@ def _etat(prestataire: Prestataire) -> EtatCarte:
 @routeur.get("/moi/prestataire/paiement-carte")
 def etat_carte(db: Base, compte: CompteConnecte) -> EtatCarte:
     """Relu chez Stripe à chaque fois (ex. au retour de la page de Stripe)."""
-    prestataire = service.actualiser(db, mon_profil_ou_404(db, compte))
+    prestataire = mon_profil_ou_404(db, compte)
+    etape = service.actualiser(prestataire)
     db.commit()
-    return _etat(prestataire)
+    return _etat(prestataire, etape)
 
 
 @routeur.post("/moi/prestataire/paiement-carte")
 def activer_carte(donnees: Activation, db: Base, compte: CompteConnecte) -> AdresseStripe:
-    """Renvoie l'adresse de la page de Stripe où le prestataire donne son identité et son RIB."""
-    adresse = service.activer(db, mon_profil_ou_404(db, compte), compte, donnees.mandat, maintenant())
-    db.commit()
-    return AdresseStripe(adresse=adresse)
+    """Crée son compte Stripe, déjà relié à rafals, puis renvoie l'adresse de la page de Stripe où il donne son identité et
+    son RIB."""
+    prestataire = mon_profil_ou_404(db, compte)
+    service.relier(db, prestataire, compte, donnees.mandat, maintenant())
+    db.commit()  # relié pour de bon, même si la page de Stripe ne s'ouvre pas ou s'il la ferme
+    return AdresseStripe(adresse=service.page_de_stripe(prestataire))
 
 
 # ---------- Mes paiements ----------

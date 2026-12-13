@@ -323,7 +323,8 @@ class FauxStripe:
         morceaux = chemin.strip("/").split("/")
         if chemin == "/v1/accounts" and methode == "POST":
             identifiant = self._id("acct")
-            self.comptes[identifiant] = {"id": identifiant, "charges_enabled": False, "payouts_enabled": False, **donnees}
+            self.comptes[identifiant] = {"id": identifiant, "charges_enabled": False, "payouts_enabled": False,
+                                         "details_submitted": False, **donnees}
             self.soldes[identifiant] = {"available": 0, "pending": 0}
             return self.comptes[identifiant]
         if chemin == "/v1/account_links":
@@ -397,8 +398,12 @@ class FauxStripe:
 
     def compte_verifie(self, compte: str) -> dict:
         """Stripe a vérifié l'identité et le RIB du prestataire."""
-        self.comptes[compte].update(charges_enabled=True, payouts_enabled=True)
+        self.comptes[compte].update(charges_enabled=True, payouts_enabled=True, details_submitted=True)
         return self.evenement("account.updated", self.comptes[compte])
+
+    def delier(self, compte: str) -> dict:
+        """Le prestataire coupe la liaison avec rafals, ou ferme son compte Stripe."""
+        return self.evenement("account.application.deauthorized", {"id": "ca_zztest", "object": "application"}) | {"account": compte}
 
     @staticmethod
     def evenement(sorte: str, objet: dict) -> dict:

@@ -534,6 +534,21 @@ Met en œuvre N14.2 (« Tout en fin de mois ») et N14.3, avec le taux de N15 (0
 - Ex. 1 : Karim se relie à la sortie, reçoit 100 € par carte en gratuit → rafals 0 €. Ex. 2 : il passe en prémium des mois après (5 %) → 100 € par carte, rafals 5 €, sans nouvelle page à remplir.
 - **À demander à Stripe** : le SIRET de rafals est-il obligatoire pour activer le compte ? (pas trouvé dans leur documentation)
 
+## N17. Relier le compte Stripe d'un prestataire — CONSTRUIT le 13/12/2026, 🔎 à vérifier par Raphael
+
+Demande de Raphael, mot pour mot : « dès qu'un prestataire […] veut mettre dans sa fiche qu'il paye par carte tu mets un déroulé […] quand il crée le compte, ça s'associe automatiquement ». Raphael n'a pas encore de compte Stripe : tout est prêt, rien n'est ouvert.
+
+- **Relié dès la création** : au clic sur [Activer le paiement par carte], rafals crée le compte Stripe du prestataire, déjà relié, et l'enregistre **avant** d'ouvrir la page de Stripe. S'il ferme la page, le compte n'est pas perdu : [Continuer chez Stripe].
+- **Une seule page pour les deux cas.** Pas de compte : il donne son identité et son RIB. Déjà un compte : il se connecte avec, et Stripe **propose** de reprendre ses informations ; un compte à part est ajouté pour rafals, l'ancien ne change pas (« networked onboarding », https://docs.stripe.com/connect/networked-onboarding).
+- **Pourquoi pas relier son ancien compte lui-même (« OAuth »)** : Stripe le déconseille aux nouvelles plateformes ; et les versements manuels de rafals (48 h) bloqueraient aussi l'argent de ses autres ventes.
+- **Étapes vues à l'écran** : à activer · à finir · vérification · document demandé · refusé par Stripe · activé.
+- **Page de Stripe expirée** (elle ne sert qu'une fois) : une nouvelle s'ouvre toute seule.
+- **Liaison coupée** chez Stripe, ou compte fermé (message `account.application.deauthorized`) : plus de carte, un mail au prestataire, il peut en relier un autre.
+- **Chaque paiement garde le compte qui l'a reçu** (`paiement.stripe_compte`, `schema_v62.sql`) : Ex. Léa change de compte le 10/01 ; Paul, qui a payé le 08/01, est remboursé par l'ancien compte. Si aucun compte n'est connu, rafals n'appelle pas Stripe (sinon l'argent partirait du compte de rafals).
+- **Pour ouvrir, le jour venu** : 1. compte Stripe de rafals, type « plateforme » ; 2. `STRIPE_CLE_SECRETE` et `STRIPE_SECRET_WEBHOOK` dans `.env` ; 3. adresse `/api/stripe/evenements` déclarée chez Stripe pour les « comptes connectés » avec `checkout.session.completed`, `checkout.session.expired`, `account.updated`, `account.application.deauthorized`, et pour le compte de rafals avec les deux `checkout.session.*` (carte des commissions). Les comptes créés en mode test ne passent pas en mode réel.
+- **À vérifier avec le vrai Stripe (lot 17.3)** : la reprise des informations d'un compte existant, et les versements manuels acceptés sur ces comptes.
+- Code : `services/paiements.py` (`relier`, `page_de_stripe`, `etape`, `_delier`, `_compte_de`), `CartePaiementCarte.vue`, tests `test_liaison_stripe.py` (14).
+
 ## Simulation du 13/12/2026 : paiements par carte (🔎 à vérifier par Raphael)
 
 Demande mot pour mot : « tu vas simuler un payement par carte enfin meme plusieurs pour voir si il peut y avoir un probleme par exemple une facture non automatique qui ne s'envoie pas ». Faux Stripe, base de test (`tests/test_paiements_simulation.py`, 12 tests).
