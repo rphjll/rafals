@@ -127,21 +127,23 @@ def _creer(db: Session, prestataire: Prestataire, *, sorte: str, objet: str, lig
         from app.services import demarches  # demarches lit les factures : import ici pour ne pas tourner en rond
 
         demarches.prevenir_seuil_tva(db, prestataire, facture, maintenant)
-        if moyen == "carte" and client is not None:
-            _envoyer_au_client(facture, client, totaux(db, facture).ttc)
+        if moyen is not None and client is not None:  # payée ; « À régler » (sans moyen) : le mail part au paiement
+            _envoyer_au_client(db, facture, client, moyen)
     return facture
 
 
-def _envoyer_au_client(facture: Facture, client: Compte, ttc: int) -> None:
-    """Payé par carte : le client reçoit sa facture par mail, avec le lien pour l'ouvrir (Raphael, 13/12/2026).
-    Ex. « Votre facture F-2026-0012 de Karim Benali : 50,00 €, payé par carte. »"""
+def _envoyer_au_client(db: Session, facture: Facture, client: Compte, moyen: str) -> None:
+    """Une fois payé (carte, espèces, chèque, virement), le client reçoit sa facture par mail, avec le lien pour l'ouvrir
+    (Raphael, 13/12/2026). Ex. « Votre facture F-2026-0012 de Léa Martin est prête : Coupe, 50,00 €, payé en espèces. »"""
     from app.services import paiements  # (import ici : paiements appelle ce module)
 
+    paye = f"payé {'en' if moyen == 'especes' else 'par'} {MOYENS[moyen]}"
     with mails.sans_bloquer():
         mails.envoyer_mail(
             client.email, f"rafals : votre facture {numero(facture)}",
-            f"Votre facture {numero(facture)} de {facture.vendeur_nom} est prête : {facture.objet}, {paiements.euros(ttc)}, "
-            f"payé par carte. Pour l'ouvrir ou la télécharger (PDF) : {config.ADRESSE_SITE}/devis?onglet=factures")
+            f"Votre facture {numero(facture)} de {facture.vendeur_nom} est prête : {facture.objet}, "
+            f"{paiements.euros(totaux(db, facture).ttc)}, {paye}. Pour l'ouvrir ou la télécharger (PDF) : "
+            f"{config.ADRESSE_SITE}/devis?onglet=factures")
 
 
 # ---------- Ventes ----------
@@ -289,6 +291,7 @@ def encaisser_rendez_vous(db: Session, prestataire: Prestataire, rdv: RendezVous
     from app.services import demarches  # (import ici : demarches lit les factures)
 
     demarches.prevenir_seuil_tva(db, prestataire, facture, maintenant)  # elle compte à partir de ce paiement
+    _envoyer_au_client(db, facture, db.get_one(Compte, rdv.client_id), moyen)
     return facture
 
 

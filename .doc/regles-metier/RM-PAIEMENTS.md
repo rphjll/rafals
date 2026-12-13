@@ -532,7 +532,7 @@ Demande mot pour mot : « tu vas simuler un payement par carte enfin meme plusie
 **Ce qui marchait déjà** : 8 clients, 8 prix de 10,00 € à 499,99 € → 8 factures qui se suivent, 5 % de commission, comptes justes au centime, tout versé ; solde d'un devis de 1 190 € ; même message de Stripe reçu deux fois de suite.
 
 **Règles ajoutées (8 problèmes corrigés)** :
-1. **La facture est envoyée au client par mail** (avant : créée, mais jamais annoncée). Lien vers « Factures ». Ex. « rafals : votre facture F-2026-0012 ».
+1. **La facture est envoyée au client par mail** (avant : créée, mais jamais annoncée). Lien vers « Factures ». Ex. « rafals : votre facture F-2026-0012 ». Depuis le choix de Raphael du 13/12/2026, aussi en espèces, chèque et virement, au clic [Payé…].
 2. **Facture qui plante** : le paiement est gardé, la facture est refaite toutes les 5 minutes (30 jours au plus). Jamais pour un prestataire dont le SIRET a été vérifié après le paiement (il a un reçu).
 3. **Mail en panne** : le paiement et la facture sont gardés ; ce mail-là est perdu (noté dans le journal du serveur).
 4. **Message de Stripe en retard ou perdu** : avant d'annuler au bout de 30 minutes, rafals demande à Stripe si c'est payé. Ex. Paul paie 50 € pendant que le serveur est éteint 1 h → son rendez-vous est confirmé (avant : annulé). Stripe ne répond pas → nouvel essai 5 minutes après, pendant 24 h au plus.

@@ -1,6 +1,6 @@
 # Factures — Règles métier (sujet 11)
 
-> **Ajouté le 13/12/2026** 🔎 à vérifier par Raphael : payé par carte → le client reçoit un mail « rafals : votre facture F-2026-0012 » avec le lien vers ses factures ; une facture qui plante est refaite toute seule (détail : `RM-PAIEMENTS.md` § « Simulation du 13/12/2026 »). En espèces, la facture est créée mais pas envoyée par mail.
+> **Ajouté le 13/12/2026** 🔎 à vérifier par Raphael : une fois le rendez-vous ou le devis payé, par carte, espèces, chèque ou virement → le client reçoit un mail « rafals : votre facture F-2026-0012 » avec le lien vers ses factures ; une facture qui plante est refaite toute seule (détail : `RM-PAIEMENTS.md` § « Simulation du 13/12/2026 »). En espèces, chèque ou virement (choix de Raphael : « A »), le mail part quand le prestataire clique [Payé…], une seule fois. Ex. Paul donne 50 € en espèces à Léa, elle clique [Payé…] → Paul reçoit « … 50,00 €, payé en espèces ». Pas de mail à la confirmation (facture « À régler »), ni si le prestataire n'a pas de SIRET vérifié (pas de facture).
 
 > ⚠️ **03/12/2026 : nouvelles décisions de Raphael** en fin de fichier (« Décisions de Raphael du 03/12/2026 »). Elles remplacent certaines règles ci-dessous, gardées comme historique et marquées « REMPLACÉ » là-bas. Documentation seulement : rien n'est construit.
 

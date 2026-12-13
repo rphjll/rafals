@@ -60,7 +60,7 @@ def test_un_remboursement_donne_un_avoir(qui_annule, rendu, paye, lea_carte, dup
     assert len(du_client(dupont)) == 2  # un seul avoir, même si la tâche repasse
 
 
-def test_paye_en_especes_une_facture_avec_un_siret(lea, dupont, base: Session) -> None:  # noqa: F811
+def test_paye_en_especes_une_facture_avec_un_siret(lea, dupont, base: Session, mails_envoyes) -> None:  # noqa: F811
     rdv = reserver(dupont, lea, a(MARDI, 10)).json()["id"]  # rendez-vous d'avant le SIRET : facture créée au [Payé…]
     passe(base, rdv)
     siret_verifie(base, lea)
@@ -72,6 +72,7 @@ def test_paye_en_especes_une_facture_avec_un_siret(lea, dupont, base: Session) -
     assert deux_fois.status_code == 400 and "déjà" in deux_fois.json()["detail"]
     facture = du_client(dupont)[0]
     assert (facture["ttc_centimes"], facture["moyen_paiement"]) == (5000, "especes")
+    assert len(factures_par_mail(mails_envoyes, dupont)) == 1
     assert "esp" in dupont.client.get(f"/api/factures/{facture['id']}/pdf").content.decode("cp1252", errors="replace")
 
 
@@ -99,6 +100,25 @@ def test_document_cree_des_la_confirmation_a_regler(lea, dupont, base: Session) 
     assert [f["id"] for f in du_client(dupont)] == [avant[0]["id"]] and "Réglé par espèces" in pdf_apres
 
 
+def factures_par_mail(mails_envoyes, compte) -> list[str]:
+    return [m["texte"] for m in mails_envoyes if m["a"] == compte.email and "votre facture F-" in m["sujet"]]
+
+
+@pytest.mark.parametrize(("moyen", "ecrit"), [("especes", "payé en espèces"), ("cheque", "payé par chèque"), ("virement", "payé par virement")])
+def test_paye_en_direct_le_client_recoit_sa_facture_par_mail(moyen, ecrit, lea, dupont, base: Session, mails_envoyes) -> None:  # noqa: F811
+    """Raphael, 13/12/2026 : le mail part au clic [Payé…], pas avant (la facture « À régler » n'est pas envoyée), une seule fois."""
+    rdv = _confirme(lea, dupont, base)
+    avant = factures_par_mail(mails_envoyes, dupont)
+    passe(base, rdv)
+    for _ in range(2):
+        lea.client.post(f"/api/moi/prestataire/rendez-vous/{rdv}/paye", json={"moyen": moyen})
+
+    recus = factures_par_mail(mails_envoyes, dupont)
+    assert avant == [] and len(recus) == 1
+    assert ecrit in recus[0] and "50,00" in recus[0] and "/devis?onglet=factures" in recus[0]
+    assert factures_par_mail(mails_envoyes, lea) == []
+
+
 @pytest.mark.parametrize("qui_annule", ["client", "prestataire"])
 def test_rendez_vous_annule_apres_le_document_un_avoir(qui_annule, lea, dupont, base: Session) -> None:  # noqa: F811
     rdv = _confirme(lea, dupont, base)
@@ -111,7 +131,7 @@ def test_rendez_vous_annule_apres_le_document_un_avoir(qui_annule, lea, dupont, 
     assert (avoir["sorte"], avoir["ttc_centimes"], avoir["avoir_de"]) == ("avoir", -5000, facture["numero"])
 
 
-def test_sans_siret_un_recu_de_paiement_seulement_une_fois_paye(lea, dupont, base: Session, fabrique_compte) -> None:  # noqa: F811
+def test_sans_siret_un_recu_de_paiement_seulement_une_fois_paye(lea, dupont, base: Session, fabrique_compte, mails_envoyes) -> None:  # noqa: F811
     """10/12/2026 : sans SIRET, pas de facture ; [Payé…] note le paiement, puis le « Reçu de paiement » (sans TVA)."""
     rdv = reserver(dupont, lea, a(MARDI, 10)).json()
     if rdv["statut"] == "en_attente":
@@ -125,7 +145,7 @@ def test_sans_siret_un_recu_de_paiement_seulement_une_fois_paye(lea, dupont, bas
 
     assert avant.status_code == 400 and "une fois le rendez-vous payé" in avant.json()["detail"]
     assert paye_.status_code == 200 and paye_.json()["facture_id"] is None and paye_.json()["paye_direct_moyen"] == "especes"
-    assert du_client(dupont) == [] and du_prestataire(lea) == []
+    assert du_client(dupont) == [] and du_prestataire(lea) == [] and factures_par_mail(mails_envoyes, dupont) == []
     assert recu.status_code == 200 and recu.content.startswith(b"%PDF") and lea.client.get(
         f"/api/rendez-vous/{rdv['id']}/recu").status_code == 200
     assert "REÇU DE PAIEMENT" in texte and "pas une facture" in texte and "espèces" in texte and "TVA" in texte
@@ -178,12 +198,13 @@ def test_devis_par_carte_facture_d_arrhes_puis_de_solde(accepte_carte, paul_cart
     assert lignes[:3] == ["Parpaings", "Main-d'œuvre", "Enduit"] and lignes[3].startswith("Arrhes déjà payées")
 
 
-def test_devis_paye_en_direct_une_facture_du_total(paul, dupont, envoye, base: Session) -> None:  # noqa: F811
+def test_devis_paye_en_direct_une_facture_du_total(paul, dupont, envoye, base: Session, mails_envoyes) -> None:  # noqa: F811
     dupont.client.post(f"/api/moi/devis/{envoye}/accepter", json={"mode_paiement": "direct"})
     paul.client.post(f"/api/moi/prestataire/devis/{envoye}/paye", json={"moyen": "cheque"})
 
     facture = du_client(dupont)[0]
     assert (facture["ttc_centimes"], facture["moyen_paiement"]) == (119000, "cheque") and "Devis D-" in facture["objet"]
+    assert len(factures_par_mail(mails_envoyes, dupont)) == 1
 
 
 # ---------- Commission de rafals ----------
