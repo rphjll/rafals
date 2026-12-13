@@ -85,7 +85,7 @@ Puis un bouton principal [Retour à l'accueil].
 - Titre de l'onglet et résumé pour Google : ceux de rafals (`RM-RECHERCHE.md`, « Référencement »).
 
 ## Souvent demandé près de chez vous (lot 18.6, 11/12/2026)
-Refait le 12/12/2026 (Raphael : « créé ca mais en plus simple car on ne comprend pas bien la »). 🔎 à vérifier par Raphael. Composant `components/recherche/SouventDemande.vue`. La section n'apparaît que si la ville est connue et qu'au moins un métier a 3 demandes.
+Refait le 12/12/2026 (Raphael : « créé ca mais en plus simple car on ne comprend pas bien la »). ✅ validé par Raphael le 13/12/2026. Composant `components/recherche/SouventDemande.vue`. La section n'apparaît que si la ville est connue et qu'au moins un métier a 3 demandes.
 - **Client ou visiteur** : titre « Souvent demandé près de chez vous », des boutons avec le nom du métier seul (« Électricien », « Promeneur de chiens »), sans chiffre. Un bouton ouvre « Trouver » sur ce métier et cette ville.
 - **Prestataire** : titre « Les métiers les plus demandés », phrase « Par les clients autour de Pessac, ces 2 derniers mois. », puis un classement de 3 lignes : le rang dans un rond, le métier, « 23 fois ». Son métier porte la pastille « Votre métier » et un rond vert ; s'il est 4e, 5e ou 6e, il s'ajoute sous les 3 premiers.
 - Les lignes du prestataire ne se touchent pas : avant, elles l'envoyaient vers ses concurrents dans « Trouver ». En bas : « Vous en faites un autre ? Ajouter un métier », qui ouvre « Modifier mon profil ».
