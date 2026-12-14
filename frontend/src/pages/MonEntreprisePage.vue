@@ -14,6 +14,7 @@ import OngletConcurrents from '../components/entreprise/OngletConcurrents.vue'
 import OngletDocuments from '../components/entreprise/OngletDocuments.vue'
 import OngletTableauDeBord from '../components/entreprise/OngletTableauDeBord.vue'
 import OngletTaches from '../components/entreprise/OngletTaches.vue'
+import EspaceBientot from '../components/prestataire/EspaceBientot.vue'
 import AppBouton from '../components/ui/AppBouton.vue'
 import AppCarte from '../components/ui/AppCarte.vue'
 import AppOnglets from '../components/ui/AppOnglets.vue'
@@ -70,9 +71,7 @@ function aller(cible: string) {
   >
     <AppBouton pleine-largeur @click="routeur.push(VERS_AJOUTER_SIRET)">Ajouter mon SIRET</AppBouton>
   </AppCarte>
-  <AppCarte v-else-if="manque === 'premium' && premiumFerme" titre="Mon entreprise" intro="Cet espace ouvre bientôt.">
-    <AppBouton pleine-largeur @click="routeur.push('/mon-activite')">Revenir à Mon activité</AppBouton>
-  </AppCarte>
+  <EspaceBientot v-else-if="manque === 'premium' && premiumFerme" titre="Mon entreprise" />
   <AppCarte
     v-else-if="manque === 'premium'"
     titre="Mon entreprise"

@@ -107,7 +107,7 @@ function ouvrirUrssaf() {
 </script>
 
 <template>
-  <GardePrestataire titre="Mes démarches">
+  <GardePrestataire titre="Mes démarches" premium>
     <EnteteActivite
       v-if="demarches?.societe"
       titre="Mes encaissements"

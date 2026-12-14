@@ -49,7 +49,7 @@ const depuis = computed(() => {
 </script>
 
 <template>
-  <GardePrestataire titre="Profil d'un client" large>
+  <GardePrestataire titre="Profil d'un client" large premium>
     <RouterLink to="/mes-clients" class="retour"><AppIcone nom="retour" />Mes clients</RouterLink>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
 

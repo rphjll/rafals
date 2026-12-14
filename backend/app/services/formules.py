@@ -22,6 +22,8 @@ PREMIUM = "premium"
 
 # Message montré quand un prestataire en gratuit essaie une fonction prémium.
 MESSAGE_PREMIUM = "Réservé à rafals prémium. Vous pouvez y passer dans « Paramètres › Ma formule »."
+# Le même, tant que le prémium est fermé (N19) : personne ne peut encore y passer.
+MESSAGE_FERME = "Cette fonction ouvre bientôt."
 # Message montré à un client qui demande une fonction prémium à un prestataire en gratuit.
 MESSAGE_PRESTATAIRE_GRATUIT = "Ce prestataire utilise rafals gratuit : cette fonction n'est pas proposée. Écrivez-lui pour vous mettre d'accord."
 
@@ -55,7 +57,7 @@ def a_le_premium_aujourdhui(prestataire: Prestataire | None) -> bool:
 def exiger_premium(prestataire: Prestataire, maintenant: datetime) -> None:
     """Pour une action du prestataire lui-même (faire un devis, activer la carte…)."""
     if not a_le_premium(prestataire, maintenant):
-        raise ErreurRegle(MESSAGE_PREMIUM, 403)
+        raise ErreurRegle(MESSAGE_PREMIUM if premium_ouvert() else MESSAGE_FERME, 403)
 
 
 def exiger_prestataire_premium(prestataire: Prestataire, maintenant: datetime) -> None:

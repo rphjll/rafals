@@ -162,10 +162,13 @@ def periode_a_declarer(periodicite: str, aujourd_hui: date) -> tuple[date, date,
 
 def envoyer_rappels(db: Session, maintenant: datetime) -> dict[str, int]:
     """Lancé toutes les heures : un e-mail 7 jours avant la date limite, un autre la veille, jamais deux fois le même.
+    Aucun tant que le prémium est fermé (RM-PAIEMENTS N19) ; le choix du prestataire est gardé pour l'ouverture.
     Ex. « Déclaration URSSAF d'octobre 2026 : 1 250,00 € à déclarer avant le 30/11/2026. »"""
-    from app.services import paiements  # (import ici : même raison que dans factures)
+    from app.services import formules, paiements  # (import ici : même raison que dans factures)
 
     compte = {"rappels": 0}
+    if not formules.premium_ouvert():
+        return compte
     aujourd_hui = maintenant.astimezone(PARIS).date()
     concernes = db.scalars(select(Prestataire).where(Prestataire.declaration_periodicite.is_not(None),
                                                      Prestataire.siret_statut == "verifie",
@@ -243,7 +246,11 @@ def _franchir_seuils(db: Session, prestataire: Prestataire, avant: int, apres: i
     notifications.prevenir(db, prestataire.compte_id, titre, texte, "/mon-activite", maintenant)
     compte = db.get_one(Compte, prestataire.compte_id)
     if compte.ferme_le is None:
-        mails.envoyer_mail(compte.email, sujet, f"{texte}\n\nLe détail est dans « Mon activité », sous « Encaissé en {annee} ».")
+        from app.services import formules  # (import ici : ces modules se chargent entre eux)
+
+        if formules.a_le_premium(prestataire, maintenant):  # la carte « Encaissé en 2026 » est prémium : cachée en gratuit
+            texte += f"\n\nLe détail est dans « Mon activité », sous « Encaissé en {annee} »."
+        mails.envoyer_mail(compte.email, sujet, texte)
 
 
 def prevenir_seuil_tva(db: Session, prestataire: Prestataire, facture: Facture, maintenant: datetime) -> None:

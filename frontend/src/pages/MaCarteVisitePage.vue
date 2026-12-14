@@ -105,7 +105,7 @@ function telecharger(forme: 'planche' | 'carte') {
 </script>
 
 <template>
-  <GardePrestataire titre="Ma carte de visite">
+  <GardePrestataire titre="Ma carte de visite" premium>
     <EnteteActivite titre="Ma carte de visite" texte="Le carré à scanner mène à votre page rafals, avec vos avis et vos photos." />
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>
 

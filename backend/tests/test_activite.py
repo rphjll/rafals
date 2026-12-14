@@ -183,6 +183,22 @@ def test_profil_d_un_client_avec_devis(paul, dupont, envoye) -> None:  # noqa: F
     assert avec_devis["les_devis"][0]["numero"].startswith("D-")
 
 
+def test_mail_tva_sans_renvoi_vers_une_carte_cachee(lea, base: Session, mails_envoyes, monkeypatch) -> None:  # noqa: F811
+    """La carte « Encaissé en 2026 » est prémium : le mail n'y renvoie que si le prestataire la voit (RM-PAIEMENTS N19)."""
+    from app import config
+    from app.services import demarches
+
+    prestataire = base.get(Prestataire, id_prestataire(lea))
+    seuil, moment = reglages.SEUIL_TVA_SERVICES_CENTIMES, datetime.now(PARIS)
+    for ouvert in (True, False):
+        monkeypatch.setattr(config, "PREMIUM_OUVERT", ouvert)
+        demarches._franchir_seuils(base, prestataire, 0, seuil - 100, 2026, moment)
+    base.rollback()
+
+    textes = [m["texte"] for m in mails_envoyes if m["a"] == lea.email and "TVA" in m["sujet"]]
+    assert ["Encaissé en 2026" in t for t in textes] == [True, False]
+
+
 def test_notification_a_80_pour_cent_puis_tva_activee_au_seuil(lea, dupont, base: Session, notifications_envoyees, mails_envoyes,  # noqa: F811
                                                             monkeypatch) -> None:
     """Demandes de Raphael du 17/10/2026 : une notification quand la barre de la TVA passe 80 %, avec le même texte par

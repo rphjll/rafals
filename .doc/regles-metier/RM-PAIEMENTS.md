@@ -567,9 +567,13 @@ Demande de Raphael, mot pour mot : « quand c false je ne doit pas voir les ongl
   - **Mon activité** : les tuiles prémium disparaissent (Être mis en avant, Mes clients, Ma carte de visite, Mon site, Déclarer à l'URSSAF ou Mes encaissements). Un groupe vide disparaît aussi.
   - **Mon agenda › Réglages** : la ligne « Quand un client réserve » disparaît ; les réservations sont « Sur demande ». Le choix déjà enregistré n'est pas touché : il revient à l'ouverture du prémium.
   - **Mon auto-entreprise** : « … arrive bientôt », sans cadenas ; le guide et « J'ai déjà un SIRET » restent.
-  - **Mon entreprise** (par son adresse seulement) : « Cet espace ouvre bientôt. »
+  - **Mon entreprise, Mes clients, la fiche d'un client, Ma carte de visite, Déclarer à l'URSSAF / Mes encaissements** (par leur adresse ou un ancien lien seulement) : « Cet espace ouvre bientôt. » [Revenir à Mon activité] (complété le 14/12/2026).
+  - **Serveur** : une fonction prémium est refusée avec « Cette fonction ouvre bientôt. », sans renvoyer vers « Ma formule ».
+  - **Rappels URSSAF par mail** : aucun tant que le prémium est fermé ; le choix « chaque mois / trimestre » est gardé et reprend à l'ouverture.
+  - **Anciennes commissions** : la colonne « Pour rafals » reste dans Porte-monnaie › Paiements s'il y en a eu (N18 ; Raphael, « oui » le 14/12/2026).
   - **Ma formule** : inchangée, colonne Prémium « Bientôt ».
 - **Prémium ouvert, compte gratuit** : les cadenas reviennent (N15).
+- **Mails sur le seuil de TVA** : « Le détail est dans « Mon activité », sous « Encaissé en 2026 » » n'est écrit qu'à un compte prémium, le seul à voir cette carte. La TVA s'active toujours toute seule au seuil, pour tous.
 - Les autres cadenas (diplôme, SIRET, accord des parents) n'ont rien à voir avec le prémium et restent.
 - Ex. 1 : Karim, fermé → « Mon agenda », « Porte-monnaie », « Mes avis ». Ex. 2 : Karim, ouvert et gratuit → les mêmes, plus 5 tuiles avec 🔒.
 

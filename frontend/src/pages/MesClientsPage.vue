@@ -86,7 +86,7 @@ async function basculer(client: ClientDuPrestataire) {
 </script>
 
 <template>
-  <GardePrestataire titre="Mes clients">
+  <GardePrestataire titre="Mes clients" premium>
     <EnteteActivite titre="Mes clients" :texte="clients ? `${clients.length} personne${clients.length > 1 ? 's' : ''} pour qui vous avez déjà travaillé.` : 'Les personnes pour qui vous avez déjà travaillé.'" />
     <p class="doux petit">Le nom complet, le téléphone et l'adresse restent visibles 3 mois après le dernier rendez-vous.</p>
     <AppAlerte v-if="erreur">{{ erreur }}</AppAlerte>

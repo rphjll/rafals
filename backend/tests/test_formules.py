@@ -95,7 +95,8 @@ def test_premium_ferme_tout_le_monde_en_gratuit(fabrique_prestataire, monkeypatc
     monkeypatch.setattr(config, "PREMIUM_OUVERT", False)
     vu = profil(karim)
     assert (vu["premium"], vu["premium_ouvert"]) == (False, False)
-    refuse_en_gratuit(karim.client.get(f"{PROFIL}/clients"))
+    ferme = karim.client.get(f"{PROFIL}/clients")  # on ne propose pas « Ma formule » : personne ne peut encore y passer
+    assert (ferme.status_code, ferme.json()["detail"]) == (403, "Cette fonction ouvre bientôt.")
     lea = fabrique_prestataire()
     refus = lea.client.post(f"{PROFIL}/formule", json={"formule": "premium"})
     assert refus.status_code == 409

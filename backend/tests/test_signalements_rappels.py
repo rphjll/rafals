@@ -6,7 +6,7 @@ from datetime import date, datetime
 import pytest
 from sqlalchemy.orm import Session
 
-from app import reglages
+from app import config, reglages
 from app.services import demarches
 from tests.test_absences import passe
 from tests.test_agenda import MARDI, heures, lea  # noqa: F401 (fixtures)
@@ -107,6 +107,24 @@ def test_rappel_7_jours_avant_puis_la_veille_jamais_deux_fois(lea, dupont, base:
     assert (trop_tot, sept_jours, encore, veille, dernier_jour) == (0, 1, 0, 1, 0)
     mail = next(m for m in mails_envoyes if m["a"] == lea.email and "URSSAF" in m["sujet"])
     assert nom in mail["sujet"] and "0,00 €" in mail["texte"] and f"{limite:%d/%m/%Y}" in mail["texte"]
+
+
+def test_pas_de_rappel_tant_que_le_premium_est_ferme(lea, base: Session, mails_envoyes, monkeypatch) -> None:  # noqa: F811
+    """Raphael, 14/12/2026 (RM-PAIEMENTS N19) : prémium fermé, les rappels s'arrêtent ; rouvert, ils reprennent."""
+    siret_verifie(base, lea)
+    lea.client.post("/api/moi/prestataire/demarches/periodicite", json={"periodicite": "mois"})
+    _, limite, _ = demarches.periode_a_declarer("mois", datetime.now(PARIS).date())
+    moment = datetime(limite.year, limite.month, limite.day - 2, 12, tzinfo=PARIS)
+    base.expire_all()
+
+    monkeypatch.setattr(config, "PREMIUM_OUVERT", False)
+    ferme = demarches.envoyer_rappels(base, moment)
+    monkeypatch.setattr(config, "PREMIUM_OUVERT", True)
+    ouvert = demarches.envoyer_rappels(base, moment)
+    base.commit()
+
+    assert (ferme["rappels"], len([m for m in mails_envoyes if m["a"] == lea.email and "URSSAF" in m["sujet"]])) == (0, 1)
+    assert ouvert["rappels"] >= 1
 
 
 def test_pas_de_rappel_sans_choix_ni_sans_siret(lea, base: Session, mails_envoyes) -> None:  # noqa: F811
